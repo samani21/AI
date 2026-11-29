@@ -9,7 +9,10 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "lucide-react": "^1.82.0",
+    "newman": "^6.2.3",
     "next": "16.4.6",
+    "playwright": "^1.65.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
