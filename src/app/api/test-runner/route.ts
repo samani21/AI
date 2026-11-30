@@ -2,9 +2,9 @@
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { readBotConfig } from '@/lib/config';
-import { runNewmanCollection } from '@/lib/newmanRunner';
+import { assertCollectionPath } from '@/lib/postmanCollection';
+import { runCollectionWithEnv } from '@/lib/postmanRun';
 import { HttpError, fail, ok } from '@/lib/response';
-import { resolveInside } from '@/lib/safePath';
 import { SEED_COMMAND_REGEX } from '@/lib/claudeParser';
 import type { BotConfig, TestMode } from '@/lib/types';
 
@@ -39,12 +39,8 @@ const handlers: Record<TestMode, (req: RunnerRequest, config: BotConfig) => Prom
         if (!postmanRelPath) {
             throw new HttpError(400, 'File koleksi Postman tidak ditemukan di hasil parse.');
         }
-        const collectionPath = resolveInside(config.repoBe, postmanRelPath);
-        const postman = await runNewmanCollection(collectionPath, [
-            { key: 'baseUrl', value: config.baseUrl },
-            { key: 'tokenAdmin', value: config.tokenAdmin },
-            { key: 'token', value: config.tokenPlayer },
-        ]);
+        // Env yang sama dengan halaman Postman (postman-env.json + Pengaturan).
+        const postman = await runCollectionWithEnv(config, assertCollectionPath(postmanRelPath));
         return { postman };
     },
 

@@ -1,0 +1,326 @@
+[
+  {
+    "key": "baseUrl",
+    "value": "http://localhost:5000",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "frontendUrl",
+    "value": "http://canvas.localhost:3000",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "email",
+    "value": "rajasaem1@gmail.com",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "username",
+    "value": "samani_121",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "password",
+    "value": "samani123",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "otp",
+    "value": "409718",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "resetToken",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "originalUsername",
+    "value": "sam__ani1",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "myUsername",
+    "value": "sam__ani1",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "blueprintUrl",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "tmpBlueprintUrl",
+    "value": "https://minio.media-pixel.art/media-pixel-stagging/blueprint_5_1795230268985_e3036b9c.png",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "tmpBlueprintId",
+    "value": "67",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "coinsBefore",
+    "value": "2651566",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "imageId",
+    "value": "52",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "coinsBeforeLand",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "landId",
+    "value": "15",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "tokenB",
+    "value": "",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "usernameB",
+    "value": "samani123456",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "newUsername",
+    "value": "uji_4qlglk",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "roadId",
+    "value": "25",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "tripayPrivateKey",
+    "value": "TPcor-eYUCp-WEz6M-Vd2Lm-brkDp",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "reference",
+    "value": "DEV-T30382421931ROVCG",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "merchantRef",
+    "value": "TRX-1795589184988-5-ce69eb",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "feeCustomer",
+    "value": "1100",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "totalAmount",
+    "value": "50000",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "playerToken",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "adminPassword",
+    "value": "Admin_media_pixel_123",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "pendingTxId",
+    "value": "03f7ff0d-b057-4f0a-b2d3-4248b638a6b9",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "blueprintUrlB",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "landStartX",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "landStartY",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "landEndX",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "landEndY",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "reference2",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "merchantRef2",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "reference3",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "merchantRef3",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "totalAmount3",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "reviewId",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "reviewId2",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "newPassword",
+    "value": "",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "ownUsername",
+    "value": "uji_u70acu",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "token",
+    "value": "",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "searchUsername",
+    "value": "sam__ani121",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "before",
+    "value": "{\"PENDING\":1,\"APPROVED\":0,\"REJECTED\":4,\"total\":5}",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "roadsTotal",
+    "value": "1",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "shopItemId",
+    "value": "92",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "shopItemId2",
+    "value": "95",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "frameItemId",
+    "value": "1",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "packageRowId",
+    "value": "12",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "impactPixels",
+    "value": "0",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "currentUsername",
+    "value": "sam__ani1",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "tokeAdmin",
+    "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OCwicm9sZSI6IkFETUlOIiwiZW1haWwiOiJla3Nsb2JhMjFAbWVkaWEtcGl4ZWwuY29tIiwibmFtZSI6IkRldmVsb3BlciBQaXhlbCIsInBsYXllclVzZXJuYW1lIjoidWppX2tvMXpxYSIsImlhdCI6MTc5NTk1NDQyNywiZXhwIjoxNzk2NTU5MjI3fQ.8T9ylvnOTTu7EcDJU0YvuGz358MfRc8SOMxi0ddHno4",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "tokenAdminFalse",
+    "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OCwicm9sZSI6IlBMQVlFUiIsImVtYWlsIjoiZWtzbG9iYTIxQG1lZGlhLXBpeGVsLmNvbSIsIm5hbWUiOiJEZXZlbG9wZXIgUGl4ZWwiLCJwbGF5ZXJVc2VybmFtZSI6InVqaV9rbzF6cWEiLCJpYXQiOjE3OTU5NTQyODIsImV4cCI6MTc5NjU1OTA4Mn0.hu6P9a9JyqcYdKmEtjX1ei-uKaVX8mdr0rSV2FDurEk",
+    "secret": true,
+    "enabled": true
+  }
+]

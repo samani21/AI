@@ -58,7 +58,7 @@ const HEADER_REGEX = new RegExp(
     String.raw`(?:\*{2})?(?:\s*\([^)]*\))?\s*:?\s*$`,
 );
 const SECTION_STOP_REGEX =
-    /^(?:##\s+|\d+\.\s+(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan)|Uji:|Belum bisa diuji)/i;
+    /^(?:##\s+|(?:\d+\.\s+)?(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan|Cara uji)\b|Uji:|Belum bisa diuji|Bagian prompt yang akan diupdate|Bawa ke chat Canvas)/i;
 const LANG_MARKER_REGEX = /^(?:typescript|tsx|ts|javascript|jsx|js|json|prisma|sql|powershell|bash)$/i;
 const PARTIAL_REGEX =
     /tambahkan|perubahannya|hanya\s+(?:dua|satu|tiga|empat)\s+baris|tidak\s+berubah|sisa\s+isi|di\s+bawah\s+(?:import|fastify)|ganti\s+(?:baris|bagian|butir)/i;

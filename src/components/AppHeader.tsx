@@ -8,6 +8,7 @@ import { Button } from './ui/Button';
 
 const NAV = [
     { href: '/', label: 'Orkestrator' },
+    { href: '/postman', label: 'Postman' },
     { href: '/prompt', label: 'Prompt' },
 ] as const;
 

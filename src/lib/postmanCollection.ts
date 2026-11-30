@@ -1,0 +1,305 @@
+import { randomUUID } from 'crypto';
+import fs from 'fs/promises';
+import path from 'path';
+import { HttpError } from './response';
+import { resolveInside } from './safePath';
+import type {
+    PostmanBodyMode,
+    PostmanEnvVar,
+    PostmanField,
+    PostmanOverride,
+    PostmanRequestInfo,
+} from './types';
+
+export const UPLOAD_DIR = '.bot-uploads';
+
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+const MODES = new Set<string>(['formdata', 'urlencoded', 'raw']);
+const MAX_FIELDS = 100;
+
+interface RawField {
+    key?: string;
+    value?: string;
+    type?: string;
+    src?: string | string[] | null;
+    disabled?: boolean;
+}
+interface RawBody {
+    mode?: string;
+    raw?: string;
+    formdata?: RawField[];
+    urlencoded?: RawField[];
+    [k: string]: unknown;
+}
+interface RawRequest {
+    method?: string;
+    body?: RawBody;
+    url?: { raw?: string } | string;
+    [k: string]: unknown;
+}
+interface RawItem {
+    name?: string;
+    item?: RawItem[];
+    request?: RawRequest;
+    [k: string]: unknown;
+}
+interface RawVariable {
+    key?: string;
+    value?: unknown;
+    [k: string]: unknown;
+}
+export interface RawCollection {
+    item?: RawItem[];
+    variable?: RawVariable[];
+    [k: string]: unknown;
+}
+interface Entry {
+    item: RawItem;
+    key: string;
+    folder: string;
+}
+
+// ---------- Baca / validasi ----------
+
+export function assertCollectionPath(value: unknown): string {
+    const ok =
+        typeof value === 'string' &&
+        value.endsWith('.json') &&
+        (value.startsWith('postman/') || value.endsWith('.postman_collection.json'));
+    if (!ok) throw new HttpError(400, 'Path koleksi Postman tidak valid.');
+    return value;
+}
+
+export async function readCollection(repoBe: string, relPath: string): Promise<RawCollection> {
+    const full = resolveInside(repoBe, relPath);
+    let text: string;
+    try {
+        text = await fs.readFile(full, 'utf-8');
+    } catch {
+        throw new HttpError(404, 'File koleksi belum ada di repo BE. Terapkan dulu dari halaman Orkestrator.');
+    }
+    try {
+        return JSON.parse(text) as RawCollection;
+    } catch {
+        throw new HttpError(400, 'Isi koleksi bukan JSON yang valid.');
+    }
+}
+
+export function parseOverrides(value: unknown): PostmanOverride[] {
+    if (value === undefined || value === null) return [];
+    if (!Array.isArray(value)) throw new HttpError(400, 'Format override tidak valid.');
+
+    return value.map((entry: unknown): PostmanOverride => {
+        const o = entry as Partial<PostmanOverride>;
+        if (typeof o.key !== 'string' || typeof o.mode !== 'string' || !MODES.has(o.mode)) {
+            throw new HttpError(400, 'Override tidak valid: key atau mode salah.');
+        }
+        const fields = Array.isArray(o.fields) ? o.fields.slice(0, MAX_FIELDS) : [];
+        return {
+            key: o.key,
+            mode: o.mode,
+            raw: typeof o.raw === 'string' ? o.raw : '',
+            fields: fields.map(
+                (f): PostmanField => ({
+                    key: String(f.key ?? ''),
+                    kind: f.kind === 'file' ? 'file' : 'text',
+                    value: String(f.value ?? ''),
+                    filePath: String(f.filePath ?? ''),
+                    fileName: String(f.fileName ?? ''),
+                    enabled: f.enabled !== false,
+                    needsUpload: false,
+                }),
+            ),
+        };
+    });
+}
+
+// ---------- Daftar request ----------
+
+function collect(items: RawItem[] | undefined, trail: number[], folders: string[], out: Entry[]): void {
+    items?.forEach((item, idx) => {
+        const nextTrail = [...trail, idx];
+        if (item.request) {
+            out.push({ item, key: nextTrail.join('/'), folder: folders.join(' / ') });
+        } else {
+            collect(item.item, nextTrail, [...folders, item.name ?? `Folder ${idx + 1}`], out);
+        }
+    });
+}
+
+function findItem(collection: RawCollection, key: string): RawItem | undefined {
+    let list = collection.item;
+    let current: RawItem | undefined;
+    for (const part of key.split('/')) {
+        const idx = Number(part);
+        if (!Number.isInteger(idx) || idx < 0) return undefined;
+        current = list?.[idx];
+        list = current?.item;
+    }
+    return current;
+}
+
+const srcOf = (f: RawField): string => (Array.isArray(f.src) ? f.src[0] : f.src) ?? '';
+
+/** Postman menyimpan path Windows sebagai "/C:/Users/...". */
+const localSrc = (src: string): string => (/^\/[A-Za-z]:/.test(src) ? src.slice(1) : src);
+
+async function isReadable(src: string): Promise<boolean> {
+    if (!src || src.startsWith('postman-cloud:')) return false;
+    try {
+        await fs.access(localSrc(src));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function modeOf(body: RawBody | undefined): PostmanBodyMode {
+    if (body?.mode === 'urlencoded') return 'urlencoded';
+    if (body?.mode === 'raw') return 'raw';
+    return 'formdata';
+}
+
+async function toInfo({ item, key, folder }: Entry): Promise<PostmanRequestInfo> {
+    const request = item.request as RawRequest;
+    const method = (request.method ?? 'GET').toUpperCase();
+    const body = request.body;
+    const mode = modeOf(body);
+    const rawFields = mode === 'formdata' ? body?.formdata : mode === 'urlencoded' ? body?.urlencoded : undefined;
+
+    const fields = await Promise.all(
+        (rawFields ?? []).map(async (f): Promise<PostmanField> => {
+            const isFile = mode === 'formdata' && f.type === 'file';
+            const src = isFile ? srcOf(f) : '';
+            return {
+                key: f.key ?? '',
+                kind: isFile ? 'file' : 'text',
+                value: isFile ? '' : (f.value ?? ''),
+                filePath: '',
+                fileName: src ? path.basename(src.replace(/\\/g, '/')) : '',
+                enabled: !f.disabled,
+                needsUpload: isFile ? !(await isReadable(src)) : false,
+            };
+        }),
+    );
+
+    return {
+        key,
+        folder,
+        name: item.name ?? 'Request',
+        method,
+        url: typeof request.url === 'string' ? request.url : (request.url?.raw ?? ''),
+        editable: BODY_METHODS.has(method),
+        mode,
+        fields,
+        raw: mode === 'raw' ? (body?.raw ?? '') : '',
+    };
+}
+
+/** Semua request di collection (semua metode), sesuai urutan di file. */
+export async function listRequests(collection: RawCollection): Promise<PostmanRequestInfo[]> {
+    const entries: Entry[] = [];
+    collect(collection.item, [], [], entries);
+    return Promise.all(entries.map(toInfo));
+}
+
+// ---------- Terapkan override ----------
+
+async function resolveUpload(repoBe: string, rel: string): Promise<string> {
+    const uploads = resolveInside(repoBe, UPLOAD_DIR);
+    const full = resolveInside(repoBe, rel);
+    if (!full.startsWith(uploads + path.sep)) throw new HttpError(400, `File unggahan tidak valid: ${rel}`);
+    try {
+        await fs.access(full);
+    } catch {
+        throw new HttpError(400, `File unggahan tidak ditemukan: ${rel}`);
+    }
+    return full;
+}
+
+async function originalFileSrc(orig: RawBody | undefined, key: string): Promise<string> {
+    const found = orig?.formdata?.find((f) => f.key === key && f.type === 'file');
+    const src = found ? srcOf(found) : '';
+    return (await isReadable(src)) ? localSrc(src) : '';
+}
+
+async function buildBody(
+    orig: RawBody | undefined,
+    ov: PostmanOverride,
+    repoBe: string,
+    requestName: string,
+): Promise<RawBody> {
+    if (ov.mode === 'raw') return { ...orig, mode: 'raw', raw: ov.raw };
+
+    const active = ov.fields.filter((f) => f.key.trim() !== '');
+
+    if (ov.mode === 'urlencoded') {
+        return {
+            mode: 'urlencoded',
+            urlencoded: active.map((f) => ({ key: f.key, value: f.value, type: 'text', disabled: !f.enabled })),
+        };
+    }
+
+    const formdata: RawField[] = [];
+    for (const f of active) {
+        if (f.kind === 'text') {
+            formdata.push({ key: f.key, value: f.value, type: 'text', disabled: !f.enabled });
+            continue;
+        }
+        const src = f.filePath ? await resolveUpload(repoBe, f.filePath) : await originalFileSrc(orig, f.key);
+        if (!src) {
+            if (f.enabled) throw new HttpError(400, `Field file "${f.key}" di "${requestName}" belum diunggah.`);
+            continue;
+        }
+        formdata.push({ key: f.key, type: 'file', src, disabled: !f.enabled });
+    }
+    return { mode: 'formdata', formdata };
+}
+
+async function applyOverrides(collection: RawCollection, overrides: PostmanOverride[], repoBe: string): Promise<void> {
+    for (const ov of overrides) {
+        const item = findItem(collection, ov.key);
+        if (!item?.request) throw new HttpError(400, `Request tidak ditemukan di koleksi: ${ov.key}`);
+        item.request.body = await buildBody(item.request.body, ov, repoBe, item.name ?? ov.key);
+    }
+}
+
+export async function loadWithOverrides(
+    repoBe: string,
+    relPath: string,
+    overrides: PostmanOverride[],
+): Promise<RawCollection> {
+    const collection = await readCollection(repoBe, relPath);
+    await applyOverrides(collection, overrides, repoBe);
+    return collection;
+}
+
+// ---------- Variabel & environment ----------
+
+/**
+ * Pasang nilai env sebagai variabel collection (bukan environment), supaya
+ * pm.collectionVariables.set() di script tetap bisa mengubahnya saat run.
+ */
+export function injectVariables(collection: RawCollection, vars: PostmanEnvVar[]): void {
+    const list = Array.isArray(collection.variable) ? collection.variable : [];
+    for (const v of vars) {
+        const matches = list.filter((x) => x.key === v.key);
+        if (matches.length === 0) list.push({ key: v.key, value: v.value });
+        else matches.forEach((x) => (x.value = v.value));
+    }
+    collection.variable = list;
+}
+
+export function buildEnvironment(vars: PostmanEnvVar[], includeSecrets: boolean) {
+    return {
+        id: randomUUID(),
+        name: 'Media Pixel (bot)',
+        values: vars.map((v) => ({
+            key: v.key,
+            value: v.secret && !includeSecrets ? '' : v.value,
+            type: v.secret ? 'secret' : 'default',
+            enabled: true,
+        })),
+        _postman_variable_scope: 'environment',
+    };
+}

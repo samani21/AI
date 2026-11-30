@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
+import { savePostmanPath } from '@/lib/postmanStorage';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import type {
   ApiResponse,
@@ -59,8 +60,15 @@ export function useOrchestrator(parsed: ParsedClaudeResponse) {
     await withBusy('APPLY', async () => {
       setApplyResults([]);
       const data = await postJson<ApplyResponse>('/api/apply', { files: parsed.files });
-      if (data.success) setApplyResults(data.results ?? []);
-      else setTerminalLogs(`[ERROR APPLY]\n${data.message}`);
+      if (!data.success) {
+        setTerminalLogs(`[ERROR APPLY]\n${data.message}`);
+        return;
+      }
+      const results = data.results ?? [];
+      setApplyResults(results);
+      // Halaman Postman baru terbuka setelah koleksi benar-benar tertulis ke repo.
+      const applied = results.find((r) => r.target === 'POSTMAN' && r.status === 'ok');
+      if (applied) savePostmanPath(applied.path);
     });
   };
 

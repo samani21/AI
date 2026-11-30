@@ -10,6 +10,15 @@ const BLOCK_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?GANTI\s+BAGIAN\s+(\d+[a-z]?|CHANG
 const CHANGELOG_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?CHANGELOG\b(.*)$/;
 const CANON_OPEN = /^(`{3,})prompt-update\s*$/;
 
+/** Salinan dari layar membuang pagar kode dan hanya menyisakan label "prompt-update" sebagai baris sendiri. */
+const CANON_LABEL = /^\s*prompt-update\s*$/i;
+const CANON_HEAD = /^\s*target\s*:/i;
+/** Kalimat penutup jawaban Claude yang menandai akhir blok tanpa pagar. Tambahkan awalan lain di sini bila perlu. */
+const BARE_STOP = /^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:Catatan untuk\b|Bawa ke chat\b)/i;
+/** Penutup eksplisit (opsional) yang bisa ditulis Claude setelah blok terakhir. */
+const BARE_END = /^\s*(?:akhir|selesai)-update\s*$/i;
+const FENCE_LINE = /^\s*`{3,}/;
+
 const CANON_KINDS: readonly OpKind[] = [
     'ganti-bagian',
     'ganti-butir',
@@ -56,6 +65,32 @@ function cleanKey(raw: string): string {
     k = k.replace(/\s*(?:\.{3}|…).*$/, '');
     k = k.replace(/^[-*]\s+/, '').replace(/[,;]+$/, '');
     return k.trim();
+}
+
+function nextNonBlank(lines: string[], from: number): string {
+    for (let k = from; k < lines.length; k++) {
+        if (!isBlank(lines[k])) return lines[k];
+    }
+    return '';
+}
+
+/** Baris yang mengakhiri blok `prompt-update` tanpa pagar kode. */
+function isBareBoundary(line: string): boolean {
+    return (
+        CANON_LABEL.test(line) ||
+        CANON_OPEN.test(line) ||
+        STOP_LINE.test(line) ||
+        BARE_STOP.test(line) ||
+        BARE_END.test(line)
+    );
+}
+
+/** Rapikan blok tanpa pagar: buang baris kosong di ujung dan satu pagar penutup yang tersalin sendirian. */
+function cleanBare(lines: string[]): string[] {
+    const out = trimBlank(lines);
+    const fences = out.filter((l) => FENCE_LINE.test(l)).length;
+    if (fences % 2 === 1 && out.length && FENCE_LINE.test(out[out.length - 1])) out.pop();
+    return trimBlank(out);
 }
 
 /* ===== Perintah di dalam satu blok ===== */
@@ -147,7 +182,7 @@ function blockToOps(block: Block): OpDraft[] {
     return [make('ganti-bagian')];
 }
 
-/* ===== Format baku ```prompt-update ===== */
+/* ===== Format baku prompt-update (dengan atau tanpa pagar kode) ===== */
 function parseCanonical(blockLines: string[]): OpDraft | null {
     const sep = blockLines.findIndex((l) => l.trim() === '---');
     const headLines = sep >= 0 ? blockLines.slice(0, sep) : blockLines;
@@ -183,17 +218,31 @@ export function parseUpdateResponse(text: string): PromptOp[] {
     const loose: string[] = [];
 
     for (let i = 0; i < lines.length; i++) {
+        // 1) Blok berpagar: ```prompt-update ... ```
         const open = CANON_OPEN.exec(lines[i]);
-        if (!open) {
-            loose.push(lines[i]);
+        if (open) {
+            const close = new RegExp('^`{' + open[1].length + ',}\\s*$');
+            const inner: string[] = [];
+            i++;
+            while (i < lines.length && !close.test(lines[i])) inner.push(lines[i++]);
+            const d = parseCanonical(inner);
+            if (d) drafts.push(d);
             continue;
         }
-        const close = new RegExp('^`{' + open[1].length + ',}\\s*$');
-        const inner: string[] = [];
-        i++;
-        while (i < lines.length && !close.test(lines[i])) inner.push(lines[i++]);
-        const d = parseCanonical(inner);
-        if (d) drafts.push(d);
+
+        // 2) Blok tanpa pagar (salinan layar): baris "prompt-update" lalu "target: ..."
+        if (CANON_LABEL.test(lines[i]) && CANON_HEAD.test(nextNonBlank(lines, i + 1))) {
+            const inner: string[] = [];
+            i++;
+            while (i < lines.length && !isBareBoundary(lines[i])) inner.push(lines[i++]);
+            const d = parseCanonical(cleanBare(inner));
+            if (d) drafts.push(d);
+            // Baris penutup eksplisit dibuang; baris batas lain diproses lagi oleh putaran berikutnya.
+            if (!(i < lines.length && BARE_END.test(lines[i]))) i--;
+            continue;
+        }
+
+        loose.push(lines[i]);
     }
 
     let target: PromptTarget | null = null;

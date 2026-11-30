@@ -46,6 +46,7 @@ src/
 - Uji: judul pada baris di atas `Langkah: ...`, lalu `Hasil benar: ...`, lalu `Lulus: [ ]`. Pergantian sisi lewat `Uji: ..., sisi FE|BE` atau `### FE|BE`.
 - Seed: `npx tsx scripts/<nama>.ts` dan pembersihan `npx tsx scripts/<nama>.ts --hapus`.
 - Metadata lain: `Uji: <judul paket>` dan `Belum bisa diuji: ...`.
+- Pembaruan prompt (kartu "Update dari respons Claude"): blok `prompt-update` dengan `target`, `bagian`, `aksi`, `cari`, pemisah `---`, lalu isi. Dikenali dengan atau tanpa pagar kode (salinan layar hanya menyisakan label). Blok tanpa pagar berakhir di label berikutnya, "Langkah berikutnya", "Catatan untuk", "Bawa ke chat", atau `akhir-update`. Format lama `PROMPT FE/BE` + `GANTI BAGIAN n` tetap didukung. API: `/api/prompt`, `/api/prompt/import`, `/api/prompt/update`.
 
 # KONTRAK API INTERNAL
 Semua respons berbentuk `{ success: boolean, message?: string, ... }`.
