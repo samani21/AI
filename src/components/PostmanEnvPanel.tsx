@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ClipboardPaste, Plus, Save, Trash2 } from 'lucide-react';
 import type { PostmanEnvVar } from '@/lib/types';
 import { Button } from './ui/Button';
@@ -26,11 +26,27 @@ export function PostmanEnvPanel({ vars, ready, dirty, busy, message, onPatch, on
     const [showImport, setShowImport] = useState(false);
     const [importText, setImportText] = useState('');
     const [importError, setImportError] = useState('');
+    const firstKeyRef = useRef<HTMLInputElement>(null);
+    const focusNewRef = useRef(false);
+
+    // Setelah variabel baru ditambahkan (di baris pertama), langsung fokus ke kolom namanya.
+    useEffect(() => {
+        if (focusNewRef.current) {
+            focusNewRef.current = false;
+            firstKeyRef.current?.focus();
+        }
+    }, [vars.length]);
 
     const needle = filter.trim().toLowerCase();
     const rows = vars
         .map((v, index) => ({ v, index }))
         .filter(({ v }) => needle === '' || v.key.toLowerCase().includes(needle));
+
+    const handleAdd = () => {
+        setFilter('');
+        focusNewRef.current = true;
+        onAdd();
+    };
 
     const handleImport = () => {
         const error = onImport(importText);
@@ -53,9 +69,9 @@ export function PostmanEnvPanel({ vars, ready, dirty, busy, message, onPatch, on
 
             <div className="space-y-3 border-t border-line bg-ink px-3 py-3">
                 <p className="text-xs text-muted">
-                    Dipakai saat &quot;Jalankan Newman&quot; dan ekspor env. Nilai bawaan (baseUrl, token, tokenAdmin, frontendUrl)
-                    diambil dari Pengaturan, lalu ditimpa variabel di sini yang aktif dan tidak kosong. Disimpan di
-                    postman-env.json.
+                    Dipakai saat Play dan ekspor env. Nilai bawaan (baseUrl, token, tokenAdmin, frontendUrl) diambil dari
+                    Pengaturan, lalu ditimpa variabel di sini yang aktif dan tidak kosong. Disimpan di postman-env.json.
+                    Variabel baru ditaruh di paling atas.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -66,7 +82,7 @@ export function PostmanEnvPanel({ vars, ready, dirty, busy, message, onPatch, on
                         aria-label="Cari variabel"
                         onChange={(e) => setFilter(e.target.value)}
                     />
-                    <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={onAdd}>
+                    <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={handleAdd}>
                         Tambah
                     </Button>
                     <Button icon={<ClipboardPaste className="size-3.5" aria-hidden />} onClick={() => setShowImport((s) => !s)}>
@@ -110,8 +126,8 @@ export function PostmanEnvPanel({ vars, ready, dirty, busy, message, onPatch, on
                 ) : rows.length === 0 ? (
                     <p className="text-xs text-muted">Belum ada variabel.</p>
                 ) : (
-                    <ul className="space-y-2">
-                        {rows.map(({ v, index }) => (
+                    <ul className="max-h-96 space-y-2 overflow-y-auto">
+                        {rows.map(({ v, index }, pos) => (
                             <li key={index} className="grid grid-cols-[auto_1fr_2fr_auto_auto] items-center gap-2">
                                 <input
                                     type="checkbox"
@@ -120,6 +136,7 @@ export function PostmanEnvPanel({ vars, ready, dirty, busy, message, onPatch, on
                                     onChange={(e) => onPatch(index, { enabled: e.target.checked })}
                                 />
                                 <input
+                                    ref={pos === 0 ? firstKeyRef : undefined}
                                     className={INPUT}
                                     value={v.key}
                                     placeholder="nama"

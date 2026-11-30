@@ -6,6 +6,15 @@ import { errorMessage } from '@/lib/errorMessage';
 import { mergeImported, parseEnvImport } from '@/lib/postmanEnvParse';
 import type { PostmanEnvResponse, PostmanEnvVar } from '@/lib/types';
 
+async function fetchEnv(): Promise<{ vars: PostmanEnvVar[]; error: string }> {
+    try {
+        const data = await postJson<PostmanEnvResponse>('/api/postman/env', { action: 'load' });
+        return { vars: data.variables ?? [], error: data.success ? '' : (data.message ?? 'Gagal memuat env.') };
+    } catch (err: unknown) {
+        return { vars: [], error: errorMessage(err, 'Gagal memuat env.') };
+    }
+}
+
 export function usePostmanEnv() {
     const [vars, setVars] = useState<PostmanEnvVar[]>([]);
     const [ready, setReady] = useState(false);
@@ -15,30 +24,37 @@ export function usePostmanEnv() {
 
     useEffect(() => {
         let cancelled = false;
-        postJson<PostmanEnvResponse>('/api/postman/env', { action: 'load' })
-            .then((data) => {
-                if (cancelled) return;
-                setVars(data.variables ?? []);
-                if (!data.success) setMessage(data.message ?? 'Gagal memuat env.');
-                setReady(true);
-            })
-            .catch((err: unknown) => {
-                if (cancelled) return;
-                setMessage(errorMessage(err, 'Gagal memuat env.'));
-                setReady(true);
-            });
+        fetchEnv().then((result) => {
+            if (cancelled) return;
+            setVars(result.vars);
+            if (result.error) setMessage(result.error);
+            setReady(true);
+        });
         return () => {
             cancelled = true;
         };
     }, []);
+
+    /** Muat ulang dari server (mis. setelah script mengubah variabel). */
+    const reload = async (note?: string) => {
+        const result = await fetchEnv();
+        if (result.error) {
+            setMessage(result.error);
+            return;
+        }
+        setVars(result.vars);
+        setDirty(false);
+        setMessage(note ?? '');
+    };
 
     const patch = (index: number, change: Partial<PostmanEnvVar>) => {
         setVars((prev) => prev.map((v, i) => (i === index ? { ...v, ...change } : v)));
         setDirty(true);
     };
 
+    /** Variabel baru ditaruh di paling atas supaya langsung terlihat. */
     const add = () => {
-        setVars((prev) => [...prev, { key: '', value: '', secret: false, enabled: true }]);
+        setVars((prev) => [{ key: '', value: '', secret: false, enabled: true }, ...prev]);
         setDirty(true);
     };
 
@@ -77,5 +93,5 @@ export function usePostmanEnv() {
         }
     };
 
-    return { vars, ready, dirty, busy, message, patch, add, remove, importText, save };
+    return { vars, ready, dirty, busy, message, patch, add, remove, importText, save, reload };
 }

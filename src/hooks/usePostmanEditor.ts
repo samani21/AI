@@ -3,17 +3,19 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
-import { readPostmanPath, subscribePostmanPath } from '@/lib/postmanStorage';
+import { readPostmanPath, savePostmanPath, subscribePostmanPath } from '@/lib/postmanStorage';
 import type {
     ApiResponse,
+    PostmanCollectionsResponse,
     PostmanField,
     PostmanFieldKind,
     PostmanLoadResponse,
     PostmanOverride,
     PostmanRequestInfo,
+    PostmanRunResponse,
+    PostmanStep,
     PostmanSummary,
     PostmanUploadResponse,
-    RunnerResponse,
 } from '@/lib/types';
 
 interface Draft {
@@ -25,6 +27,18 @@ interface Loaded {
     requests: PostmanRequestInfo[];
     error?: string;
 }
+/** Data per collection: otomatis kosong saat path collection berganti. */
+interface Box<T> {
+    path: string | null;
+    map: Record<string, T>;
+}
+interface EditorOptions {
+    /** Dipanggil saat script mengubah variabel dan env di server ikut diperbarui. */
+    onEnvChanged?: (note: string) => void;
+}
+
+const EMPTY_DRAFTS: Record<string, Draft> = {};
+const EMPTY_STEPS: Record<string, PostmanStep> = {};
 
 const serverSnapshot = (): string | null => null;
 
@@ -38,6 +52,10 @@ const emptyField = (kind: PostmanFieldKind): PostmanField => ({
     needsUpload: kind === 'file',
 });
 
+function readBox<T>(box: Box<T>, path: string | null, empty: Record<string, T>): Record<string, T> {
+    return box.path === path ? box.map : empty;
+}
+
 function saveBlob(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -47,15 +65,21 @@ function saveBlob(blob: Blob, filename: string) {
     URL.revokeObjectURL(url);
 }
 
-export function usePostmanEditor() {
+export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
     const postmanPath = useSyncExternalStore(subscribePostmanPath, readPostmanPath, serverSnapshot);
     const [reloadKey, setReloadKey] = useState(0);
     const [loaded, setLoaded] = useState<Loaded | null>(null);
-    const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+    const [draftBox, setDraftBox] = useState<Box<Draft>>({ path: null, map: EMPTY_DRAFTS });
+    const [stepBox, setStepBox] = useState<Box<PostmanStep>>({ path: null, map: EMPTY_STEPS });
+    const [collections, setCollections] = useState<string[]>([]);
     const [busyAction, setBusyAction] = useState<string | null>(null);
     const [log, setLog] = useState('');
     const [summary, setSummary] = useState<PostmanSummary | null>(null);
     const [includeSecrets, setIncludeSecrets] = useState(false);
+    const [persistVars, setPersistVars] = useState(true);
+
+    const drafts = readBox(draftBox, postmanPath, EMPTY_DRAFTS);
+    const steps = readBox(stepBox, postmanPath, EMPTY_STEPS);
 
     const stamp = postmanPath ? `${postmanPath}#${reloadKey}` : null;
 
@@ -75,6 +99,18 @@ export function usePostmanEditor() {
         };
     }, [postmanPath, stamp]);
 
+    useEffect(() => {
+        let cancelled = false;
+        postJson<PostmanCollectionsResponse>('/api/postman/collections', { action: 'list' })
+            .then((data) => {
+                if (!cancelled && data.success) setCollections(data.collections ?? []);
+            })
+            .catch(() => undefined);
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
     const current = loaded && loaded.stamp === stamp ? loaded : null;
     const requests = current?.requests ?? [];
     const loading = stamp !== null && current === null;
@@ -82,7 +118,13 @@ export function usePostmanEditor() {
     const draftOf = (req: PostmanRequestInfo): Draft => drafts[req.key] ?? { fields: req.fields, raw: req.raw };
 
     const updateDraft = (req: PostmanRequestInfo, updater: (d: Draft) => Draft) =>
-        setDrafts((prev) => ({ ...prev, [req.key]: updater(prev[req.key] ?? { fields: req.fields, raw: req.raw }) }));
+        setDraftBox((prev) => {
+            const map = prev.path === postmanPath ? prev.map : EMPTY_DRAFTS;
+            return {
+                path: postmanPath,
+                map: { ...map, [req.key]: updater(map[req.key] ?? { fields: req.fields, raw: req.raw }) },
+            };
+        });
 
     const setRaw = (req: PostmanRequestInfo, raw: string) => updateDraft(req, (d) => ({ ...d, raw }));
 
@@ -96,10 +138,10 @@ export function usePostmanEditor() {
         updateDraft(req, (d) => ({ ...d, fields: d.fields.filter((_, i) => i !== index) }));
 
     const resetDraft = (req: PostmanRequestInfo) =>
-        setDrafts((prev) => {
-            const next = { ...prev };
-            delete next[req.key];
-            return next;
+        setDraftBox((prev) => {
+            const map = { ...(prev.path === postmanPath ? prev.map : EMPTY_DRAFTS) };
+            delete map[req.key];
+            return { path: postmanPath, map };
         });
 
     const overrides = useMemo<PostmanOverride[]>(
@@ -122,7 +164,7 @@ export function usePostmanEditor() {
     };
 
     const reload = () => {
-        setDrafts({});
+        setDraftBox({ path: postmanPath, map: EMPTY_DRAFTS });
         setReloadKey((n) => n + 1);
     };
 
@@ -139,19 +181,40 @@ export function usePostmanEditor() {
             patchField(req, index, { filePath: data.filePath, fileName: data.fileName ?? file.name, needsUpload: false });
         });
 
-    const run = () =>
-        withBusy('RUN', async () => {
+    /** targetKey kosong = seluruh collection. Hasil per request disimpan di `steps`. */
+    const play = (targetKey: string | undefined, label: string) =>
+        withBusy(`PLAY_${targetKey ?? 'ALL'}`, async () => {
             if (!postmanPath) return;
             setSummary(null);
-            setLog('Menjalankan Newman...\n');
-            const data = await postJson<RunnerResponse>('/api/postman/run', { postmanRelPath: postmanPath, overrides });
-            if (!data.postman) {
-                setLog(`[ERROR NEWMAN]\n${data.message || data.log || 'Gagal menjalankan Newman.'}`);
+            setLog(`Menjalankan ${label}...\n`);
+
+            const data = await postJson<PostmanRunResponse>('/api/postman/run', {
+                postmanRelPath: postmanPath,
+                overrides,
+                targetKey,
+                persistVars,
+            });
+            if (!data.play) {
+                setLog(`[ERROR NEWMAN]\n${data.message || 'Gagal menjalankan Newman.'}`);
                 return;
             }
-            setSummary(data.postman);
-            const passed = data.postman.totalAssertions - data.postman.failedAssertions;
-            setLog(`Postman selesai: ${passed}/${data.postman.totalAssertions} assertion lulus.`);
+
+            const result = data.play;
+            const fresh = Object.fromEntries(result.steps.filter((s) => s.key !== '').map((s) => [s.key, s]));
+            setStepBox((prev) => ({
+                path: postmanPath,
+                map: { ...(prev.path === postmanPath ? prev.map : EMPTY_STEPS), ...fresh },
+            }));
+            setSummary(result.summary);
+
+            const passed = result.summary.totalAssertions - result.summary.failedAssertions;
+            const lines = [`${label}: ${passed}/${result.summary.totalAssertions} assertion lulus.`];
+            if (result.changedVars.length > 0) {
+                const note = `Env diperbarui oleh script: ${result.changedVars.join(', ')}.`;
+                lines.push(note);
+                onEnvChanged?.(note);
+            }
+            setLog(lines.join('\n'));
         });
 
     const save = () =>
@@ -183,19 +246,42 @@ export function usePostmanEditor() {
             setLog(`Terunduh: ${filename}`);
         });
 
+    /** Mengembalikan pesan error, atau null bila berhasil (collection langsung dibuka). */
+    const importCollection = async (text: string, fileName: string, overwrite: boolean): Promise<string | null> => {
+        try {
+            const data = await postJson<PostmanCollectionsResponse>('/api/postman/collections', {
+                action: 'import',
+                text,
+                fileName,
+                overwrite,
+            });
+            if (!data.success || !data.filePath) return data.message ?? 'Gagal mengimpor collection.';
+            setCollections(data.collections ?? []);
+            savePostmanPath(data.filePath);
+            setLog(data.message ?? 'Collection diimpor.');
+            return null;
+        } catch (err: unknown) {
+            return errorMessage(err, 'Gagal mengimpor collection.');
+        }
+    };
+
     return {
         postmanPath,
         requests,
+        collections,
         loading,
         loadError: current?.error,
         busyAction,
         log,
         summary,
         includeSecrets,
+        persistVars,
         editedCount: overrides.length,
         isEdited: (req: PostmanRequestInfo) => Boolean(drafts[req.key]),
+        stepOf: (req: PostmanRequestInfo): PostmanStep | undefined => steps[req.key],
         draftOf,
         setIncludeSecrets,
+        setPersistVars,
         setRaw,
         patchField,
         addField,
@@ -203,8 +289,9 @@ export function usePostmanEditor() {
         resetDraft,
         uploadFile,
         reload,
-        run,
+        play,
         save,
         exportFile,
+        importCollection,
     };
 }

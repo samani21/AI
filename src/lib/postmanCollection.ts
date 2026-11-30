@@ -12,10 +12,13 @@ import type {
 } from './types';
 
 export const UPLOAD_DIR = '.bot-uploads';
+/** Awalan id item di salinan sementara yang dijalankan Newman (untuk memetakan hasil ke request). */
+export const ITEM_ID_PREFIX = 'bot:';
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 const MODES = new Set<string>(['formdata', 'urlencoded', 'raw']);
 const MAX_FIELDS = 100;
+const KEY_PATTERN = /^\d+(\/\d+)*$/;
 
 interface RawField {
     key?: string;
@@ -56,6 +59,7 @@ export interface RawCollection {
 interface Entry {
     item: RawItem;
     key: string;
+    folderKey: string;
     folder: string;
 }
 
@@ -76,7 +80,7 @@ export async function readCollection(repoBe: string, relPath: string): Promise<R
     try {
         text = await fs.readFile(full, 'utf-8');
     } catch {
-        throw new HttpError(404, 'File koleksi belum ada di repo BE. Terapkan dulu dari halaman Orkestrator.');
+        throw new HttpError(404, 'File koleksi belum ada di repo BE. Terapkan atau impor dulu.');
     }
     try {
         return JSON.parse(text) as RawCollection;
@@ -120,7 +124,12 @@ function collect(items: RawItem[] | undefined, trail: number[], folders: string[
     items?.forEach((item, idx) => {
         const nextTrail = [...trail, idx];
         if (item.request) {
-            out.push({ item, key: nextTrail.join('/'), folder: folders.join(' / ') });
+            out.push({
+                item,
+                key: nextTrail.join('/'),
+                folderKey: trail.join('/'),
+                folder: folders.join(' / '),
+            });
         } else {
             collect(item.item, nextTrail, [...folders, item.name ?? `Folder ${idx + 1}`], out);
         }
@@ -160,7 +169,7 @@ function modeOf(body: RawBody | undefined): PostmanBodyMode {
     return 'formdata';
 }
 
-async function toInfo({ item, key, folder }: Entry): Promise<PostmanRequestInfo> {
+async function toInfo({ item, key, folderKey, folder }: Entry): Promise<PostmanRequestInfo> {
     const request = item.request as RawRequest;
     const method = (request.method ?? 'GET').toUpperCase();
     const body = request.body;
@@ -185,6 +194,7 @@ async function toInfo({ item, key, folder }: Entry): Promise<PostmanRequestInfo>
 
     return {
         key,
+        folderKey,
         folder,
         name: item.name ?? 'Request',
         method,
@@ -272,6 +282,50 @@ export async function loadWithOverrides(
     const collection = await readCollection(repoBe, relPath);
     await applyOverrides(collection, overrides, repoBe);
     return collection;
+}
+
+// ---------- Siapkan run (seluruh collection atau satu folder/request) ----------
+
+function tagItems(items: RawItem[] | undefined, trail: number[], keys: string[]): void {
+    items?.forEach((item, idx) => {
+        const nextTrail = [...trail, idx];
+        if (item.request) {
+            const key = nextTrail.join('/');
+            item.id = `${ITEM_ID_PREFIX}${key}`;
+            keys.push(key);
+        } else {
+            tagItems(item.item, nextTrail, keys);
+        }
+    });
+}
+
+/** Sisakan hanya jalur ke target; folder induk (beserta script-nya) tetap ikut. */
+function keepOnly(items: RawItem[] | undefined, indexes: number[]): RawItem[] {
+    const head = indexes[0];
+    const node = head === undefined ? undefined : items?.[head];
+    if (!node) throw new HttpError(400, 'Target run tidak ditemukan di collection.');
+    const rest = indexes.slice(1);
+    return [rest.length > 0 ? { ...node, item: keepOnly(node.item, rest) } : node];
+}
+
+/**
+ * Beri id pada tiap request lalu (opsional) pangkas ke satu folder/request.
+ * Mengubah objek yang diberikan: pakai hanya pada salinan hasil baca file.
+ */
+export function prepareRun(
+    collection: RawCollection,
+    targetKey?: string,
+): { collection: RawCollection; keys: string[] } {
+    const keys: string[] = [];
+    tagItems(collection.item, [], keys);
+    if (!targetKey) return { collection, keys };
+
+    if (!KEY_PATTERN.test(targetKey)) throw new HttpError(400, 'Target run tidak valid.');
+    const indexes = targetKey.split('/').map(Number);
+    return {
+        collection: { ...collection, item: keepOnly(collection.item, indexes) },
+        keys: keys.filter((k) => k === targetKey || k.startsWith(`${targetKey}/`)),
+    };
 }
 
 // ---------- Variabel & environment ----------

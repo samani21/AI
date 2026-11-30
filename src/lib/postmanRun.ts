@@ -1,33 +1,75 @@
+import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
-import { runNewmanCollection } from './newmanRunner';
-import { UPLOAD_DIR, injectVariables, loadWithOverrides } from './postmanCollection';
-import { mergeWithConfig, readEnvVars } from './postmanEnv';
+import { runNewmanDetailed } from './newmanRunner';
+import { ITEM_ID_PREFIX, UPLOAD_DIR, injectVariables, loadWithOverrides, prepareRun } from './postmanCollection';
+import { mergeWithConfig, readEnvVars, upsertEnvVars } from './postmanEnv';
 import { resolveInside } from './safePath';
-import type { BotConfig, PostmanOverride, PostmanSummary } from './types';
+import type { BotConfig, PostmanEnvVar, PostmanOverride, PostmanPlayResult, PostmanSummary } from './types';
+
+export interface PlayOptions {
+    /** Key folder/request di collection (mis. "3/1"). Kosong = seluruh collection. */
+    targetKey?: string;
+    /** Simpan variabel yang diubah script ke postman-env.json. */
+    persistVars?: boolean;
+}
+
+async function persistChangedVars(injected: PostmanEnvVar[], finals: Record<string, string>): Promise<string[]> {
+    const before = new Map(injected.map((v) => [v.key, v.value]));
+    const changes: Record<string, string> = {};
+    for (const [key, value] of Object.entries(finals)) {
+        if (value !== '' && before.get(key) !== value) changes[key] = value;
+    }
+    return Object.keys(changes).length > 0 ? upsertEnvVars(changes) : [];
+}
 
 /**
- * Jalankan koleksi dengan env tersimpan (postman-env.json) + nilai bawaan Pengaturan.
- * Koleksi asli tidak disentuh: Newman menjalankan salinan sementara.
+ * Jalankan collection (atau satu folder/request) dengan env tersimpan + nilai bawaan Pengaturan.
+ * Collection asli tidak disentuh: Newman menjalankan salinan sementara.
  */
+export async function playCollection(
+    config: BotConfig,
+    relPath: string,
+    overrides: PostmanOverride[] = [],
+    options: PlayOptions = {},
+): Promise<PostmanPlayResult> {
+    const { targetKey, persistVars = false } = options;
+
+    // Edit di luar target tidak ikut diproses (mis. field file yang belum diunggah di request lain).
+    const scoped = targetKey
+        ? overrides.filter((o) => o.key === targetKey || o.key.startsWith(`${targetKey}/`))
+        : overrides;
+
+    const collection = await loadWithOverrides(config.repoBe, relPath, scoped);
+    const vars = mergeWithConfig(config, await readEnvVars());
+    injectVariables(collection, vars);
+    const { collection: runnable, keys } = prepareRun(collection, targetKey);
+
+    const runPath = resolveInside(config.repoBe, `${UPLOAD_DIR}/_run-${randomUUID()}.postman_collection.json`);
+    await fs.mkdir(path.dirname(runPath), { recursive: true });
+    await fs.writeFile(runPath, JSON.stringify(runnable), 'utf-8');
+
+    let outcome;
+    try {
+        outcome = await runNewmanDetailed(runPath, []);
+    } finally {
+        await fs.rm(runPath, { force: true });
+    }
+
+    const steps = outcome.steps.map((s, i) => ({
+        ...s,
+        key: s.key.startsWith(ITEM_ID_PREFIX) ? s.key.slice(ITEM_ID_PREFIX.length) : (keys[i] ?? ''),
+    }));
+    const changedVars = persistVars ? await persistChangedVars(vars, outcome.variables) : [];
+
+    return { summary: outcome.summary, steps, changedVars };
+}
+
+/** Dipakai Orkestrator (BE_POSTMAN): hasil ringkas saja. */
 export async function runCollectionWithEnv(
     config: BotConfig,
     relPath: string,
     overrides: PostmanOverride[] = [],
 ): Promise<PostmanSummary> {
-    const collection = await loadWithOverrides(config.repoBe, relPath, overrides);
-    injectVariables(collection, mergeWithConfig(config, await readEnvVars()));
-
-    const runPath = resolveInside(
-        config.repoBe,
-        `${UPLOAD_DIR}/_run-${Date.now()}.postman_collection.json`,
-    );
-    await fs.mkdir(path.dirname(runPath), { recursive: true });
-    await fs.writeFile(runPath, JSON.stringify(collection), 'utf-8');
-
-    try {
-        return await runNewmanCollection(runPath, []);
-    } finally {
-        await fs.rm(runPath, { force: true });
-    }
+    return (await playCollection(config, relPath, overrides)).summary;
 }

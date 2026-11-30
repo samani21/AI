@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Paperclip, Plus, RotateCcw, Trash2 } from 'lucide-react';
-import type { PostmanField, PostmanFieldKind, PostmanRequestInfo } from '@/lib/types';
+import type { PostmanField, PostmanFieldKind, PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { Button } from './ui/Button';
+import { PostmanPlayButton } from './PostmanPlayButton';
+import { PostmanStepView } from './PostmanStepView';
 
 const INPUT =
     'w-full rounded-md border border-line bg-ink px-2 py-1 font-mono text-xs text-fg placeholder:text-muted focus:border-sun/60 focus:outline-none';
@@ -10,13 +13,17 @@ interface Props {
     fields: PostmanField[];
     raw: string;
     edited: boolean;
+    step?: PostmanStep;
     busyAction: string | null;
+    playing: boolean;
+    playBlocked: boolean;
     onRaw: (value: string) => void;
     onPatchField: (index: number, patch: Partial<PostmanField>) => void;
     onAddField: (kind: PostmanFieldKind) => void;
     onRemoveField: (index: number) => void;
     onUpload: (index: number, file: File) => void;
     onReset: () => void;
+    onPlay: () => void;
 }
 
 interface RowProps {
@@ -109,24 +116,50 @@ export function PostmanRequestCard({
     fields,
     raw,
     edited,
+    step,
     busyAction,
+    playing,
+    playBlocked,
     onRaw,
     onPatchField,
     onAddField,
     onRemoveField,
     onUpload,
     onReset,
+    onPlay,
 }: Props) {
+    const [open, setOpen] = useState(false);
     const allowFile = request.mode === 'formdata';
 
+    const handlePlay = () => {
+        setOpen(true);
+        onPlay();
+    };
+
     return (
-        <details className="group border-b border-line last:border-b-0">
+        <details
+            open={open}
+            onToggle={(e) => setOpen(e.currentTarget.open)}
+            className="group border-b border-line last:border-b-0"
+        >
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs hover:bg-raised/50">
                 <span className="w-14 shrink-0 rounded bg-raised px-1.5 py-0.5 text-center font-mono text-[10px] text-sun">
                     {request.method}
                 </span>
                 <span className="flex-1 truncate text-fg">{request.name}</span>
+                {step && (
+                    <span className={`shrink-0 font-mono text-[11px] ${step.passed ? 'text-pass' : 'text-fail'}`}>
+                        {step.status ?? 'ERR'}
+                    </span>
+                )}
                 {edited && <span className="shrink-0 rounded border border-sun/60 px-1.5 text-[10px] text-sun">diubah</span>}
+                <PostmanPlayButton
+                    label={`Jalankan ${request.name}`}
+                    loading={playing}
+                    disabled={playBlocked || busyAction !== null}
+                    title={playBlocked ? 'Simpan env dulu' : undefined}
+                    onClick={handlePlay}
+                />
             </summary>
 
             <div className="space-y-3 border-t border-line bg-ink px-3 py-3">
@@ -176,6 +209,13 @@ export function PostmanRequestCard({
                     <Button icon={<RotateCcw className="size-3.5" aria-hidden />} onClick={onReset}>
                         Kembalikan ke isi collection
                     </Button>
+                )}
+
+                {step && (
+                    <div className="space-y-2">
+                        <div className="text-xs font-semibold text-fg">Hasil terakhir</div>
+                        <PostmanStepView step={step} />
+                    </div>
                 )}
             </div>
         </details>

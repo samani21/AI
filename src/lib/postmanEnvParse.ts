@@ -43,12 +43,20 @@ export function parseEnvImport(text: string): PostmanEnvVar[] {
     return [...map.values()];
 }
 
-/** Gabungkan hasil impor ke daftar saat ini. Nilai impor kosong tidak menghapus isi lama. */
+/**
+ * Gabungkan hasil impor ke daftar saat ini. Nilai impor kosong tidak menghapus isi lama.
+ * Variabel baru ditaruh di atas, variabel lama tetap di posisinya.
+ */
 export function mergeImported(current: PostmanEnvVar[], incoming: PostmanEnvVar[]): PostmanEnvVar[] {
-    const map = new Map(current.map((v) => [v.key, v]));
+    const existing = new Map(current.map((v) => [v.key, v]));
+    const updated = new Map<string, PostmanEnvVar>();
+    const fresh: PostmanEnvVar[] = [];
+
     for (const inc of incoming) {
-        const old = map.get(inc.key);
-        map.set(inc.key, { ...inc, value: inc.value === '' && old ? old.value : inc.value });
+        const old = existing.get(inc.key);
+        const merged = { ...inc, value: inc.value === '' && old ? old.value : inc.value };
+        if (old) updated.set(inc.key, merged);
+        else fresh.push(merged);
     }
-    return [...map.values()];
+    return [...fresh, ...current.map((v) => updated.get(v.key) ?? v)];
 }

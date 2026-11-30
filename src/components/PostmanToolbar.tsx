@@ -7,7 +7,11 @@ interface Props {
     editedCount: number;
     busyAction: string | null;
     includeSecrets: boolean;
+    persistVars: boolean;
+    /** True bila env belum disimpan: Play memakai env tersimpan. */
+    blocked: boolean;
     onToggleSecrets: (value: boolean) => void;
+    onTogglePersist: (value: boolean) => void;
     onRun: () => void;
     onSave: () => void;
     onReload: () => void;
@@ -20,7 +24,10 @@ export function PostmanToolbar({
     editedCount,
     busyAction,
     includeSecrets,
+    persistVars,
+    blocked,
     onToggleSecrets,
+    onTogglePersist,
     onRun,
     onSave,
     onReload,
@@ -41,6 +48,10 @@ export function PostmanToolbar({
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-1.5 text-xs text-muted">
+                    <input type="checkbox" checked={persistVars} onChange={(e) => onTogglePersist(e.target.checked)} />
+                    Simpan variabel dari script ke env
+                </label>
                 <label className="flex items-center gap-1.5 text-xs text-muted">
                     <input type="checkbox" checked={includeSecrets} onChange={(e) => onToggleSecrets(e.target.checked)} />
                     Sertakan token di env
@@ -73,12 +84,12 @@ export function PostmanToolbar({
                     Ekspor env
                 </Button>
                 <Button
-                    disabled={busy}
-                    loading={busyAction === 'RUN'}
+                    disabled={busy || blocked}
+                    loading={busyAction === 'PLAY_ALL'}
                     icon={<Play className="size-3.5" aria-hidden />}
                     onClick={onRun}
                 >
-                    Jalankan Newman
+                    Jalankan semua
                 </Button>
             </div>
         </div>

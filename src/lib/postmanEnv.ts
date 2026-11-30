@@ -6,6 +6,7 @@ import type { BotConfig, PostmanEnvVar } from './types';
 // Berisi token: jangan di-commit (tambahkan ke .gitignore).
 const ENV_FILE = path.join(process.cwd(), 'postman-env.json');
 const KEY_RE = /^[A-Za-z_][\w.-]{0,99}$/;
+const SECRET_KEY_RE = /token|password|secret|key/i;
 const MAX_VARS = 300;
 const MAX_VALUE = 8000;
 
@@ -41,6 +42,28 @@ export async function readEnvVars(): Promise<PostmanEnvVar[]> {
 
 export async function writeEnvVars(vars: PostmanEnvVar[]): Promise<void> {
     await fs.writeFile(ENV_FILE, `${JSON.stringify(vars, null, 2)}\n`, 'utf-8');
+}
+
+/**
+ * Perbarui/tambah variabel hasil script. Variabel baru ditaruh di atas.
+ * Mengembalikan nama variabel yang diterima (nama tidak valid dilewati).
+ */
+export async function upsertEnvVars(changes: Record<string, string>): Promise<string[]> {
+    const current = await readEnvVars();
+    const index = new Map(current.map((v, i) => [v.key, i]));
+    const fresh: PostmanEnvVar[] = [];
+    const accepted: string[] = [];
+
+    for (const [key, value] of Object.entries(changes)) {
+        if (!KEY_RE.test(key) || value.length > MAX_VALUE) continue;
+        accepted.push(key);
+        const at = index.get(key);
+        if (at === undefined) fresh.push({ key, value, secret: SECRET_KEY_RE.test(key), enabled: true });
+        else current[at] = { ...current[at], value, enabled: true };
+    }
+
+    if (accepted.length > 0) await writeEnvVars([...fresh, ...current].slice(0, MAX_VARS));
+    return accepted;
 }
 
 /** Nilai bawaan dari Pengaturan bot, ditimpa env yang aktif dan tidak kosong. */

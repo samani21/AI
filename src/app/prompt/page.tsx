@@ -9,6 +9,7 @@ import { usePromptManager } from '@/hooks/usePromptManager';
 export default function PromptPage() {
     const p = usePromptManager();
     const exists = Boolean(p.state?.exists);
+    const canvasExists = Boolean(p.state?.canvas.trim());
 
     return (
         <div className="min-h-screen">
@@ -34,9 +35,11 @@ export default function PromptPage() {
                             exists={exists}
                             fe={p.importFe}
                             be={p.importBe}
+                            canvas={p.importCanvas}
                             busy={p.busy === 'IMPORT'}
                             onChangeFe={p.setImportFe}
                             onChangeBe={p.setImportBe}
+                            onChangeCanvas={p.setImportCanvas}
                             onImport={p.importDocs}
                         />
                     </div>
@@ -46,6 +49,7 @@ export default function PromptPage() {
                             busy={p.busy}
                             preview={p.preview}
                             exists={exists}
+                            canvasExists={canvasExists}
                             onChange={p.setUpdateText}
                             onCheck={p.checkUpdate}
                             onApply={p.applyUpdate}

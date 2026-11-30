@@ -1,7 +1,7 @@
 import type { ApiResponse } from './types';
 
-export type PromptTarget = 'FE' | 'BE';
-export const PROMPT_TARGETS: readonly PromptTarget[] = ['FE', 'BE'];
+export type PromptTarget = 'FE' | 'BE' | 'CANVAS';
+export const PROMPT_TARGETS: readonly PromptTarget[] = ['FE', 'BE', 'CANVAS'];
 
 export type OpKind =
     | 'ganti-bagian'
@@ -50,6 +50,7 @@ export interface PromptState {
     exists: boolean;
     fe: string;
     be: string;
+    canvas: string;
     sections: Record<PromptTarget, SectionInfo[]>;
     versions: Record<PromptTarget, string>;
 }

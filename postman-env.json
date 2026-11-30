@@ -322,5 +322,11 @@
     "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OCwicm9sZSI6IlBMQVlFUiIsImVtYWlsIjoiZWtzbG9iYTIxQG1lZGlhLXBpeGVsLmNvbSIsIm5hbWUiOiJEZXZlbG9wZXIgUGl4ZWwiLCJwbGF5ZXJVc2VybmFtZSI6InVqaV9rbzF6cWEiLCJpYXQiOjE3OTU5NTQyODIsImV4cCI6MTc5NjU1OTA4Mn0.hu6P9a9JyqcYdKmEtjX1ei-uKaVX8mdr0rSV2FDurEk",
     "secret": true,
     "enabled": true
+  },
+  {
+    "key": "charPrice",
+    "value": "15000",
+    "secret": false,
+    "enabled": true
   }
 ]

@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { listSections, parseDocFile, readVersionLine, serializeDocs, type PromptDocs } from './promptDoc';
 import { resolveInside } from './safePath';
-import type { PromptState } from './promptTypes';
+import type { PromptState, SectionInfo } from './promptTypes';
 
 const ROOT = process.cwd();
 const FILE_NAME = 'PROMPPANEL.md';
@@ -55,21 +55,30 @@ export async function writeDocs(docs: PromptDocs): Promise<string | null> {
     return backup;
 }
 
+/** Prompt yang belum diimpor (teks kosong) tidak punya bagian sama sekali. */
+const sectionsOf = (text: string): SectionInfo[] => (text.trim() === '' ? [] : listSections(text));
+
 export function buildState(docs: PromptDocs | null): PromptState {
     if (!docs) {
         return {
             exists: false,
             fe: '',
             be: '',
-            sections: { FE: [], BE: [] },
-            versions: { FE: '', BE: '' },
+            canvas: '',
+            sections: { FE: [], BE: [], CANVAS: [] },
+            versions: { FE: '', BE: '', CANVAS: '' },
         };
     }
     return {
         exists: true,
         fe: docs.FE,
         be: docs.BE,
-        sections: { FE: listSections(docs.FE), BE: listSections(docs.BE) },
-        versions: { FE: readVersionLine(docs.FE), BE: readVersionLine(docs.BE) },
+        canvas: docs.CANVAS,
+        sections: { FE: sectionsOf(docs.FE), BE: sectionsOf(docs.BE), CANVAS: sectionsOf(docs.CANVAS) },
+        versions: {
+            FE: readVersionLine(docs.FE),
+            BE: readVersionLine(docs.BE),
+            CANVAS: readVersionLine(docs.CANVAS),
+        },
     };
 }

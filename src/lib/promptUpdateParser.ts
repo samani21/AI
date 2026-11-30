@@ -1,10 +1,10 @@
 import { normalizeEol } from './promptDoc';
-import type { OpKind, PromptOp, PromptTarget } from './promptTypes';
+import { PROMPT_TARGETS, type OpKind, type PromptOp, type PromptTarget } from './promptTypes';
 
 type OpDraft = Omit<PromptOp, 'index'>;
 
 /* ===== Penanda baris ===== */
-const TARGET_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?PROMPT\s+(FE|BE)\b/i;
+const TARGET_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?PROMPT\s+(FE|BE|CANVAS)\b/i;
 const STOP_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?Langkah berikutnya\b/i;
 const BLOCK_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?GANTI\s+BAGIAN\s+(\d+[a-z]?|CHANGELOG)\b(.*)$/i;
 const CHANGELOG_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?CHANGELOG\b(.*)$/;
@@ -32,6 +32,9 @@ const CANON_KINDS: readonly OpKind[] = [
 
 /* ===== Helper murni ===== */
 const isBlank = (s: string) => s.trim() === '';
+
+const isPromptTarget = (v: string | undefined): v is PromptTarget =>
+    v !== undefined && (PROMPT_TARGETS as readonly string[]).includes(v);
 
 function trimBlank(lines: string[]): string[] {
     let a = 0;
@@ -193,22 +196,22 @@ function parseCanonical(blockLines: string[]): OpDraft | null {
         if (c > 0) head[l.slice(0, c).trim().toLowerCase()] = l.slice(c + 1).trim();
     }
     const raw = blockLines.join('\n');
-    const target = head.target?.toUpperCase();
+    const targetText = head.target?.toUpperCase();
     const kind = head.aksi as OpKind | undefined;
     const section = head.bagian?.toLowerCase();
 
-    if ((target !== 'FE' && target !== 'BE') || !section || !kind || !CANON_KINDS.includes(kind)) {
+    if (!isPromptTarget(targetText) || !section || !kind || !CANON_KINDS.includes(kind)) {
         return {
-            target: target === 'BE' ? 'BE' : 'FE',
+            target: isPromptTarget(targetText) ? targetText : 'FE',
             section: section ?? '?',
             kind: 'manual',
-            key: 'Blok prompt-update tidak lengkap (butuh target, bagian, aksi).',
+            key: 'Blok prompt-update tidak lengkap (butuh target FE/BE/CANVAS, bagian, aksi).',
             replacement: '',
             raw,
         };
     }
     const replacement = trimBlank(bodyLines).join('\n');
-    return { target, section, kind, key: head.cari || undefined, replacement, raw };
+    return { target: targetText, section, kind, key: head.cari || undefined, replacement, raw };
 }
 
 /* ===== Titik masuk ===== */

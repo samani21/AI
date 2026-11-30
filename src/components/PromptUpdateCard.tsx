@@ -17,6 +17,7 @@ interface Props {
     busy: string | null;
     preview: PromptUpdateResponse | null;
     exists: boolean;
+    canvasExists: boolean;
     onChange: (v: string) => void;
     onCheck: () => void;
     onApply: () => void;
@@ -57,6 +58,7 @@ export function PromptUpdateCard({
     busy,
     preview,
     exists,
+    canvasExists,
     onChange,
     onCheck,
     onApply,
@@ -80,7 +82,7 @@ export function PromptUpdateCard({
                 disabled={!exists}
                 placeholder={
                     exists
-                        ? 'Tempel respons Claude (blok "PROMPT FE/BE", "GANTI BAGIAN n", atau ```prompt-update).'
+                        ? 'Tempel respons Claude (blok ```prompt-update dengan target FE/BE/CANVAS, atau "PROMPT FE/BE/CANVAS" + "GANTI BAGIAN n").'
                         : 'Buat PROMPPANEL.md dulu.'
                 }
                 className="h-72 w-full resize-y rounded-md border border-line bg-ink p-3 font-mono text-xs leading-relaxed text-fg placeholder:text-muted/60 focus:border-sun/60 focus:outline-none disabled:opacity-50"
@@ -111,6 +113,11 @@ export function PromptUpdateCard({
                 >
                     Salin BE
                 </Button>
+                {canvasExists && (
+                    <Button onClick={() => onCopyPrompt('CANVAS')} icon={<Copy className="size-4" aria-hidden />}>
+                        Salin CANVAS
+                    </Button>
+                )}
             </div>
 
             {results.length > 0 && (

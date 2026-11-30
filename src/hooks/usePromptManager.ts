@@ -17,6 +17,8 @@ export interface Notice {
 
 export type CopyKind = PromptTarget | 'ALL';
 
+const SEPARATOR = `\n\n${'='.repeat(40)}\n\n`;
+
 export function usePromptManager() {
     const [state, setState] = useState<PromptState | null>(null);
     const [loading, setLoading] = useState(true);
@@ -24,6 +26,7 @@ export function usePromptManager() {
     const [notice, setNotice] = useState<Notice | null>(null);
     const [importFe, setImportFe] = useState('');
     const [importBe, setImportBe] = useState('');
+    const [importCanvas, setImportCanvas] = useState('');
     const [updateText, setUpdateTextRaw] = useState('');
     const [preview, setPreview] = useState<PromptUpdateResponse | null>(null);
 
@@ -69,6 +72,7 @@ export function usePromptManager() {
             const data = await postJson<PromptStateResponse & { backupFile?: string | null }>('/api/prompt/import', {
                 fe: importFe,
                 be: importBe,
+                canvas: importCanvas,
             });
             if (!data.success || !data.state) {
                 setNotice({ variant: 'error', message: data.message ?? 'Impor gagal.' });
@@ -77,6 +81,7 @@ export function usePromptManager() {
             setState(data.state);
             setImportFe('');
             setImportBe('');
+            setImportCanvas('');
             setNotice({
                 variant: 'success',
                 message: data.backupFile
@@ -117,7 +122,17 @@ export function usePromptManager() {
         if (!state) return;
         if (kind === 'FE') return copyText(state.fe, 'Prompt FE');
         if (kind === 'BE') return copyText(state.be, 'Prompt BE');
-        return copyText(`${state.fe}\n\n${'='.repeat(40)}\n\n${state.be}`, 'Prompt FE dan BE');
+        if (kind === 'CANVAS') return copyText(state.canvas, 'Prompt CANVAS');
+
+        const parts: { label: string; text: string }[] = [
+            { label: 'FE', text: state.fe },
+            { label: 'BE', text: state.be },
+            { label: 'CANVAS', text: state.canvas },
+        ].filter((p) => p.text.trim() !== '');
+        return copyText(
+            parts.map((p) => p.text).join(SEPARATOR),
+            `Prompt ${parts.map((p) => p.label).join(', ')}`,
+        );
     };
 
     return {
@@ -127,10 +142,12 @@ export function usePromptManager() {
         notice,
         importFe,
         importBe,
+        importCanvas,
         updateText,
         preview,
         setImportFe,
         setImportBe,
+        setImportCanvas,
         setUpdateText,
         importDocs,
         checkUpdate: () => runUpdate(false),

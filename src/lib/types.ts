@@ -65,6 +65,8 @@ export interface PostmanField {
 export interface PostmanRequestInfo {
   /** Indeks bertingkat di collection, mis. "3/1/2". */
   key: string;
+  /** Indeks folder induk ("" bila request ada di akar collection). */
+  folderKey: string;
   folder: string;
   name: string;
   method: string;
@@ -89,6 +91,50 @@ export interface PostmanEnvVar {
   value: string;
   secret: boolean;
   enabled: boolean;
+}
+
+// ---- Hasil Play (respons per request) ----
+export interface PostmanKV {
+  key: string;
+  value: string;
+}
+
+export interface PostmanStepAssertion {
+  name: string;
+  passed: boolean;
+  error?: string;
+}
+
+export interface PostmanStep {
+  /** Key request di collection (sama dengan PostmanRequestInfo.key). */
+  key: string;
+  name: string;
+  method: string;
+  url: string;
+  requestHeaders: PostmanKV[];
+  requestBody: string;
+  status: number | null;
+  statusText: string;
+  timeMs: number | null;
+  sizeBytes: number | null;
+  responseHeaders: PostmanKV[];
+  responseBody: string;
+  bodyTruncated: boolean;
+  assertions: PostmanStepAssertion[];
+  /** Error script di luar pm.test (mis. pm.response.json() pada respons bukan JSON). */
+  scriptErrors: string[];
+  /** Variabel {{...}} yang tidak terisi, atau token kosong. */
+  unresolved: string[];
+  /** Error kirim request (mis. ECONNREFUSED). */
+  error?: string;
+  passed: boolean;
+}
+
+export interface PostmanPlayResult {
+  summary: PostmanSummary;
+  steps: PostmanStep[];
+  /** Nama variabel yang diperbarui script lalu disimpan ke env. */
+  changedVars: string[];
 }
 
 // ---- Bentuk respons API (dipakai client) ----
@@ -122,4 +168,11 @@ export interface PostmanUploadResponse extends ApiResponse {
 }
 export interface PostmanEnvResponse extends ApiResponse {
   variables?: PostmanEnvVar[];
+}
+export interface PostmanRunResponse extends ApiResponse {
+  play?: PostmanPlayResult;
+}
+export interface PostmanCollectionsResponse extends ApiResponse {
+  collections?: string[];
+  filePath?: string;
 }

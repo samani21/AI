@@ -6,9 +6,11 @@ interface Props {
     exists: boolean;
     fe: string;
     be: string;
+    canvas: string;
     busy: boolean;
     onChangeFe: (v: string) => void;
     onChangeBe: (v: string) => void;
+    onChangeCanvas: (v: string) => void;
     onImport: () => void;
 }
 
@@ -30,18 +32,30 @@ function Area({ id, label, value, onChange }: { id: string; label: string; value
     );
 }
 
-export function PromptImportCard({ exists, fe, be, busy, onChangeFe, onChangeBe, onImport }: Props) {
-    const canImport = (exists ? Boolean(fe.trim() || be.trim()) : Boolean(fe.trim() && be.trim())) && !busy;
+export function PromptImportCard({
+    exists,
+    fe,
+    be,
+    canvas,
+    busy,
+    onChangeFe,
+    onChangeBe,
+    onChangeCanvas,
+    onImport,
+}: Props) {
+    const anyFilled = Boolean(fe.trim() || be.trim() || canvas.trim());
+    const canImport = (exists ? anyFilled : Boolean(fe.trim() && be.trim())) && !busy;
     return (
         <Card step={2} title={exists ? 'Impor ulang (opsional)' : 'Impor awal'}>
             <p className="mb-3 text-xs text-muted">
                 {exists
-                    ? 'Isi salah satu atau keduanya untuk mengganti sisi itu saja. File lama dicadangkan ke prompt-backups/.'
-                    : 'Tempel prompt FE dan BE yang utuh. Keduanya wajib diisi untuk membuat file.'}
+                    ? 'Isi satu atau lebih untuk mengganti sisi itu saja (CANVAS boleh diimpor kapan saja). File lama dicadangkan ke prompt-backups/.'
+                    : 'Tempel prompt FE dan BE yang utuh. Keduanya wajib diisi untuk membuat file. Prompt CANVAS opsional.'}
             </p>
             <div className="space-y-3">
                 <Area id="import-fe" label="Prompt FE" value={fe} onChange={onChangeFe} />
                 <Area id="import-be" label="Prompt BE" value={be} onChange={onChangeBe} />
+                <Area id="import-canvas" label="Prompt CANVAS (opsional)" value={canvas} onChange={onChangeCanvas} />
             </div>
             <div className="mt-3">
                 <Button onClick={onImport} disabled={!canImport} icon={<FileUp className="size-4" aria-hidden />}>

@@ -245,7 +245,11 @@ export function evaluateOps(
     docs: PromptDocs,
     ops: PromptOp[],
 ): { next: PromptDocs; results: OpResult[]; changes: ChangeSummary[] } {
-    const work: Record<PromptTarget, Chunk[]> = { FE: splitChunks(docs.FE), BE: splitChunks(docs.BE) };
+    const work: Record<PromptTarget, Chunk[]> = {
+        FE: splitChunks(docs.FE),
+        BE: splitChunks(docs.BE),
+        CANVAS: splitChunks(docs.CANVAS),
+    };
     const touched = new Map<string, { target: PromptTarget; id: string; before: string }>();
     const results: OpResult[] = [];
 
@@ -277,5 +281,9 @@ export function evaluateOps(
         changes.push({ target: t.target, section: t.id, ...lineDiff(t.before, now.text) });
     }
 
-    return { next: { FE: joinChunks(work.FE), BE: joinChunks(work.BE) }, results, changes };
+    return {
+        next: { FE: joinChunks(work.FE), BE: joinChunks(work.BE), CANVAS: joinChunks(work.CANVAS) },
+        results,
+        changes,
+    };
 }
