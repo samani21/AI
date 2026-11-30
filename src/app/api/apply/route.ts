@@ -1,4 +1,3 @@
-//src/app/api/apply/route.ts
 import fs from 'fs/promises';
 import path from 'path';
 import { readBotConfig } from '@/lib/config';
@@ -7,9 +6,9 @@ import { resolveInside } from '@/lib/safePath';
 import type { ParsedFile } from '@/lib/claudeParser';
 import type { ApplyResultItem, BotConfig } from '@/lib/types';
 
-// POSTMAN ikut ke repo BE (perilaku sama seperti sebelumnya)
-const repoDirFor = (target: ParsedFile['target'], config: BotConfig) =>
-    target === 'FE' ? config.repoFe : config.repoBe;
+// POSTMAN ikut ke repo backend (perilaku sama seperti sebelumnya)
+const repoDirFor = (target: string, config: BotConfig): string =>
+    target === 'POSTMAN' ? config.repoBe : (config.repos.find((r) => r.id === target)?.path ?? '');
 
 async function writeOne(file: ParsedFile, config: BotConfig): Promise<ApplyResultItem> {
     const base: ApplyResultItem = { path: file.path, target: file.target, status: 'error' };

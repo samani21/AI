@@ -1,5 +1,8 @@
-export type RepoTarget = 'BE' | 'FE' | 'POSTMAN';
-type TestSide = 'BE' | 'FE';
+import type { RepoConfig } from './types';
+
+/** Id repo (huruf kecil) atau 'POSTMAN'. */
+export type RepoTarget = string;
+export const POSTMAN_TARGET = 'POSTMAN';
 
 export interface ParsedFile {
     id: string;
@@ -26,19 +29,14 @@ export interface ParsedClaudeResponse {
     packageTitle: string;
     files: ParsedFile[];
     skipped: SkippedFile[];
-    beTests: ParsedTestItem[];
-    feTests: ParsedTestItem[];
+    /** Kunci = id repo. */
+    tests: Record<string, ParsedTestItem[]>;
     untestedNotes: string;
     seedCommand: string | null;
     cleanSeedCommand: string | null;
 }
 
 // ---------- Konstanta & regex ----------
-const FE_PREFIXES = ['src/app/', 'src/components/', 'src/features/', 'src/lib/', 'src/types/', 'src/utils/', 'public/'];
-const FE_EXACT_FILES = ['src/middleware.ts'];
-const BE_PREFIXES = ['src/config/', 'src/routes/', 'src/schemas/', 'src/services/', 'src/sockets/', 'src/utils/', 'scripts/', 'prisma/'];
-const BE_EXACT_FILES = ['src/server.ts'];
-
 const DEFAULT_TITLE = 'Batch Uji Terbaru';
 const TAGGED_WINDOW = 8;
 const PLAIN_WINDOW = 3;
@@ -48,26 +46,24 @@ const PARTIAL_REASON = 'Bukan isi lengkap (hanya instruksi sisip). Edit manual d
 export const SEED_COMMAND_REGEX = /^npx tsx scripts\/[\w.-]+\.ts(?: --hapus)?$/;
 
 const FILE_PATH = String.raw`[a-zA-Z0-9_./\[\]-]+\.(?:ts|tsx|js|jsx|json|prisma|sql)`;
-// Grup: 1 = tag dalam kurung siku, 2 = tag polos, 3 = path
-// Contoh: "[BE] src/a.ts", "**[FE] src/a.ts**", "### BE src/a.ts", "5. src/a.ts", "Postman: postman/x.json"
-const HEADER_REGEX = new RegExp(
-    String.raw`^(?:#{1,6}\s*)?(?:\*{2})?(?:(?:\[(BE|FE|POSTMAN)\]|(BE|FE|POSTMAN)(?=[\s:]))\s*[:\-]?\s*|(?:\d+\.\s*)?(?:Postman:\s*)?)` +
-    '`?' +
-    `(${FILE_PATH})` +
-    '`?' +
-    String.raw`(?:\*{2})?(?:\s*\([^)]*\))?\s*:?\s*$`,
-);
 const SECTION_STOP_REGEX =
     /^(?:##\s+|(?:\d+\.\s+)?(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan|Cara uji)\b|Uji:|Belum bisa diuji|Bagian prompt yang akan diupdate|Bawa ke chat Canvas)/i;
 const LANG_MARKER_REGEX = /^(?:typescript|tsx|ts|javascript|jsx|js|json|prisma|sql|powershell|bash)$/i;
 const PARTIAL_REGEX =
     /tambahkan|perubahannya|hanya\s+(?:dua|satu|tiga|empat)\s+baris|tidak\s+berubah|sisa\s+isi|di\s+bawah\s+(?:import|fastify)|ganti\s+(?:baris|bagian|butir)/i;
 
-const FE_SIDE_REGEX = /^(?:##\s*)?Uji:.*sisi\s+FE|^###\s*FE\b/i;
-const BE_SIDE_REGEX = /^(?:##\s*)?Uji:.*sisi\s+BE|^###\s*BE\b/i;
 const LANGKAH_REGEX = /^(?:-\s*)?Langkah:\s*(.+)$/i;
 const HASIL_REGEX = /^(?:-\s*)?Hasil\s+benar:\s*(.+)$/i;
 const LULUS_REGEX = /^(?:-\s*)?Lulus:\s*\[([^\]]*)\]/i;
+
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+interface ParseContext {
+    repos: RepoConfig[];
+    headerRegex: RegExp;
+    sideMatchers: { id: string; regex: RegExp }[];
+    defaultSide: string;
+}
 
 interface Header {
     target: RepoTarget;
@@ -81,41 +77,70 @@ interface CodeBlock {
     nextIndex: number;
 }
 
-// ---------- Deteksi target ----------
-function detectTarget(rawTag: string | undefined, filePath: string): RepoTarget | null {
-    if (rawTag === 'POSTMAN' || filePath.startsWith('postman/') || filePath.endsWith('.postman_collection.json')) {
-        return 'POSTMAN';
-    }
-    if (rawTag === 'FE' || FE_EXACT_FILES.includes(filePath) || FE_PREFIXES.some((p) => filePath.startsWith(p))) {
-        return 'FE';
-    }
-    if (rawTag === 'BE' || BE_EXACT_FILES.includes(filePath) || BE_PREFIXES.some((p) => filePath.startsWith(p))) {
-        return 'BE';
-    }
-    return null;
+function buildContext(repos: RepoConfig[]): ParseContext {
+    const tags = [...repos.map((r) => escapeRegex(r.id)), 'POSTMAN'].join('|');
+    // Grup: 1 = tag dalam kurung siku, 2 = tag polos, 3 = path
+    // Contoh: "[api] src/a.ts", "**[web] src/a.ts**", "### api src/a.ts", "5. src/a.ts", "Postman: postman/x.json"
+    const headerRegex = new RegExp(
+        String.raw`^(?:#{1,6}\s*)?(?:\*{2})?(?:(?:\[(${tags})\]|(${tags})(?=[\s:]))\s*[:\-]?\s*|(?:\d+\.\s*)?(?:Postman:\s*)?)` +
+        '`?' +
+        `(${FILE_PATH})` +
+        '`?' +
+        String.raw`(?:\*{2})?(?:\s*\([^)]*\))?\s*:?\s*$`,
+        'i',
+    );
+    const sideMatchers = repos.map((r) => {
+        const id = escapeRegex(r.id);
+        return {
+            id: r.id,
+            regex: new RegExp(String.raw`^(?:##\s*)?Uji:.*sisi\s+${id}(?![\w-])|^###\s*${id}(?![\w-])`, 'i'),
+        };
+    });
+    const defaultSide = (repos.find((r) => r.role === 'backend') ?? repos[0])?.id ?? '';
+    return { repos, headerRegex, sideMatchers, defaultSide };
 }
 
-function matchHeader(line: string): Header | null {
-    const m = line.match(HEADER_REGEX);
+// ---------- Deteksi target ----------
+function matchesPrefix(repo: RepoConfig, filePath: string): boolean {
+    return repo.prefixes
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .some((p) => (p.endsWith('/') ? filePath.startsWith(p) : filePath === p));
+}
+
+function detectTarget(ctx: ParseContext, rawTag: string | undefined, filePath: string): RepoTarget | null {
+    if (rawTag) {
+        const tag = rawTag.toLowerCase();
+        if (tag === 'postman') return POSTMAN_TARGET;
+        const tagged = ctx.repos.find((r) => r.id === tag);
+        if (tagged) return tagged.id;
+    }
+    if (filePath.startsWith('postman/') || filePath.endsWith('.postman_collection.json')) return POSTMAN_TARGET;
+    return ctx.repos.find((r) => matchesPrefix(r, filePath))?.id ?? null;
+}
+
+function matchHeader(ctx: ParseContext, line: string): Header | null {
+    const m = line.match(ctx.headerRegex);
     if (!m) return null;
     const tag = m[1] ?? m[2];
     const filePath = (m[3] ?? '').trim().replace(/\\/g, '/');
-    const target = detectTarget(tag, filePath);
+    const target = detectTarget(ctx, tag, filePath);
     return target && filePath ? { target, path: filePath, tagged: Boolean(tag) } : null;
 }
 
-const isStopLine = (line: string): boolean => HEADER_REGEX.test(line) || SECTION_STOP_REGEX.test(line);
+const isStopLine = (ctx: ParseContext, line: string): boolean =>
+    ctx.headerRegex.test(line) || SECTION_STOP_REGEX.test(line);
 
 // ---------- Ekstraksi file ----------
 /** Baca isi kode setelah header: pagar ``` atau penanda bahasa polos. Kalimat pengantar ikut dicatat. */
-function readCodeBlock(lines: string[], headerIdx: number, window: number): CodeBlock | null {
+function readCodeBlock(ctx: ParseContext, lines: string[], headerIdx: number, window: number): CodeBlock | null {
     const prose: string[] = [];
     let cursor = headerIdx + 1;
 
     for (; cursor < lines.length && cursor - headerIdx <= window; cursor++) {
         const t = lines[cursor].trim();
         if (t.startsWith('```') || LANG_MARKER_REGEX.test(t)) break;
-        if (HEADER_REGEX.test(t)) return null;
+        if (ctx.headerRegex.test(t)) return null;
         if (t) prose.push(t);
     }
     if (cursor >= lines.length || cursor - headerIdx > window) return null;
@@ -130,18 +155,18 @@ function readCodeBlock(lines: string[], headerIdx: number, window: number): Code
     }
 
     cursor++;
-    while (cursor < lines.length && !isStopLine(lines[cursor].trim())) code.push(lines[cursor++]);
+    while (cursor < lines.length && !isStopLine(ctx, lines[cursor].trim())) code.push(lines[cursor++]);
     return { code, prose, nextIndex: cursor };
 }
 
-function extractFiles(lines: string[]): { files: ParsedFile[]; skipped: SkippedFile[] } {
+function extractFiles(ctx: ParseContext, lines: string[]): { files: ParsedFile[]; skipped: SkippedFile[] } {
     const files: ParsedFile[] = [];
     const skipped: SkippedFile[] = [];
     let i = 0;
 
     while (i < lines.length) {
-        const header = matchHeader(lines[i].trim());
-        const block = header ? readCodeBlock(lines, i, header.tagged ? TAGGED_WINDOW : PLAIN_WINDOW) : null;
+        const header = matchHeader(ctx, lines[i].trim());
+        const block = header ? readCodeBlock(ctx, lines, i, header.tagged ? TAGGED_WINDOW : PLAIN_WINDOW) : null;
         if (!header || !block) {
             i++;
             continue;
@@ -205,19 +230,17 @@ function readTestBody(lines: string[], langkahIdx: number, firstStep: string) {
     return { langkah, hasil, passed, endIdx };
 }
 
-function extractTests(lines: string[]): { beTests: ParsedTestItem[]; feTests: ParsedTestItem[] } {
-    const tests: Record<TestSide, ParsedTestItem[]> = { BE: [], FE: [] };
-    let side: TestSide = 'BE';
+function extractTests(ctx: ParseContext, lines: string[]): Record<string, ParsedTestItem[]> {
+    const tests: Record<string, ParsedTestItem[]> = Object.fromEntries(ctx.repos.map((r) => [r.id, []]));
+    if (ctx.repos.length === 0) return tests;
+    let side = ctx.defaultSide;
 
     for (let idx = 0; idx < lines.length; idx++) {
         const trimmed = lines[idx].trim();
 
-        if (FE_SIDE_REGEX.test(trimmed)) {
-            side = 'FE';
-            continue;
-        }
-        if (BE_SIDE_REGEX.test(trimmed)) {
-            side = 'BE';
+        const switched = ctx.sideMatchers.find((m) => m.regex.test(trimmed));
+        if (switched) {
+            side = switched.id;
             continue;
         }
 
@@ -243,7 +266,7 @@ function extractTests(lines: string[]): { beTests: ParsedTestItem[]; feTests: Pa
         idx = body.endIdx;
     }
 
-    return { beTests: tests.BE, feTests: tests.FE };
+    return tests;
 }
 
 // ---------- Metadata ----------
@@ -256,16 +279,17 @@ function extractMeta(rawText: string) {
     return {
         seedCommand: seed ? seed[0] : null,
         cleanSeedCommand: cleanSeed ? cleanSeed[0] : null,
-        packageTitle: title ? title[1].trim().replace(/,\s*sisi\s+(BE|FE)$/i, '') : DEFAULT_TITLE,
+        packageTitle: title ? title[1].trim().replace(/,\s*sisi\s+[\w-]+$/i, '') : DEFAULT_TITLE,
         untestedNotes: untested ? untested[1].trim() : '',
     };
 }
 
-export function parseClaudeOutput(rawText: string): ParsedClaudeResponse {
+export function parseClaudeOutput(rawText: string, repos: RepoConfig[]): ParsedClaudeResponse {
     const lines = rawText.split(/\r?\n/);
+    const ctx = buildContext(repos);
     return {
-        ...extractFiles(lines),
-        ...extractTests(lines),
+        ...extractFiles(ctx, lines),
+        tests: extractTests(ctx, lines),
         ...extractMeta(rawText),
     };
 }

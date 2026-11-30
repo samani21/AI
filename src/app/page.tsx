@@ -6,22 +6,28 @@ import { ApplyFilesCard } from '@/components/ApplyFilesCard';
 import { PasteCard } from '@/components/PasteCard';
 import { RunnerCard } from '@/components/RunnerCard';
 import { SettingsPanel } from '@/components/SettingsPanel';
+import { SetupWizard } from '@/components/SetupWizard';
 import { TestListCard } from '@/components/TestListCard';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useOrchestrator } from '@/hooks/useOrchestrator';
 import { parseClaudeOutput } from '@/lib/claudeParser';
 import { buildReport } from '@/lib/report';
-import type { TestSide } from '@/lib/types';
 
 export default function BotCommandCenter() {
-  const { config, setConfig, saving, save } = useBotConfig();
+  const { config, setConfig, loaded, saving, save } = useBotConfig();
   const [showSettings, setShowSettings] = useState(false);
+  const [rerunSetup, setRerunSetup] = useState(false);
   const [rawClaudeText, setRawClaudeText] = useState('');
-  const [activeTab, setActiveTab] = useState<TestSide>('FE');
+  const [chosenTab, setChosenTab] = useState('');
 
-  const parsed = useMemo(() => parseClaudeOutput(rawClaudeText), [rawClaudeText]);
-  const bot = useOrchestrator(parsed);
+  const parsed = useMemo(() => parseClaudeOutput(rawClaudeText, config.repos), [rawClaudeText, config.repos]);
+  const bot = useOrchestrator(parsed, config);
   const report = useMemo(() => buildReport(parsed, bot.statuses), [parsed, bot.statuses]);
+
+  // Tab aktif: pilihan pengguna bila masih valid, kalau tidak repo pertama yang punya uji.
+  const activeTab = config.repos.some((r) => r.id === chosenTab)
+    ? chosenTab
+    : (config.repos.find((r) => (parsed.tests[r.id]?.length ?? 0) > 0)?.id ?? config.repos[0]?.id ?? '');
 
   const handleSaveConfig = async () => {
     if (await save()) setShowSettings(false);
@@ -32,44 +38,75 @@ export default function BotCommandCenter() {
     bot.reset();
   };
 
+  if (!loaded) {
+    return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+  }
+
+  if (!config.setupDone || rerunSetup) {
+    return (
+      <SetupWizard
+        initial={config}
+        saving={saving}
+        onFinish={async (next) => {
+          const saved = await save(next);
+          if (saved) setRerunSetup(false);
+          return saved;
+        }}
+        onCancel={rerunSetup ? () => setRerunSetup(false) : undefined}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen">
       <AppHeader config={config} onOpenSettings={() => setShowSettings(true)} />
 
       <main className="mx-auto max-w-7xl p-6">
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:sticky lg:top-6 lg:col-span-5">
-            <PasteCard value={rawClaudeText} parsed={parsed} onChange={setRawClaudeText} onClear={handleClear} />
+          <div className="lg:sticky lg:top-24 lg:col-span-5">
+            <PasteCard
+              value={rawClaudeText}
+              parsed={parsed}
+              repos={config.repos}
+              onChange={setRawClaudeText}
+              onClear={handleClear}
+            />
           </div>
 
           <div className="space-y-5 lg:col-span-7">
             <ApplyFilesCard
               files={parsed.files}
               skipped={parsed.skipped}
+              repos={config.repos}
               results={bot.applyResults}
               busy={bot.busyAction === 'APPLY'}
               disabled={bot.busyAction !== null}
               onApply={bot.applyFiles}
             />
             <RunnerCard
+              config={config}
               parsed={parsed}
               hasPostmanFile={Boolean(bot.postmanFile)}
               busyAction={bot.busyAction}
               auditResults={bot.auditResults}
               postmanResults={bot.postmanResults}
               terminalLogs={bot.terminalLogs}
-              onRunStep={bot.runTestStep}
-              onRunAudit={bot.runFeAudit}
-              onRunBrowser={bot.runFeBrowserTest}
+              onRunCheck={bot.runCheck}
+              onRunSeed={bot.runSeed}
+              onRunPostman={bot.runPostman}
+              onRunAudit={bot.runAudit}
+              onRunBrowser={bot.runBrowser}
             />
             <TestListCard
               parsed={parsed}
+              repos={config.repos}
+              chromeEnabled={config.features.chrome}
               activeTab={activeTab}
               statuses={bot.statuses}
               busyAction={bot.busyAction}
               report={report}
-              onTabChange={setActiveTab}
-              onRunBrowser={bot.runFeBrowserTest}
+              onTabChange={setChosenTab}
+              onRunBrowser={bot.runBrowser}
               onSetStatus={bot.setStatus}
               onMarkAll={bot.markAll}
               onSaveDocs={bot.saveToDocs}
@@ -85,6 +122,10 @@ export default function BotCommandCenter() {
         onChange={setConfig}
         onSave={handleSaveConfig}
         onClose={() => setShowSettings(false)}
+        onRerunSetup={() => {
+          setShowSettings(false);
+          setRerunSetup(true);
+        }}
       />
     </div>
   );

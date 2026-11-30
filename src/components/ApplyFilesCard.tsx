@@ -1,30 +1,32 @@
 import { AlertCircle, CheckCircle2, FileCode2, Play, TriangleAlert } from 'lucide-react';
 import type { ParsedFile, SkippedFile } from '@/lib/claudeParser';
-import type { ApplyResultItem } from '@/lib/types';
+import { POSTMAN_BADGE, ROLE_BADGE } from '@/lib/repoDefaults';
+import type { ApplyResultItem, RepoConfig } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
-
-const TARGET_BADGE: Record<ParsedFile['target'], string> = {
-  FE: 'bg-fe/15 text-fe',
-  BE: 'bg-be/15 text-be',
-  POSTMAN: 'bg-pm/15 text-pm',
-};
 
 function splitPath(path: string) {
   const idx = path.lastIndexOf('/');
   return idx === -1 ? { dir: '', name: path } : { dir: path.slice(0, idx + 1), name: path.slice(idx + 1) };
 }
 
+function badgeFor(target: string, repos: RepoConfig[]): string {
+  if (target === 'POSTMAN') return POSTMAN_BADGE;
+  const repo = repos.find((r) => r.id === target);
+  return repo ? ROLE_BADGE[repo.role] : ROLE_BADGE.other;
+}
+
 interface Props {
   files: ParsedFile[];
   skipped?: SkippedFile[];
+  repos: RepoConfig[];
   results: ApplyResultItem[];
   busy: boolean;
   disabled: boolean;
   onApply: () => void;
 }
 
-export function ApplyFilesCard({ files, skipped = [], results, busy, disabled, onApply }: Props) {
+export function ApplyFilesCard({ files, skipped = [], repos, results, busy, disabled, onApply }: Props) {
   const okCount = results.filter((r) => r.status === 'ok').length;
   const errCount = results.length - okCount;
   const isEmpty = files.length === 0 && skipped.length === 0;
@@ -46,7 +48,7 @@ export function ApplyFilesCard({ files, skipped = [], results, busy, disabled, o
       }
     >
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-line py-8 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-8 text-center">
           <FileCode2 className="size-6 text-muted" aria-hidden />
           <p className="text-sm text-fg">Belum ada file kode</p>
           <p className="max-w-xs text-xs text-muted">
@@ -66,11 +68,11 @@ export function ApplyFilesCard({ files, skipped = [], results, busy, disabled, o
               const applied = results.find((r) => r.path === file.path && r.target === file.target);
               const { dir, name } = splitPath(file.path);
               return (
-                <li key={file.id} className="rounded-md border border-line bg-ink px-3 py-2">
+                <li key={file.id} className="rounded-lg border border-line bg-ink px-3 py-2">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <span className={`shrink-0 rounded-sm px-1.5 py-0.5 font-pixel text-xs ${TARGET_BADGE[file.target]}`}>
-                        {file.target}
+                      <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${badgeFor(file.target, repos)}`}>
+                        {file.target.toUpperCase()}
                       </span>
                       <span className="truncate font-mono text-xs" title={file.path}>
                         <span className="text-muted">{dir}</span>
@@ -95,12 +97,12 @@ export function ApplyFilesCard({ files, skipped = [], results, busy, disabled, o
                   return (
                     <li
                       key={`${file.target}-${file.path}`}
-                      className="rounded-md border border-amber-500/40 bg-ink px-3 py-2"
+                      className="rounded-lg border border-amber-500/40 bg-ink px-3 py-2"
                     >
                       <div className="flex items-center gap-2.5">
                         <TriangleAlert className="size-4 shrink-0 text-amber-400" aria-hidden />
-                        <span className={`shrink-0 rounded-sm px-1.5 py-0.5 font-pixel text-xs ${TARGET_BADGE[file.target]}`}>
-                          {file.target}
+                        <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${badgeFor(file.target, repos)}`}>
+                          {file.target.toUpperCase()}
                         </span>
                         <span className="truncate font-mono text-xs" title={file.path}>
                           <span className="text-muted">{dir}</span>

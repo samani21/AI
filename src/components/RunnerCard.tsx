@@ -1,31 +1,61 @@
 import type { ReactNode } from 'react';
-import { CheckCircle2, ChevronRight, Globe, Loader2, Server, ShieldCheck, Terminal, Trash2, XCircle } from 'lucide-react';
+import {
+    Boxes,
+    CheckCircle2,
+    ChevronRight,
+    Globe,
+    Loader2,
+    Server,
+    ShieldCheck,
+    Terminal,
+    Trash2,
+    XCircle,
+} from 'lucide-react';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
-import type { AuditRuleResult, PostmanSummary, TestMode } from '@/lib/types';
+import { ROLE_TEXT } from '@/lib/repoDefaults';
+import type { AuditRuleResult, BotConfig, PostmanSummary, RepoConfig, RepoRole } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 
 const CONTRACT_ITEM: ParsedTestItem = {
     number: '0',
-    title: 'Kontrak awal (D6) & Halaman Utama',
-    raw: 'Buka halaman FE dan cek kontrak awal D6',
+    title: 'Kontrak awal & halaman utama',
+    raw: 'Buka halaman dan cek kontrak awal',
     passed: null,
 };
 
-const ACTION_LABEL: Record<string, string> = {
-    BE_TYPECHECK: 'Typecheck backend',
-    BE_SEED: 'Perintah seed',
-    BE_POSTMAN: 'Uji Postman (Newman)',
-    FE_CHECK: 'Typecheck dan lint frontend',
-    FE_AUDIT: 'Audit gaya D2',
-    FE_BROWSER_0: 'Uji FE di Chrome',
+const ROLE_ICON: Record<RepoRole, ReactNode> = {
+    backend: <Server className="size-3.5" aria-hidden />,
+    frontend: <Globe className="size-3.5" aria-hidden />,
+    other: <Boxes className="size-3.5" aria-hidden />,
 };
 
-function Group({ title, side, icon, children }: { title: string; side: 'be' | 'fe'; icon: ReactNode; children: ReactNode }) {
+function actionLabel(key: string, repos: RepoConfig[]): string {
+    const [kind, id] = key.split(':');
+    const name = repos.find((r) => r.id === id)?.name ?? id;
+    switch (kind) {
+        case 'CHECK':
+            return `Cek kode ${name}`;
+        case 'AUDIT':
+            return `Audit kode ${name}`;
+        case 'CHROME':
+            return `Uji Chrome ${name}`;
+        case 'SEED':
+            return 'Perintah seed';
+        case 'SEED_CLEAN':
+            return 'Bersihkan seed';
+        case 'POSTMAN':
+            return 'Uji Postman (Newman)';
+        default:
+            return key;
+    }
+}
+
+function Group({ title, role, children }: { title: string; role: RepoRole; children: ReactNode }) {
     return (
-        <div className="rounded-md border border-line bg-ink p-3">
-            <div className={`mb-2.5 flex items-center gap-2 text-xs font-semibold ${side === 'be' ? 'text-be' : 'text-fe'}`}>
-                {icon}
+        <div className="rounded-lg border border-line bg-ink p-3">
+            <div className={`mb-2.5 flex items-center gap-2 text-xs font-semibold ${ROLE_TEXT[role]}`}>
+                {ROLE_ICON[role]}
                 {title}
             </div>
             <div className="flex flex-wrap gap-2">{children}</div>
@@ -33,13 +63,13 @@ function Group({ title, side, icon, children }: { title: string; side: 'be' | 'f
     );
 }
 
-function AuditPanel({ results }: { results: AuditRuleResult[] }) {
+function AuditPanel({ title, results }: { title: string; results: AuditRuleResult[] }) {
     const clean = results.filter((r) => r.passed).length;
     return (
-        <div className="mt-4 overflow-hidden rounded-md border border-line bg-ink">
+        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink">
             <div className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
                 <ShieldCheck className={`size-4 ${clean === results.length ? 'text-pass' : 'text-fail'}`} aria-hidden />
-                Audit gaya D2: {clean} dari {results.length} aturan bersih
+                Audit {title}: {clean} dari {results.length} aturan bersih
             </div>
             <ul>
                 {results.map((rule) => (
@@ -86,13 +116,15 @@ function PostmanPanel({ summary }: { summary: PostmanSummary }) {
     const passed = summary.totalAssertions - summary.failedAssertions;
     const pct = summary.totalAssertions === 0 ? 0 : Math.round((passed / summary.totalAssertions) * 100);
     return (
-        <div className="mt-4 overflow-hidden rounded-md border border-line bg-ink">
+        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink">
             <div className="space-y-2 border-b border-line px-3 py-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
-                    <span>Newman: {passed} dari {summary.totalAssertions} assertion lulus</span>
+                    <span>
+                        Newman: {passed} dari {summary.totalAssertions} assertion lulus
+                    </span>
                     <span className={summary.failedAssertions === 0 ? 'text-pass' : 'text-fail'}>{pct}%</span>
                 </div>
-                <div className="h-1.5 bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                     <div className={`h-full ${summary.failedAssertions === 0 ? 'bg-pass' : 'bg-fail'}`} style={{ width: `${pct}%` }} />
                 </div>
             </div>
@@ -116,84 +148,120 @@ function PostmanPanel({ summary }: { summary: PostmanSummary }) {
 }
 
 interface Props {
+    config: BotConfig;
     parsed: ParsedClaudeResponse;
     hasPostmanFile: boolean;
     busyAction: string | null;
-    auditResults: AuditRuleResult[] | null;
+    auditResults: Record<string, AuditRuleResult[]>;
     postmanResults: PostmanSummary | null;
     terminalLogs: string;
-    onRunStep: (mode: TestMode, seedCommand?: string) => void;
-    onRunAudit: () => void;
-    onRunBrowser: (item: ParsedTestItem) => void;
+    onRunCheck: (repoId: string) => void;
+    onRunSeed: (command: string, key: 'SEED' | 'SEED_CLEAN') => void;
+    onRunPostman: () => void;
+    onRunAudit: (repoId: string) => void;
+    onRunBrowser: (repoId: string, item: ParsedTestItem) => void;
 }
 
 export function RunnerCard({
+    config,
     parsed,
     hasPostmanFile,
     busyAction,
     auditResults,
     postmanResults,
     terminalLogs,
-    onRunStep,
+    onRunCheck,
+    onRunSeed,
+    onRunPostman,
     onRunAudit,
     onRunBrowser,
 }: Props) {
     const busy = busyAction !== null;
     const is = (key: string) => busyAction === key;
+    const seedRepoId = (config.repos.find((r) => r.role === 'backend') ?? config.repos[0])?.id;
 
     return (
         <Card step={3} title="Jalankan pengujian">
             <div className="grid gap-3 sm:grid-cols-2">
-                <Group title="Backend" side="be" icon={<Server className="size-3.5" aria-hidden />}>
-                    <Button disabled={busy} loading={is('BE_TYPECHECK')} onClick={() => onRunStep('BE_TYPECHECK')}>
-                        Typecheck
-                    </Button>
-                    {parsed.seedCommand && (
-                        <Button disabled={busy} loading={is('BE_SEED')} onClick={() => onRunStep('BE_SEED', parsed.seedCommand!)}>
-                            Seed uji
-                        </Button>
-                    )}
-                    <Button
-                        disabled={busy || !hasPostmanFile}
-                        loading={is('BE_POSTMAN')}
-                        title={hasPostmanFile ? undefined : 'Belum ada koleksi Postman di jawaban Claude'}
-                        onClick={() => onRunStep('BE_POSTMAN')}
-                    >
-                        Postman (Newman)
-                    </Button>
-                    {parsed.cleanSeedCommand && (
-                        <Button
-                            variant="danger"
-                            disabled={busy}
-                            icon={<Trash2 className="size-3.5" aria-hidden />}
-                            onClick={() => onRunStep('BE_SEED', parsed.cleanSeedCommand!)}
-                        >
-                            Bersihkan seed
-                        </Button>
-                    )}
-                </Group>
+                {config.repos.map((repo) => {
+                    const hasCheck = repo.checkCommands.some((c) => c.trim());
+                    const hasAudit = repo.auditRules.length > 0;
+                    const isSeedRepo = repo.id === seedRepoId;
+                    const showPostman = config.features.postman && isSeedRepo;
+                    const showChrome = config.features.chrome && repo.role === 'frontend' && Boolean(repo.devUrl);
+                    const showSeed = isSeedRepo && Boolean(parsed.seedCommand);
+                    const showClean = isSeedRepo && Boolean(parsed.cleanSeedCommand);
+                    const hasAny = hasCheck || hasAudit || showPostman || showChrome || showSeed || showClean;
 
-                <Group title="Frontend" side="fe" icon={<Globe className="size-3.5" aria-hidden />}>
-                    <Button disabled={busy} loading={is('FE_CHECK')} onClick={() => onRunStep('FE_CHECK')}>
-                        Typecheck dan lint
-                    </Button>
-                    <Button disabled={busy} loading={is('FE_AUDIT')} onClick={onRunAudit}>
-                        Audit gaya D2
-                    </Button>
-                    <Button disabled={busy} loading={is('FE_BROWSER_0')} onClick={() => onRunBrowser(CONTRACT_ITEM)}>
-                        Uji di Chrome
-                    </Button>
-                </Group>
+                    return (
+                        <Group key={repo.id} title={repo.name} role={repo.role}>
+                            {hasCheck && (
+                                <Button
+                                    disabled={busy}
+                                    loading={is(`CHECK:${repo.id}`)}
+                                    title={repo.checkCommands.filter((c) => c.trim()).join(' → ')}
+                                    onClick={() => onRunCheck(repo.id)}
+                                >
+                                    Cek kode
+                                </Button>
+                            )}
+                            {showSeed && (
+                                <Button disabled={busy} loading={is('SEED')} onClick={() => onRunSeed(parsed.seedCommand!, 'SEED')}>
+                                    Seed uji
+                                </Button>
+                            )}
+                            {showPostman && (
+                                <Button
+                                    disabled={busy || !hasPostmanFile}
+                                    loading={is('POSTMAN')}
+                                    title={hasPostmanFile ? undefined : 'Belum ada koleksi Postman di jawaban Claude'}
+                                    onClick={onRunPostman}
+                                >
+                                    Postman (Newman)
+                                </Button>
+                            )}
+                            {showClean && (
+                                <Button
+                                    variant="danger"
+                                    disabled={busy}
+                                    loading={is('SEED_CLEAN')}
+                                    icon={<Trash2 className="size-3.5" aria-hidden />}
+                                    onClick={() => onRunSeed(parsed.cleanSeedCommand!, 'SEED_CLEAN')}
+                                >
+                                    Bersihkan seed
+                                </Button>
+                            )}
+                            {hasAudit && (
+                                <Button disabled={busy} loading={is(`AUDIT:${repo.id}`)} onClick={() => onRunAudit(repo.id)}>
+                                    Audit kode
+                                </Button>
+                            )}
+                            {showChrome && (
+                                <Button
+                                    disabled={busy}
+                                    loading={is(`CHROME:${repo.id}:0`)}
+                                    onClick={() => onRunBrowser(repo.id, CONTRACT_ITEM)}
+                                >
+                                    Uji di Chrome
+                                </Button>
+                            )}
+                            {!hasAny && <p className="text-xs text-muted">Belum ada aksi. Isi perintah cek di Pengaturan.</p>}
+                        </Group>
+                    );
+                })}
+                {config.repos.length === 0 && <p className="text-xs text-muted">Belum ada repo. Jalankan setup di Pengaturan.</p>}
             </div>
 
-            {auditResults && <AuditPanel results={auditResults} />}
+            {Object.entries(auditResults).map(([repoId, results]) => (
+                <AuditPanel key={repoId} title={config.repos.find((r) => r.id === repoId)?.name ?? repoId} results={results} />
+            ))}
             {postmanResults && <PostmanPanel summary={postmanResults} />}
 
             {(terminalLogs || busy) && (
-                <div className="mt-4 overflow-hidden rounded-md border border-line bg-black/40">
+                <div className="mt-4 overflow-hidden rounded-lg border border-line bg-black/40">
                     <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-xs text-muted">
                         {busy ? <Loader2 className="size-3.5 animate-spin text-sun" aria-hidden /> : <Terminal className="size-3.5" aria-hidden />}
-                        {busy ? `Berjalan: ${ACTION_LABEL[busyAction!] ?? busyAction}` : 'Keluaran terakhir'}
+                        {busy ? `Berjalan: ${actionLabel(busyAction!, config.repos)}` : 'Keluaran terakhir'}
                     </div>
                     <pre aria-live="polite" className="max-h-44 overflow-auto p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-pass">
                         {terminalLogs}

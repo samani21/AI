@@ -1,14 +1,60 @@
+// ---- Konfigurasi project ----
+export type RepoRole = 'backend' | 'frontend' | 'other';
+
+export interface RepoConfig {
+  /** Tag pendek huruf kecil, dipakai di jawaban Claude (mis. "### api src/x.ts"). */
+  id: string;
+  name: string;
+  /** Path absolut folder repo. */
+  path: string;
+  role: RepoRole;
+  /** Akhiran "/" = awalan folder; tanpa "/" = file persis. Dipakai mendeteksi target file. */
+  prefixes: string[];
+  /** Perintah cek kode (typecheck, lint, dst), dijalankan berurutan di folder repo. */
+  checkCommands: string[];
+  /** URL dev / halaman uji (backend: URL API, frontend: halaman yang dibuka Chrome). */
+  devUrl: string;
+  /** Nama file .md untuk catatan uji di akar repo ('' = tidak dicatat). */
+  testLogFile: string;
+  /** Id aturan audit (lihat lib/auditRules.ts) yang aktif untuk repo ini. */
+  auditRules: string[];
+}
+
+export interface FeatureFlags {
+  postman: boolean;
+  chrome: boolean;
+}
+
 export interface BotConfig {
+  setupDone: boolean;
+  project: string;
+  repos: RepoConfig[];
+  features: FeatureFlags;
+  tokenAdmin: string;
+  tokenPlayer: string;
+  /** Key localStorage tempat token admin disimpan oleh FE ('' = jangan suntik token). */
+  tokenStorageKey: string;
+  // ---- Turunan dari repos (kompatibilitas Postman; jangan diedit langsung) ----
   repoBe: string;
   repoFe: string;
   baseUrl: string;
-  tokenAdmin: string;
-  tokenPlayer: string;
   feUrl: string;
 }
 
-export type TestMode = 'BE_TYPECHECK' | 'BE_SEED' | 'BE_POSTMAN' | 'FE_CHECK';
-export type TestSide = 'BE' | 'FE';
+export interface RepoScan {
+  /** Isi tingkat atas folder, folder berakhiran "/". */
+  entries: string[];
+  /** Sub-folder di dalam src/ (kosong bila tidak ada src/). */
+  srcEntries: string[];
+  suggestedPrefixes: string[];
+  suggestedRole: RepoRole;
+  suggestedCommands: string[];
+  suggestedName: string;
+}
+
+export type TestMode = 'CHECK' | 'SEED' | 'POSTMAN';
+/** Id repo. */
+export type TestSide = string;
 
 export interface ApplyResultItem {
   path: string;
@@ -144,6 +190,9 @@ export interface ApiResponse {
 }
 export interface ConfigResponse extends ApiResponse {
   data?: BotConfig;
+}
+export interface ScanRepoResponse extends ApiResponse {
+  scan?: RepoScan;
 }
 export interface ApplyResponse extends ApiResponse {
   results?: ApplyResultItem[];

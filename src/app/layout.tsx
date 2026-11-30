@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
-import { IBM_Plex_Sans, JetBrains_Mono, Silkscreen } from 'next/font/google';
+import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
-const plex = IBM_Plex_Sans({
+const inter = Inter({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-plex',
+  variable: '--font-inter',
   display: 'swap',
 });
 const jetbrains = JetBrains_Mono({
@@ -13,21 +12,21 @@ const jetbrains = JetBrains_Mono({
   variable: '--font-jetbrains',
   display: 'swap',
 });
-const silkscreen = Silkscreen({
+const grotesk = Space_Grotesk({
   subsets: ['latin'],
-  weight: ['400', '700'],
-  variable: '--font-silkscreen',
+  weight: ['500', '600', '700'],
+  variable: '--font-grotesk',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Media Pixel — Orkestrator Bot',
-  description: 'Terapkan jawaban Claude ke repo, jalankan pengujian, dan catat hasilnya.',
+  title: 'AI Bot Pribadi — Orkestrator',
+  description: 'Terapkan jawaban Claude ke repo project apa pun, jalankan pengujian, dan catat hasilnya.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${plex.variable} ${jetbrains.variable} ${silkscreen.variable}`}>
+    <html lang="id" className={`${inter.variable} ${jetbrains.variable} ${grotesk.variable}`}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

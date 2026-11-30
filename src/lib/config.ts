@@ -1,29 +1,39 @@
 // Khusus server: baca/tulis bot-config.json.
 import fs from 'fs/promises';
 import path from 'path';
+import { sanitizeConfig } from './configSanitize';
 import { DEFAULT_CONFIG } from './defaultConfig';
+import { migrateLegacy, withDerivedFields } from './repoDefaults';
 import type { BotConfig } from './types';
 
 const CONFIG_PATH = path.join(process.cwd(), 'bot-config.json');
-const CONFIG_KEYS = Object.keys(DEFAULT_CONFIG) as (keyof BotConfig)[];
 
 export async function readBotConfig(): Promise<BotConfig> {
     try {
-        const raw = await fs.readFile(CONFIG_PATH, 'utf-8');
-        return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
+        const raw = JSON.parse(await fs.readFile(CONFIG_PATH, 'utf-8')) as Record<string, unknown>;
+        const source = Array.isArray(raw.repos) ? raw : { ...raw, ...migrateLegacy(raw) };
+        return sanitizeConfig(source, DEFAULT_CONFIG);
     } catch {
-        return { ...DEFAULT_CONFIG };
+        return withDerivedFields({ ...DEFAULT_CONFIG });
     }
 }
 
-/** Hanya key yang dikenal & bertipe string yang diterima. */
-export async function updateBotConfig(input: Partial<BotConfig>): Promise<BotConfig> {
+/** Hanya field asli yang disimpan; field turunan dihitung ulang saat dibaca. */
+function toPersisted(config: BotConfig) {
+    return {
+        setupDone: config.setupDone,
+        project: config.project,
+        repos: config.repos,
+        features: config.features,
+        tokenAdmin: config.tokenAdmin,
+        tokenPlayer: config.tokenPlayer,
+        tokenStorageKey: config.tokenStorageKey,
+    };
+}
+
+export async function updateBotConfig(input: unknown): Promise<BotConfig> {
     const current = await readBotConfig();
-    const updated: BotConfig = { ...current };
-    for (const key of CONFIG_KEYS) {
-        const value = input[key];
-        if (typeof value === 'string') updated[key] = value;
-    }
-    await fs.writeFile(CONFIG_PATH, JSON.stringify(updated, null, 2), 'utf-8');
+    const updated = sanitizeConfig(input, current);
+    await fs.writeFile(CONFIG_PATH, JSON.stringify(toPersisted(updated), null, 2), 'utf-8');
     return updated;
 }

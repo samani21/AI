@@ -1,10 +1,15 @@
 import type { BotConfig } from './types';
 
 export const DEFAULT_CONFIG: BotConfig = {
-    repoBe: 'D:\\Project\\media-pixel\\be-media-pixel',
-    repoFe: 'D:\\Project\\media-pixel\\fe-media-pixel',
-    baseUrl: 'http://localhost:5000',
+    setupDone: false,
+    project: '',
+    repos: [],
+    features: { postman: false, chrome: false },
     tokenAdmin: '',
     tokenPlayer: '',
-    feUrl: 'http://canvas.localhost:3000/admin/roads',
+    tokenStorageKey: '',
+    repoBe: '',
+    repoFe: '',
+    baseUrl: '',
+    feUrl: '',
 };

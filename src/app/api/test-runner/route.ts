@@ -1,7 +1,7 @@
-//src/app/api/test-runner/route.ts
 import { exec } from 'child_process';
 import { promisify } from 'util';
 import { readBotConfig } from '@/lib/config';
+import { isSafeCommand } from '@/lib/configSanitize';
 import { assertCollectionPath } from '@/lib/postmanCollection';
 import { runCollectionWithEnv } from '@/lib/postmanRun';
 import { HttpError, fail, ok } from '@/lib/response';
@@ -10,12 +10,28 @@ import type { BotConfig, TestMode } from '@/lib/types';
 
 const execAsync = promisify(exec);
 const EXEC_OPTIONS = { maxBuffer: 10 * 1024 * 1024, timeout: 5 * 60 * 1000 };
-const DEFAULT_SEED = 'npx tsx scripts/seedRoadsUji.ts';
 
 interface RunnerRequest {
     mode: TestMode;
+    repoId?: string;
     postmanRelPath?: string;
     seedCommand?: string;
+}
+
+interface ExecError {
+    stdout?: string;
+    stderr?: string;
+    message?: string;
+}
+
+/** Error yang membawa log gabungan beberapa perintah. */
+class RunnerError extends Error {
+    constructor(
+        message: string,
+        public readonly log: string,
+    ) {
+        super(message);
+    }
 }
 
 async function run(command: string, cwd: string): Promise<string> {
@@ -23,31 +39,49 @@ async function run(command: string, cwd: string): Promise<string> {
     return (stdout || stderr).trim();
 }
 
+const backendRepo = (config: BotConfig) => config.repos.find((r) => r.role === 'backend') ?? config.repos[0];
+
 const handlers: Record<TestMode, (req: RunnerRequest, config: BotConfig) => Promise<object>> = {
-    async BE_TYPECHECK(_req, config) {
-        return { log: (await run('npm run typecheck', config.repoBe)) || 'BE Typecheck lulus tanpa error.' };
+    async CHECK({ repoId }, config) {
+        const repo = config.repos.find((r) => r.id === repoId);
+        if (!repo) throw new HttpError(400, 'Repo tidak ditemukan.');
+        if (!repo.path) throw new HttpError(400, `Path repo ${repo.name} belum diisi.`);
+
+        // Perintah hanya dari config tersimpan (bukan dari client) dan divalidasi lagi di sini.
+        const commands = repo.checkCommands.filter(isSafeCommand);
+        if (commands.length === 0) {
+            throw new HttpError(400, `Repo ${repo.name} belum punya perintah cek yang valid (atur di Pengaturan).`);
+        }
+
+        const parts: string[] = [];
+        for (const cmd of commands) {
+            try {
+                parts.push(`[${cmd}]\n${(await run(cmd, repo.path)) || 'OK'}`);
+            } catch (err: unknown) {
+                const e = err as ExecError;
+                parts.push(`[${cmd}] GAGAL\n${e.stdout ?? ''}\n${e.stderr ?? ''}`.trim());
+                throw new RunnerError(e.message || `Perintah gagal: ${cmd}`, parts.join('\n\n'));
+            }
+        }
+        return { log: parts.join('\n\n') };
     },
 
-    async BE_SEED({ seedCommand }, config) {
-        const cmd = seedCommand || DEFAULT_SEED;
+    async SEED({ seedCommand, repoId }, config) {
+        const repo = config.repos.find((r) => r.id === repoId) ?? backendRepo(config);
+        if (!repo?.path) throw new HttpError(400, 'Repo untuk seed belum diatur.');
+        if (!seedCommand) throw new HttpError(400, 'Perintah seed tidak ada di jawaban Claude.');
         // Perintah datang dari client -> wajib whitelist, jangan pernah exec string mentah.
-        if (!SEED_COMMAND_REGEX.test(cmd)) throw new HttpError(400, `Perintah seed tidak valid: ${cmd}`);
-        return { log: (await run(cmd, config.repoBe)) || 'Perintah seed selesai.' };
+        if (!SEED_COMMAND_REGEX.test(seedCommand)) throw new HttpError(400, `Perintah seed tidak valid: ${seedCommand}`);
+        return { log: (await run(seedCommand, repo.path)) || 'Perintah seed selesai.' };
     },
 
-    async BE_POSTMAN({ postmanRelPath }, config) {
+    async POSTMAN({ postmanRelPath }, config) {
         if (!postmanRelPath) {
             throw new HttpError(400, 'File koleksi Postman tidak ditemukan di hasil parse.');
         }
         // Env yang sama dengan halaman Postman (postman-env.json + Pengaturan).
         const postman = await runCollectionWithEnv(config, assertCollectionPath(postmanRelPath));
         return { postman };
-    },
-
-    async FE_CHECK(_req, config) {
-        const typecheck = await run('npm run typecheck', config.repoFe);
-        const lint = await run('npm run lint', config.repoFe);
-        return { log: `[TYPECHECK]\n${typecheck || 'OK'}\n\n[LINT]\n${lint || 'OK'}` };
     },
 };
 
@@ -61,9 +95,10 @@ export async function POST(req: Request) {
         return ok(await handler(body, config));
     } catch (err: unknown) {
         if (err instanceof HttpError) return fail(err.message, err.status);
+        if (err instanceof RunnerError) return fail(err.message, 500, { log: err.log });
 
         // Error dari child_process membawa stdout/stderr
-        const e = err as { stdout?: string; stderr?: string; message?: string };
+        const e = err as ExecError;
         return fail(e.message || 'Pengujian gagal', 500, {
             log: `${e.stdout ?? ''}\n${e.stderr ?? ''}`.trim(),
         });

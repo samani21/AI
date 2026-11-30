@@ -1,61 +1,43 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { AUDIT_RULES } from './auditRules';
 import type { AuditHit, AuditRuleResult } from './types';
 
-interface AuditRule {
-    id: string;
-    label: string;
-    regex: RegExp; // sengaja tanpa flag /g agar .test() tidak menyimpan state
-    excludeFiles?: string[];
-}
-
-export const AUDIT_RULES: AuditRule[] = [
-    {
-        id: 'rule-1',
-        label: 'Animasi/kelas terlarang (animate-in, fade-in, backdrop-blur, uppercase, tracking-wide, text-[10/11px])',
-        regex: /animate-in|fade-in|slide-in-from|zoom-in|backdrop-blur|\buppercase\b|tracking-wide|text-\[10px\]|text-\[11px\]/,
-    },
-    {
-        id: 'rule-2',
-        label: 'Gradien/skala/pulse terlarang (animate-pulse, rounded-[2rem], bg-gradient, from-, to-, scale)',
-        regex: /animate-pulse|rounded-\[2rem\]|bg-gradient|from-|to-|group-hover:opacity|hover:scale|active:scale/,
-    },
-    {
-        id: 'rule-3',
-        label: 'Palet warna di luar token (shadow/bg/text/border blue, cyan, purple, yellow, red, green, dll.)',
-        regex: /shadow-(emerald|sky|amber|rose|blue|red|green|indigo|purple)|(bg|text|border)-(blue|cyan|fuchsia|purple|yellow|indigo|pink|orange|red|green)-/,
-        excludeFiles: ['frames.ts'],
-    },
-    {
-        id: 'rule-4',
-        label: 'Tipe any eksplisit (: any, as any, <any>)',
-        regex: /:\s*any\b|\bas\s+any\b|<any>/,
-    },
-];
+const SKIP_DIRS = new Set(['node_modules', '.next', '.git', 'dist', 'build', 'coverage']);
 
 async function collectTsFiles(dir: string): Promise<string[]> {
     const entries = await fs.readdir(dir, { withFileTypes: true });
     const nested = await Promise.all(
         entries.map(async (entry) => {
             const full = path.join(dir, entry.name);
-            if (entry.isDirectory()) return collectTsFiles(full);
+            if (entry.isDirectory()) return SKIP_DIRS.has(entry.name) ? [] : collectTsFiles(full);
             return entry.isFile() && /\.tsx?$/.test(entry.name) ? [full] : [];
         }),
     );
     return nested.flat();
 }
 
-/** Satu kali baca per file, semua aturan dicek dalam satu pass. */
-export async function runFeAudit(repoFe: string): Promise<AuditRuleResult[]> {
-    const files = await collectTsFiles(path.join(repoFe, 'src'));
-    const hitsByRule = new Map<string, AuditHit[]>(AUDIT_RULES.map((r) => [r.id, []]));
+async function auditRoot(repoPath: string): Promise<string> {
+    const src = path.join(repoPath, 'src');
+    try {
+        return (await fs.stat(src)).isDirectory() ? src : repoPath;
+    } catch {
+        return repoPath;
+    }
+}
+
+/** Satu kali baca per file, semua aturan terpilih dicek dalam satu pass. */
+export async function runFeAudit(repoPath: string, ruleIds: string[]): Promise<AuditRuleResult[]> {
+    const rules = AUDIT_RULES.filter((r) => ruleIds.includes(r.id));
+    const files = await collectTsFiles(await auditRoot(repoPath));
+    const hitsByRule = new Map<string, AuditHit[]>(rules.map((r) => [r.id, []]));
 
     for (const filePath of files) {
         const baseName = path.basename(filePath);
-        const relPath = path.relative(repoFe, filePath).replace(/\\/g, '/');
+        const relPath = path.relative(repoPath, filePath).replace(/\\/g, '/');
         const lines = (await fs.readFile(filePath, 'utf-8')).split(/\r?\n/);
 
-        for (const rule of AUDIT_RULES) {
+        for (const rule of rules) {
             if (rule.excludeFiles?.includes(baseName)) continue;
             const hits = hitsByRule.get(rule.id)!;
             lines.forEach((text, idx) => {
@@ -64,7 +46,7 @@ export async function runFeAudit(repoFe: string): Promise<AuditRuleResult[]> {
         }
     }
 
-    return AUDIT_RULES.map((rule) => {
+    return rules.map((rule) => {
         const hits = hitsByRule.get(rule.id)!;
         return { id: rule.id, label: rule.label, passed: hits.length === 0, hits };
     });

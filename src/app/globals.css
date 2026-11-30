@@ -1,27 +1,29 @@
 @import "tailwindcss";
 
-/* Font dipasang lewat next/font di layout.tsx */
+/* Font dipasang lewat next/font di layout.tsx.
+   font-pixel dipertahankan sebagai alias font-display agar komponen lama tetap valid. */
 @theme inline {
-  --font-sans: var(--font-plex), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
-  --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
+  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-pixel: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-/* Palet "cetak biru": kertas teknik biru tua, kuning sebagai penanda aksi utama,
-   hijau/merah hanya untuk lulus/gagal, tiga warna lain untuk target BE/FE/Postman. */
+/* Palet "obsidian": hitam kebiruan, satu aksen indigo-violet (sun) untuk aksi utama,
+   hijau/merah hanya untuk lulus/gagal, teal/biru/amber untuk peran repo. */
 @theme {
-  --color-ink: #0d1524;
-  --color-panel: #131e33;
-  --color-raised: #1a2842;
-  --color-line: #28395a;
-  --color-fg: #e7edf8;
-  --color-muted: #8a9bb8;
-  --color-sun: #f5c451;
-  --color-pass: #4ade9a;
-  --color-fail: #ff6b6b;
-  --color-be: #8ea2ff;
-  --color-fe: #5cc8f5;
-  --color-pm: #ffb454;
+  --color-ink: #07080d;
+  --color-panel: #0e1018;
+  --color-raised: #161926;
+  --color-line: #232739;
+  --color-fg: #eceef7;
+  --color-muted: #8b90a8;
+  --color-sun: #9a9bff;
+  --color-pass: #4ade80;
+  --color-fail: #fb7185;
+  --color-be: #5eead4;
+  --color-fe: #60a5fa;
+  --color-pm: #fbbf24;
 }
 
 @layer base {
@@ -32,9 +34,8 @@
   body {
     background-color: var(--color-ink);
     background-image:
-      linear-gradient(rgba(138, 155, 184, 0.055) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(138, 155, 184, 0.055) 1px, transparent 1px);
-    background-size: 24px 24px;
+      radial-gradient(60rem 34rem at 10% -12%, rgba(154, 155, 255, 0.16), transparent 62%),
+      radial-gradient(46rem 28rem at 100% 0%, rgba(94, 234, 212, 0.07), transparent 60%);
     background-attachment: fixed;
     color: var(--color-fg);
     font-family: var(--font-sans);
@@ -46,7 +47,7 @@
   }
 
   ::selection {
-    background: rgba(245, 196, 81, 0.3);
+    background: rgba(154, 155, 255, 0.35);
   }
 
   ::-webkit-scrollbar {
@@ -56,7 +57,9 @@
 
   ::-webkit-scrollbar-thumb {
     background: var(--color-line);
-    border-radius: 0;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
   }
 
   ::-webkit-scrollbar-track {
@@ -64,7 +67,7 @@
   }
 }
 
-/* Gerak hanya sebagai respons aksi: laci pengaturan terbuka. */
+/* Gerak hanya sebagai respons aksi: laci pengaturan terbuka, langkah wizard berganti. */
 @keyframes drawer-in {
   from {
     transform: translateX(24px);
@@ -77,8 +80,24 @@
   }
 }
 
+@keyframes step-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
 .drawer-in {
   animation: drawer-in 180ms ease-out;
+}
+
+.step-in {
+  animation: step-in 220ms ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {

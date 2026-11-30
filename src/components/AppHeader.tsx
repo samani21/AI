@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Settings2 } from 'lucide-react';
-import type { BotConfig } from '@/lib/types';
+import { Settings2, Sparkles } from 'lucide-react';
+import { ROLE_TEXT } from '@/lib/repoDefaults';
+import type { BotConfig, RepoConfig } from '@/lib/types';
 import { Button } from './ui/Button';
 
 const NAV = [
@@ -12,25 +13,23 @@ const NAV = [
     { href: '/prompt', label: 'Prompt' },
 ] as const;
 
+const MAX_CHIPS = 3;
 const repoName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
-function PixelMark() {
+function Logo() {
     return (
-        <svg viewBox="0 0 16 16" className="size-8" aria-hidden>
-            <rect x="0" y="0" width="7" height="7" fill="var(--color-sun)" />
-            <rect x="9" y="0" width="7" height="7" fill="var(--color-fe)" />
-            <rect x="0" y="9" width="7" height="7" fill="var(--color-be)" />
-            <rect x="9" y="9" width="7" height="7" fill="none" stroke="var(--color-line)" strokeWidth="1.5" />
-        </svg>
+        <div className="grid size-9 place-items-center rounded-xl bg-linear-to-br from-sun to-fe text-ink shadow-[0_8px_24px_-8px_rgba(154,155,255,0.8)]">
+            <Sparkles className="size-[18px]" aria-hidden />
+        </div>
     );
 }
 
-function RepoChip({ side, path, color }: { side: string; path: string; color: string }) {
+function RepoChip({ repo }: { repo: RepoConfig }) {
     return (
-        <span className="flex items-center gap-2 rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs">
-            <span className={`font-pixel ${color}`}>{side}</span>
-            <span className="font-mono text-muted" title={path}>
-                {repoName(path)}
+        <span className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs">
+            <span className={`font-mono font-medium ${ROLE_TEXT[repo.role]}`}>{repo.id}</span>
+            <span className="font-mono text-muted" title={repo.path}>
+                {repoName(repo.path)}
             </span>
         </span>
     );
@@ -43,27 +42,32 @@ interface Props {
 
 export function AppHeader({ config, onOpenSettings }: Props) {
     const pathname = usePathname();
+    const nav = NAV.filter((item) => item.href !== '/postman' || !config || config.features.postman);
+    const chips = config?.repos.slice(0, MAX_CHIPS) ?? [];
+    const extra = (config?.repos.length ?? 0) - chips.length;
 
     return (
-        <header className="border-b border-line bg-ink/90">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+        <header className="sticky top-0 z-30 border-b border-line bg-ink/80 backdrop-blur">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
                 <div className="flex items-center gap-3.5">
-                    <PixelMark />
+                    <Logo />
                     <div>
-                        <h1 className="font-pixel text-xl leading-none text-fg">Media Pixel</h1>
+                        <h1 className="font-display text-lg leading-none font-semibold text-fg">
+                            {config?.project || 'AI Bot Pribadi'}
+                        </h1>
                         <p className="mt-1.5 text-xs text-muted">Terapkan jawaban Claude, uji, lalu catat hasilnya</p>
                     </div>
                 </div>
 
-                <nav aria-label="Halaman" className="flex items-center gap-2">
-                    {NAV.map((item) => {
+                <nav aria-label="Halaman" className="flex items-center gap-1.5 rounded-xl border border-line bg-panel/70 p-1">
+                    {nav.map((item) => {
                         const active = pathname === item.href;
                         return (
                             <Link
                                 key={item.href}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
-                                className={`rounded-md border px-3 py-1.5 text-xs ${active ? 'border-sun/60 text-fg' : 'border-line text-muted hover:text-fg'
+                                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'bg-sun/15 text-fg' : 'text-muted hover:text-fg'
                                     }`}
                             >
                                 {item.label}
@@ -73,10 +77,12 @@ export function AppHeader({ config, onOpenSettings }: Props) {
                 </nav>
 
                 <div className="flex items-center gap-3">
-                    {config && (
+                    {chips.length > 0 && (
                         <div className="hidden items-center gap-2 md:flex">
-                            <RepoChip side="BE" path={config.repoBe} color="text-be" />
-                            <RepoChip side="FE" path={config.repoFe} color="text-fe" />
+                            {chips.map((repo) => (
+                                <RepoChip key={repo.id} repo={repo} />
+                            ))}
+                            {extra > 0 && <span className="text-xs text-muted">+{extra}</span>}
                         </div>
                     )}
                     {onOpenSettings && (

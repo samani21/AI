@@ -11,30 +11,29 @@ import type {
   ApplyResultItem,
   AuditResponse,
   AuditRuleResult,
+  BotConfig,
   BrowserTestResponse,
   PostmanSummary,
   RunnerResponse,
-  TestMode,
   TestSide,
 } from '@/lib/types';
 
 type StatusMap = Record<string, boolean>;
 type StatusState = Record<TestSide, StatusMap>;
 
-const EMPTY_STATUSES: StatusState = { BE: {}, FE: {} };
-
-export function useOrchestrator(parsed: ParsedClaudeResponse) {
+export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [applyResults, setApplyResults] = useState<ApplyResultItem[]>([]);
   const [terminalLogs, setTerminalLogs] = useState('');
-  const [auditResults, setAuditResults] = useState<AuditRuleResult[] | null>(null);
+  const [auditResults, setAuditResults] = useState<Record<string, AuditRuleResult[]>>({});
   const [postmanResults, setPostmanResults] = useState<PostmanSummary | null>(null);
-  const [statuses, setStatuses] = useState<StatusState>(EMPTY_STATUSES);
+  const [statuses, setStatuses] = useState<StatusState>({});
 
   const postmanFile = useMemo(() => parsed.files.find((f) => f.target === 'POSTMAN'), [parsed.files]);
+  const repoName = (id: string) => config.repos.find((r) => r.id === id)?.name ?? id;
 
   const setSideStatuses = (side: TestSide, updater: (prev: StatusMap) => StatusMap) =>
-    setStatuses((prev) => ({ ...prev, [side]: updater(prev[side]) }));
+    setStatuses((prev) => ({ ...prev, [side]: updater(prev[side] ?? {}) }));
 
   /** Satu tempat untuk busy-state + penanganan error jaringan. */
   const withBusy = async (key: string, task: () => Promise<void>) => {
@@ -51,8 +50,8 @@ export function useOrchestrator(parsed: ParsedClaudeResponse) {
   const reset = () => {
     setApplyResults([]);
     setPostmanResults(null);
-    setAuditResults(null);
-    setStatuses(EMPTY_STATUSES);
+    setAuditResults({});
+    setStatuses({});
   };
 
   const applyFiles = async () => {
@@ -72,13 +71,26 @@ export function useOrchestrator(parsed: ParsedClaudeResponse) {
     });
   };
 
-  const runTestStep = (mode: TestMode, seedCommand?: string) =>
-    withBusy(mode, async () => {
-      setTerminalLogs(`Menjalankan ${mode}...\n`);
+  const runCheck = (repoId: string) =>
+    withBusy(`CHECK:${repoId}`, async () => {
+      setTerminalLogs(`Menjalankan cek kode ${repoName(repoId)}...\n`);
+      const data = await postJson<RunnerResponse>('/api/test-runner', { mode: 'CHECK', repoId });
+      setTerminalLogs(data.log || data.message || 'Selesai.');
+    });
+
+  const runSeed = (seedCommand: string, key: 'SEED' | 'SEED_CLEAN' = 'SEED') =>
+    withBusy(key, async () => {
+      setTerminalLogs(`Menjalankan ${seedCommand}...\n`);
+      const data = await postJson<RunnerResponse>('/api/test-runner', { mode: 'SEED', seedCommand });
+      setTerminalLogs(data.log || data.message || 'Selesai.');
+    });
+
+  const runPostman = () =>
+    withBusy('POSTMAN', async () => {
+      setTerminalLogs('Menjalankan Postman (Newman)...\n');
       const data = await postJson<RunnerResponse>('/api/test-runner', {
-        mode,
+        mode: 'POSTMAN',
         postmanRelPath: postmanFile?.path,
-        seedCommand,
       });
 
       if (!data.postman) {
@@ -88,57 +100,68 @@ export function useOrchestrator(parsed: ParsedClaudeResponse) {
 
       setPostmanResults(data.postman);
       if (data.postman.failedAssertions === 0) {
-        setSideStatuses('BE', () => Object.fromEntries(parsed.beTests.map((t) => [t.number, true])));
+        for (const repo of config.repos.filter((r) => r.role === 'backend')) {
+          setSideStatuses(repo.id, () =>
+            Object.fromEntries((parsed.tests[repo.id] ?? []).map((t) => [t.number, true])),
+          );
+        }
       }
       const passedCount = data.postman.totalAssertions - data.postman.failedAssertions;
       setTerminalLogs(`Postman Selesai: ${passedCount}/${data.postman.totalAssertions} assertion lulus.`);
     });
 
-  const runFeAudit = () =>
-    withBusy('FE_AUDIT', async () => {
-      setAuditResults(null);
-      const data = await postJson<AuditResponse>('/api/fe-audit');
+  const runAudit = (repoId: string) =>
+    withBusy(`AUDIT:${repoId}`, async () => {
+      setAuditResults((prev) => {
+        const { [repoId]: _removed, ...rest } = prev;
+        return rest;
+      });
+      const data = await postJson<AuditResponse>('/api/fe-audit', { repoId });
       if (!data.success || !data.summary) {
         setTerminalLogs(`[ERROR AUDIT]\n${data.message}`);
         return;
       }
-      setAuditResults(data.summary);
+      const summary = data.summary;
+      setAuditResults((prev) => ({ ...prev, [repoId]: summary }));
       setTerminalLogs(
-        data.summary.every((r) => r.passed)
-          ? '[AUDIT D2 FE] BERSIH! Semua 4 aturan regex lulus tanpa pelanggaran.'
-          : '[AUDIT D2 FE] Ditemukan pelanggaran aturan gaya/any. Cek panel detail di atas.',
+        summary.every((r) => r.passed)
+          ? `[AUDIT ${repoName(repoId)}] BERSIH! Semua ${summary.length} aturan regex lulus tanpa pelanggaran.`
+          : `[AUDIT ${repoName(repoId)}] Ditemukan pelanggaran aturan. Cek panel detail di atas.`,
       );
     });
 
-  const runFeBrowserTest = (item: ParsedTestItem) =>
-    withBusy(`FE_BROWSER_${item.number}`, async () => {
-      setTerminalLogs(`Membuka Chrome untuk Uji FE #${item.number}: ${item.title}...\n`);
+  const runBrowser = (repoId: string, item: ParsedTestItem) =>
+    withBusy(`CHROME:${repoId}:${item.number}`, async () => {
+      setTerminalLogs(`Membuka Chrome untuk uji #${item.number}: ${item.title}...\n`);
       const data = await postJson<BrowserTestResponse>('/api/test-fe-browser', {
         testTitle: item.title,
         testStepText: item.raw,
       });
-      setSideStatuses('FE', (prev) => ({ ...prev, [item.number]: Boolean(data.passed) }));
-      setTerminalLogs(`[Uji FE #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
+      setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: Boolean(data.passed) }));
+      setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
     });
 
   const setStatus = (side: TestSide, number: string, value: boolean) =>
     setSideStatuses(side, (prev) => ({ ...prev, [number]: value }));
 
   const markAll = (side: TestSide, value: boolean) => {
-    const list = side === 'BE' ? parsed.beTests : parsed.feTests;
+    const list = parsed.tests[side] ?? [];
     setSideStatuses(side, () => Object.fromEntries(list.map((t) => [t.number, value])));
   };
 
   const saveToDocs = () =>
     withBusy('WRITE_DOCS', async () => {
       // Catatan: item yang belum disentuh dianggap lulus (perilaku asli dipertahankan).
-      const withStatus = (tests: ParsedTestItem[], side: TestSide) =>
-        tests.map((t) => ({ ...t, passed: statuses[side][t.number] ?? true }));
+      const tests = Object.fromEntries(
+        Object.entries(parsed.tests).map(([side, list]) => [
+          side,
+          list.map((t) => ({ ...t, passed: statuses[side]?.[t.number] ?? true })),
+        ]),
+      );
 
       const data = await postJson<ApiResponse>('/api/write-test-logs', {
         packageTitle: parsed.packageTitle,
-        beTests: withStatus(parsed.beTests, 'BE'),
-        feTests: withStatus(parsed.feTests, 'FE'),
+        tests,
         untestedNotes: parsed.untestedNotes,
       });
       setTerminalLogs(data.message ?? '');
@@ -154,9 +177,11 @@ export function useOrchestrator(parsed: ParsedClaudeResponse) {
     statuses,
     reset,
     applyFiles,
-    runTestStep,
-    runFeAudit,
-    runFeBrowserTest,
+    runCheck,
+    runSeed,
+    runPostman,
+    runAudit,
+    runBrowser,
     setStatus,
     markAll,
     saveToDocs,

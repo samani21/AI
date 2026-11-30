@@ -1,4 +1,3 @@
-//src/app/api/test-fe-browser/route.ts
 import { chromium } from 'playwright';
 import type { ConsoleMessage, Page, Request as PwRequest } from 'playwright';
 import { readBotConfig } from '@/lib/config';
@@ -6,14 +5,12 @@ import { pickScenario } from '@/lib/feScenarios';
 import { fail, ok } from '@/lib/response';
 
 const CDP_ENDPOINT = process.env.CHROME_CDP_ENDPOINT ?? 'http://127.0.0.1:9222';
-const DEFAULT_FE_URL = 'http://canvas.localhost:3000/admin/roads';
-const TOKEN_KEY = 'pixel_admin_token';
 
-async function openPage(): Promise<Page> {
+async function openPage(origin: string): Promise<Page> {
   // Sambung ke Chrome utama yang sudah terbuka (jangan di-close agar sesi tidak tertutup).
   const browser = await chromium.connectOverCDP(CDP_ENDPOINT);
   const context = browser.contexts()[0] ?? (await browser.newContext());
-  const page = context.pages().find((p) => p.url().includes('canvas.localhost:3000')) ?? (await context.newPage());
+  const page = context.pages().find((p) => p.url().startsWith(origin)) ?? (await context.newPage());
   await page.bringToFront();
   return page;
 }
@@ -26,11 +23,11 @@ async function loadTarget(page: Page, targetUrl: string) {
   }
 }
 
-async function ensureAdminToken(page: Page, token: string) {
-  if (!token) return;
-  const hasToken = await page.evaluate((key) => Boolean(localStorage.getItem(key)), TOKEN_KEY);
+async function ensureAdminToken(page: Page, storageKey: string, token: string) {
+  if (!storageKey || !token) return;
+  const hasToken = await page.evaluate((key) => Boolean(localStorage.getItem(key)), storageKey);
   if (hasToken) return;
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [TOKEN_KEY, token]);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [storageKey, token]);
   await page.reload({ waitUntil: 'networkidle' });
 }
 
@@ -38,9 +35,22 @@ export async function POST(req: Request) {
   try {
     const { testTitle, testStepText } = (await req.json()) as { testTitle: string; testStepText: string };
     const config = await readBotConfig();
-    const targetUrl = config.feUrl || DEFAULT_FE_URL;
 
-    const page = await openPage();
+    if (!config.features.chrome) {
+      return fail('Fitur uji Chrome belum diaktifkan (Pengaturan).', 400, {
+        passed: false,
+        log: 'Fitur uji Chrome belum diaktifkan di Pengaturan.',
+      });
+    }
+    const targetUrl = config.feUrl;
+    if (!targetUrl) {
+      return fail('URL halaman uji belum diisi.', 400, {
+        passed: false,
+        log: 'Isi "URL dev / halaman uji" pada repo frontend di Pengaturan.',
+      });
+    }
+
+    const page = await openPage(new URL(targetUrl).origin);
     const consoleErrors: string[] = [];
     const apiRequests: string[] = [];
 
@@ -59,7 +69,7 @@ export async function POST(req: Request) {
 
     try {
       await loadTarget(page, targetUrl);
-      await ensureAdminToken(page, config.tokenAdmin);
+      await ensureAdminToken(page, config.tokenStorageKey, config.tokenAdmin);
 
       const logs: string[] = [`Menggunakan tab aktif: ${page.url()}`];
       const scenario = pickScenario(testTitle, testStepText);

@@ -7,6 +7,7 @@ import type { BotConfig, ConfigResponse } from '@/lib/types';
 
 export function useBotConfig() {
     const [config, setConfig] = useState<BotConfig>(DEFAULT_CONFIG);
+    const [loaded, setLoaded] = useState(false);
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
@@ -16,14 +17,16 @@ export function useBotConfig() {
             })
             .catch(() => {
                 /* pakai default */
-            });
+            })
+            .finally(() => setLoaded(true));
     }, []);
 
-    /** Mengembalikan true jika berhasil disimpan. */
-    const save = async (): Promise<boolean> => {
+    /** Mengembalikan true jika berhasil disimpan. `next` dipakai wizard agar tidak menunggu setState. */
+    const save = async (next?: BotConfig): Promise<boolean> => {
         setSaving(true);
         try {
-            const res = await postJson<ConfigResponse>('/api/config', config);
+            const res = await postJson<ConfigResponse>('/api/config', next ?? config);
+            if (res.success && res.data) setConfig(res.data);
             return res.success;
         } catch {
             return false;
@@ -32,5 +35,5 @@ export function useBotConfig() {
         }
     };
 
-    return { config, setConfig, saving, save };
+    return { config, setConfig, loaded, saving, save };
 }

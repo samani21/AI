@@ -1,14 +1,25 @@
 import { useState } from 'react';
 import { Check, ClipboardCopy, FileCheck2, ListChecks, X } from 'lucide-react';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
-import type { TestSide } from '@/lib/types';
+import { ROLE_BADGE } from '@/lib/repoDefaults';
+import type { RepoConfig, TestSide } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
-import { PixelStrip, type PixelState } from './ui/PixelStrip';
 
 type StatusMap = Record<string, boolean>;
+type StripState = 'pass' | 'fail' | 'pending';
 
-const TAB_ACTIVE: Record<TestSide, string> = { FE: 'bg-fe/15 text-fe', BE: 'bg-be/15 text-be' };
+const STRIP_TONE: Record<StripState, string> = { pass: 'bg-pass', fail: 'bg-fail', pending: 'bg-line' };
+
+function ProgressStrip({ states, label }: { states: StripState[]; label: string }) {
+    return (
+        <div role="img" aria-label={label} className="flex gap-0.5">
+            {states.slice(0, 24).map((s, i) => (
+                <span key={i} className={`h-1.5 w-3 rounded-full ${STRIP_TONE[s]}`} />
+            ))}
+        </div>
+    );
+}
 
 function parseDetails(raw: string): { label: string; value: string }[] {
     return raw
@@ -24,7 +35,7 @@ function parseDetails(raw: string): { label: string; value: string }[] {
 
 interface ItemProps {
     item: ParsedTestItem;
-    side: TestSide;
+    canChrome: boolean;
     status: boolean | undefined;
     running: boolean;
     busy: boolean;
@@ -32,13 +43,13 @@ interface ItemProps {
     onSetStatus: (number: string, value: boolean) => void;
 }
 
-function TestItemCard({ item, side, status, running, busy, onRunBrowser, onSetStatus }: ItemProps) {
+function TestItemCard({ item, canChrome, status, running, busy, onRunBrowser, onSetStatus }: ItemProps) {
     const details = parseDetails(item.raw);
     const segment = (active: boolean, tone: string) =>
         `flex h-7 items-center gap-1 px-2.5 text-xs font-medium transition-colors ${active ? tone : 'text-muted hover:text-fg'}`;
 
     return (
-        <li className="rounded-md border border-line bg-ink p-3.5">
+        <li className="rounded-lg border border-line bg-ink p-3.5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-fg">
@@ -58,12 +69,12 @@ function TestItemCard({ item, side, status, running, busy, onRunBrowser, onSetSt
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                    {side === 'FE' && (
+                    {canChrome && (
                         <Button loading={running} disabled={busy} onClick={() => onRunBrowser(item)}>
                             Tes di Chrome
                         </Button>
                     )}
-                    <div role="group" aria-label={`Hasil uji ${item.number}`} className="flex overflow-hidden rounded-md border border-line">
+                    <div role="group" aria-label={`Hasil uji ${item.number}`} className="flex overflow-hidden rounded-lg border border-line">
                         <button
                             type="button"
                             aria-pressed={status === true}
@@ -89,12 +100,14 @@ function TestItemCard({ item, side, status, running, busy, onRunBrowser, onSetSt
 
 interface Props {
     parsed: ParsedClaudeResponse;
+    repos: RepoConfig[];
+    chromeEnabled: boolean;
     activeTab: TestSide;
     statuses: Record<TestSide, StatusMap>;
     busyAction: string | null;
     report: string;
     onTabChange: (tab: TestSide) => void;
-    onRunBrowser: (item: ParsedTestItem) => void;
+    onRunBrowser: (repoId: string, item: ParsedTestItem) => void;
     onSetStatus: (side: TestSide, number: string, value: boolean) => void;
     onMarkAll: (side: TestSide, value: boolean) => void;
     onSaveDocs: () => void;
@@ -102,6 +115,8 @@ interface Props {
 
 export function TestListCard({
     parsed,
+    repos,
+    chromeEnabled,
     activeTab,
     statuses,
     busyAction,
@@ -113,12 +128,16 @@ export function TestListCard({
     onSaveDocs,
 }: Props) {
     const [copied, setCopied] = useState(false);
-    const tests = activeTab === 'BE' ? parsed.beTests : parsed.feTests;
-    const hasAnyTest = parsed.beTests.length > 0 || parsed.feTests.length > 0;
+    const activeRepo = repos.find((r) => r.id === activeTab);
+    const tests = parsed.tests[activeTab] ?? [];
+    const sideStatuses = statuses[activeTab] ?? {};
+    const hasAnyTest = Object.values(parsed.tests).some((list) => list.length > 0);
     const busy = busyAction !== null;
+    const canChrome = chromeEnabled && activeRepo?.role === 'frontend';
+    const logFiles = repos.map((r) => r.testLogFile).filter(Boolean);
 
-    const states: PixelState[] = tests.map((t) => {
-        const s = statuses[activeTab][t.number];
+    const states: StripState[] = tests.map((t) => {
+        const s = sideStatuses[t.number];
         return s === true ? 'pass' : s === false ? 'fail' : 'pending';
     });
     const pass = states.filter((s) => s === 'pass').length;
@@ -148,24 +167,24 @@ export function TestListCard({
             }
         >
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div role="tablist" aria-label="Sisi pengujian" className="inline-flex rounded-md border border-line bg-ink p-0.5 text-xs">
-                    {(['FE', 'BE'] as const).map((side) => (
+                <div role="tablist" aria-label="Repo yang diuji" className="inline-flex flex-wrap rounded-lg border border-line bg-ink p-0.5 text-xs">
+                    {repos.map((repo) => (
                         <button
-                            key={side}
+                            key={repo.id}
                             role="tab"
-                            aria-selected={activeTab === side}
-                            onClick={() => onTabChange(side)}
-                            className={`rounded-sm px-3 py-1.5 font-medium transition-colors ${activeTab === side ? TAB_ACTIVE[side] : 'text-muted hover:text-fg'
+                            aria-selected={activeTab === repo.id}
+                            onClick={() => onTabChange(repo.id)}
+                            className={`rounded-md px-3 py-1.5 font-medium transition-colors ${activeTab === repo.id ? ROLE_BADGE[repo.role] : 'text-muted hover:text-fg'
                                 }`}
                         >
-                            Uji {side} ({side === 'FE' ? parsed.feTests.length : parsed.beTests.length})
+                            Uji {repo.name} ({parsed.tests[repo.id]?.length ?? 0})
                         </button>
                     ))}
                 </div>
 
                 {tests.length > 0 && (
                     <div className="flex items-center gap-3">
-                        <PixelStrip states={states} label={`${pass} lulus, ${fail} gagal, ${pending} belum dicek`} />
+                        <ProgressStrip states={states} label={`${pass} lulus, ${fail} gagal, ${pending} belum dicek`} />
                         <span className="text-xs text-muted">
                             <span className="text-pass">{pass} lulus</span>, <span className="text-fail">{fail} gagal</span>, {pending} belum
                         </span>
@@ -174,9 +193,9 @@ export function TestListCard({
             </div>
 
             {tests.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-md border border-dashed border-line py-8 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-8 text-center">
                     <ListChecks className="size-6 text-muted" aria-hidden />
-                    <p className="text-sm text-fg">Belum ada uji {activeTab}</p>
+                    <p className="text-sm text-fg">Belum ada uji {activeRepo?.name ?? ''}</p>
                     <p className="max-w-xs text-xs text-muted">
                         Uji dikenali dari baris Langkah, Hasil benar, dan Lulus di jawaban Claude.
                     </p>
@@ -187,11 +206,11 @@ export function TestListCard({
                         <TestItemCard
                             key={item.number}
                             item={item}
-                            side={activeTab}
-                            status={statuses[activeTab][item.number]}
-                            running={busyAction === `FE_BROWSER_${item.number}`}
+                            canChrome={canChrome}
+                            status={sideStatuses[item.number]}
+                            running={busyAction === `CHROME:${activeTab}:${item.number}`}
                             busy={busy}
-                            onRunBrowser={onRunBrowser}
+                            onRunBrowser={(it) => onRunBrowser(activeTab, it)}
                             onSetStatus={(n, v) => onSetStatus(activeTab, n, v)}
                         />
                     ))}
@@ -200,8 +219,20 @@ export function TestListCard({
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <p className="max-w-sm text-xs text-muted">
-                    Hasil dicatat ke <span className="font-mono text-fg">PENGUJIANPANEL.md</span> dan{' '}
-                    <span className="font-mono text-fg">PENGUJIAN.md</span>. Uji yang belum ditandai dicatat sebagai lulus.
+                    {logFiles.length > 0 ? (
+                        <>
+                            Hasil dicatat ke{' '}
+                            {logFiles.map((f, i) => (
+                                <span key={`${f}-${i}`}>
+                                    {i > 0 && ' dan '}
+                                    <span className="font-mono text-fg">{f}</span>
+                                </span>
+                            ))}
+                            . Uji yang belum ditandai dicatat sebagai lulus.
+                        </>
+                    ) : (
+                        'Belum ada file catatan uji. Atur di Pengaturan pada tiap repo.'
+                    )}
                 </p>
                 <div className="flex items-center gap-2">
                     <Button
@@ -214,11 +245,11 @@ export function TestListCard({
                     <Button
                         variant="primary"
                         loading={busyAction === 'WRITE_DOCS'}
-                        disabled={busy || !hasAnyTest}
+                        disabled={busy || !hasAnyTest || logFiles.length === 0}
                         icon={<FileCheck2 className="size-3.5" aria-hidden />}
                         onClick={onSaveDocs}
                     >
-                        Catat ke PENGUJIAN
+                        Catat hasil
                     </Button>
                 </div>
             </div>
