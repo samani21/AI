@@ -234,8 +234,8 @@ Urutan wajib: `npm run typecheck`, `npm run lint`, lalu uji fungsi.
 Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 
 ## 11. Menunggu dari saya
-- Belum dikerjakan: prompt pelunasan lintas repo. Blok `prompt-update` sudah bisa ditulis. Nilai `target` berisi nama target yang sudah diimpor (huruf besar, untuk repo ini `BOT`), dan format `PROMPT <TARGET>` + `GANTI BAGIAN n` memakai nilai yang sama. Target baru dibuat lewat impor dengan baris `target: NAMA`.
-- Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor. Prompt diperbarui setelah itu.
+- Blok `prompt-update` untuk repo ini memakai `target: BOT` (sama dengan baris `target:` saat prompt diimpor). Format `PROMPT BOT` + `GANTI BAGIAN n` memakai nilai yang sama, jadi nama repo tidak perlu dicari lagi. Target baru dibuat lewat impor dengan baris `target: NAMA`.
+- Alur kerja: Claude menulis kode dan catatan uji (semua `Lulus: [ ]` kosong). Saya terapkan dan uji kode, lalu kirim hasil uji per nomor. Setelah itu baru `prompt-update` ditulis, dan hanya uji yang lulus yang dicentang.
 
 ## CHANGELOG
 - v1.4 (2026-12-01): parser `prompt-update` tanpa pagar berhenti di judul penutup jawaban, sehingga teks sesudah blok terakhir tidak bocor ke changelog. Lulus uji 4 dari 4.
