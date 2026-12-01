@@ -31,11 +31,16 @@ export default function PromptPage() {
 
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
                     <div className="space-y-5 lg:col-span-5">
-                        <PromptOverviewCard state={p.state} loading={p.loading} onCopy={p.copyPrompt} />
+                        <PromptOverviewCard
+                            state={p.state}
+                            loading={p.loading}
+                            busy={p.busy}
+                            onCopy={p.copyPrompt}
+                            onDelete={p.deleteTarget}
+                        />
                         <PromptImportCard
-                            exists={exists}
                             targets={targets}
-                            values={p.imports}
+                            value={p.importText}
                             busy={p.busy === 'IMPORT'}
                             onChange={p.setImportText}
                             onImport={p.importDocs}

@@ -84,7 +84,7 @@ export function PromptUpdateCard({
                 placeholder={
                     exists
                         ? 'Tempel respons Claude (blok ```prompt-update dengan target id repo, atau "PROMPT <TARGET>" + "GANTI BAGIAN n").'
-                        : 'Buat PROMPPANEL.md dulu.'
+                        : 'Impor prompt dulu.'
                 }
                 className="h-72 w-full resize-y rounded-md border border-line bg-ink p-3 font-mono text-xs leading-relaxed text-fg placeholder:text-muted/60 focus:border-sun/60 focus:outline-none disabled:opacity-50"
             />

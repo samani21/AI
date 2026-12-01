@@ -17,6 +17,12 @@ export interface Notice {
 
 export type CopyKind = PromptTarget | 'ALL';
 
+interface PromptChangeResponse extends PromptStateResponse {
+    backupFile?: string | null;
+    target?: string;
+    replaced?: boolean;
+}
+
 const SEPARATOR = `\n\n${'='.repeat(40)}\n\n`;
 
 export function usePromptManager() {
@@ -24,7 +30,7 @@ export function usePromptManager() {
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const [imports, setImports] = useState<Record<PromptTarget, string>>({});
+    const [importText, setImportText] = useState('');
     const [updateText, setUpdateTextRaw] = useState('');
     const [preview, setPreview] = useState<PromptUpdateResponse | null>(null);
 
@@ -65,25 +71,36 @@ export function usePromptManager() {
         setPreview(null);
     };
 
-    const setImportText = (target: PromptTarget, value: string) =>
-        setImports((prev) => ({ ...prev, [target]: value }));
-
     const importDocs = () =>
         withBusy('IMPORT', async () => {
-            const data = await postJson<PromptStateResponse & { backupFile?: string | null }>('/api/prompt/import', {
-                docs: imports,
-            });
+            const data = await postJson<PromptChangeResponse>('/api/prompt/import', { text: importText });
             if (!data.success || !data.state) {
                 setNotice({ variant: 'error', message: data.message ?? 'Impor gagal.' });
                 return;
             }
             setState(data.state);
-            setImports({});
+            setImportText('');
+            const name = data.target ?? 'prompt';
             setNotice({
                 variant: 'success',
-                message: data.backupFile
-                    ? `PROMPPANEL.md diperbarui. Cadangan: ${data.backupFile}`
-                    : 'PROMPPANEL.md dibuat.',
+                message: data.replaced
+                    ? `Prompt ${name} diperbarui.${data.backupFile ? ` Cadangan: ${data.backupFile}` : ''}`
+                    : `Prompt ${name} dibuat.`,
+            });
+        });
+
+    const deleteTarget = (target: PromptTarget) =>
+        withBusy(`DELETE:${target}`, async () => {
+            const data = await postJson<PromptChangeResponse>('/api/prompt/delete', { target });
+            if (!data.success || !data.state) {
+                setNotice({ variant: 'error', message: data.message ?? 'Gagal menghapus prompt.' });
+                return;
+            }
+            setState(data.state);
+            setPreview(null);
+            setNotice({
+                variant: 'success',
+                message: `Prompt ${target} dihapus.${data.backupFile ? ` Cadangan: ${data.backupFile}` : ''}`,
             });
         });
 
@@ -133,12 +150,13 @@ export function usePromptManager() {
         loading,
         busy,
         notice,
-        imports,
+        importText,
         updateText,
         preview,
         setImportText,
         setUpdateText,
         importDocs,
+        deleteTarget,
         checkUpdate: () => runUpdate(false),
         applyUpdate: () => runUpdate(true),
         copyPrompt,

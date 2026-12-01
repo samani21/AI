@@ -1,6 +1,6 @@
-import { hasMarker, normalizeEol, type PromptDocs } from '@/lib/promptDoc';
-import { buildState, readDocs, slotTargets, writeDocs } from '@/lib/promptStore';
-import { isTargetName, toTarget } from '@/lib/promptTypes';
+import { hasMarker, type PromptDocs } from '@/lib/promptDoc';
+import { parseImport } from '@/lib/promptImport';
+import { buildState, listTargets, readDocs, writeDoc } from '@/lib/promptStore';
 import { errorMessage, fail, ok } from '@/lib/response';
 
 const MAX_CHARS = 600_000;
@@ -12,33 +12,24 @@ function problem(label: string, text: string): string | null {
     return null;
 }
 
-const asText = (v: unknown): string => (typeof v === 'string' ? normalizeEol(v).trim() : '');
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === 'object' && v !== null && !Array.isArray(v);
-
 export async function POST(req: Request) {
     try {
-        const body = (await req.json()) as { docs?: unknown };
-        const raw = isRecord(body.docs) ? body.docs : {};
-
-        const incoming: [string, string][] = [];
-        for (const [key, value] of Object.entries(raw)) {
-            const target = toTarget(key);
-            if (!isTargetName(target)) return fail(`Nama target "${key}" tidak valid.`, 400);
-            const text = asText(value);
-            if (text) incoming.push([target, text]);
+        const body = (await req.json()) as { text?: unknown };
+        const parsed = parseImport(typeof body.text === 'string' ? body.text : '');
+        if (parsed.problem !== null || parsed.target === null) {
+            return fail(parsed.problem ?? 'Target tidak terbaca.', 400);
         }
-        if (incoming.length === 0) return fail('Isi minimal satu prompt.', 400);
+        const { target, text } = parsed;
 
-        const issue = incoming.map(([label, text]) => problem(label, text)).find((p) => p !== null);
+        const issue = problem(target, text);
         if (issue) return fail(issue, 400);
 
         const existing = await readDocs();
-        const docs: PromptDocs = { ...(existing ?? {}), ...Object.fromEntries(incoming) };
+        const replaced = existing?.[target] !== undefined;
+        const backupFile = await writeDoc(target, text);
 
-        const backupFile = await writeDocs(docs);
-        return ok({ state: buildState(docs, await slotTargets(docs)), backupFile });
+        const docs: PromptDocs = { ...(existing ?? {}), [target]: text };
+        return ok({ state: buildState(docs, listTargets(docs)), backupFile, target, replaced });
     } catch (err) {
         return fail(errorMessage(err, 'Gagal mengimpor prompt'));
     }

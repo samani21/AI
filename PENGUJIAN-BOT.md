@@ -59,3 +59,57 @@
   - Langkah: Tempel blok prompt-update untuk target yang punya kolom impor tetapi belum pernah diimpor, klik Periksa.
   - Hasil benar: Muncul pesan error bahwa prompt target itu belum diimpor.
   - Lulus: [x]
+
+## Uji: Prompt per target lewat baris target
+### BOT
+1. Migrasi otomatis dari PROMPPANEL.md
+  - Langkah: pastikan PROMPPANEL.md masih ada di akar repo, jalankan npm run dev, buka http://localhost:4000/prompt
+  - Hasil benar: kartu 1 menampilkan BE, BOT, CANVAS, FE (urut abjad) dengan versi dan jumlah bagian yang sama seperti sebelumnya. Folder prompts/ berisi BE.md, BOT.md, CANVAS.md, FE.md. PROMPPANEL.md tidak ada lagi di akar dan berpindah ke prompt-backups/.
+  - Lulus: [x]
+2. Impor target baru lewat baris target
+  - Langkah: di kartu Impor tempel baris "target: demo" lalu satu prompt lengkap yang punya bagian "## 1." di bawahnya, klik Simpan prompt
+  - Hasil benar: petunjuk hijau "Target DEMO: prompt baru". Setelah simpan muncul notifikasi "Prompt DEMO dibuat.", baris DEMO muncul di kartu 1, prompts/DEMO.md ada dan tidak memuat baris target.
+  - Lulus: [x]
+3. Impor tanpa baris target ditolak
+  - Langkah: kosongkan kolom impor, tempel prompt lengkap tanpa baris "target:" di awal
+  - Hasil benar: muncul petunjuk kuning "Baris pertama harus target: NAMA" dan tombol Simpan prompt nonaktif.
+  - Lulus: [x]
+4. Impor ulang target yang sudah ada
+  - Langkah: tempel "target: BOT" lalu prompt BOT lengkap, klik Simpan prompt
+  - Hasil benar: petunjuk "prompt lama diganti, cadangan dibuat". Setelah simpan muncul "Prompt BOT diperbarui. Cadangan: BOT__...md" dan berkas itu ada di prompt-backups/.
+  - Lulus: [x]
+5. Hapus target dengan konfirmasi
+  - Langkah: di kartu 1 klik Hapus pada DEMO, lalu klik Ya, hapus
+  - Hasil benar: sebelum konfirmasi tidak ada yang terhapus. Setelah itu DEMO hilang dari daftar, prompts/DEMO.md hilang, ada DEMO__...md di prompt-backups/, notifikasi "Prompt DEMO dihapus." Klik Batal membatalkan tanpa efek.
+  - Lulus: [x]
+6. Update prompt tetap berjalan
+  - Langkah: tempel respons berisi empat blok prompt-update target BOT ke kartu 3, klik Periksa lalu Terapkan
+  - Hasil benar: empat operasi berstatus Siap, setelah Terapkan hanya prompts/BOT.md yang berubah dan hanya BOT yang dicadangkan. Berkas target lain tidak tersentuh.
+  - Lulus: [x]
+7. Target tidak dikenal di blok update
+  - Langkah: tempel satu blok prompt-update dengan "target: XYZ" (belum diimpor), klik Periksa
+  - Hasil benar: satu baris berstatus Manual dengan pesan target tidak dikenal beserta daftar pilihan, tombol Terapkan tidak aktif, tidak ada berkas yang berubah.
+  - Lulus: [x]
+8. Daftar kosong
+  - Langkah: hapus semua target lewat kartu 1, muat ulang halaman
+  - Hasil benar: kartu 1 menampilkan pesan belum ada prompt, kolom kartu 3 nonaktif dengan teks "Impor prompt dulu.", impor tetap bisa dipakai.
+  - Lulus: [x]
+
+## Uji: Penutup blok update tanpa pagar
+### BOT
+1. Teks sesudah blok terakhir tidak ikut tertulis
+  - Langkah: impor prompt kecil dengan baris "target: DEMO" yang punya bagian "## 1." dan "## CHANGELOG". Tempel ke kartu 3 hasil salin layar (tanpa pagar) berisi dua blok prompt-update target DEMO (changelog sisip-awal dan bagian 1 sisip-akhir), lalu di bawahnya judul "Hal yang perlu dicek dan asumsi" dengan dua butir dan judul "Temuan, terpisah dari fitur" dengan satu butir. Klik Periksa lalu Terapkan.
+  - Hasil benar: dua operasi berstatus Siap. Ringkasan perubahan changelog hanya menambah baris yang ada di blok. Setelah Terapkan, prompts/DEMO.md tidak memuat teks "Hal yang perlu dicek" maupun "Temuan".
+  - Lulus: [x]
+2. Blok berpagar tetap berjalan
+  - Langkah: tempel dua blok prompt-update berpagar target DEMO dengan baris baru yang berbeda dari uji 1, lalu teks yang sama di bawahnya. Klik Periksa lalu Terapkan.
+  - Hasil benar: dua operasi berstatus Siap, hanya baris dalam blok yang ditulis ke prompts/DEMO.md.
+  - Lulus: [x]
+3. Baris isi yang mirip judul penutup tidak terpotong
+  - Langkah: tempel hasil salin layar satu blok prompt-update target DEMO, bagian 1, sisip-akhir, yang isinya memuat baris "Catatan uji memakai format ini." dan baris "6. Hal yang perlu dicek dan asumsi (termasuk temuan bug)". Klik Periksa lalu Terapkan.
+  - Hasil benar: satu operasi Siap dan kedua baris itu tertulis utuh di prompts/DEMO.md.
+  - Lulus: [x]
+4. Blok berurutan tanpa pagar tetap terbaca semua
+  - Langkah: tempel hasil salin layar empat blok prompt-update target DEMO berurutan (bagian 0, 9b, 11, changelog) diikuti judul "Bagian prompt yang akan diupdate" dengan daftar. Klik Periksa.
+  - Hasil benar: empat operasi terbaca, tidak ada tambahan operasi, dan teks daftar di bawahnya tidak muncul di ringkasan perubahan.
+  - Lulus: [x]

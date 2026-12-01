@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 1.2 | Diperbarui: 2026-12-01
+Versi: 1.4 | Diperbarui: 2026-12-01
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -216,6 +216,8 @@ Belum diisi. Catat modul yang selesai, urutan berikutnya, dan keputusan yang dit
 ### 9b. Utang
 - Template prompt repo diperkaya: bagian 4, 6a-6c, 9a-9b, 10, dan 11 diberi kerangka, format header `### [id] path` sama dengan prompt FE dan BE | Dikerjakan: [x] Diuji: [x]
 - Halaman Prompt: target dinamis mengikuti id repo, ditambah CANVAS, tidak lagi FE/BE/CANVAS tetap | Dikerjakan: [x] Diuji: [x]
+- Halaman Prompt: satu berkas per target di `prompts/<TARGET>.md`, impor lewat baris `target: NAMA`, hapus per target dengan cadangan, migrasi otomatis dari `PROMPPANEL.md`, daftar target dinamis | Dikerjakan: [x] Diuji: [x]
+- Parser `prompt-update` tanpa pagar (salinan dari layar): blok berhenti di judul penutup jawaban ("Hal yang perlu dicek", "Temuan, terpisah", "Bagian prompt yang akan diupdate", "Daftar bagian prompt"), jadi changelog tidak lagi menelan teks sesudahnya | Dikerjakan: [x] Diuji: [x]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -232,10 +234,12 @@ Urutan wajib: `npm run typecheck`, `npm run lint`, lalu uji fungsi.
 Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 
 ## 11. Menunggu dari saya
-- Belum dikerjakan: prompt pelunasan lintas repo. Blok `prompt-update` sudah bisa ditulis. Nilai `target` berisi id repo huruf besar (untuk repo ini `BOT`) atau `CANVAS`, dan format `PROMPT <TARGET>` + `GANTI BAGIAN n` memakai nilai yang sama.
+- Belum dikerjakan: prompt pelunasan lintas repo. Blok `prompt-update` sudah bisa ditulis. Nilai `target` berisi nama target yang sudah diimpor (huruf besar, untuk repo ini `BOT`), dan format `PROMPT <TARGET>` + `GANTI BAGIAN n` memakai nilai yang sama. Target baru dibuat lewat impor dengan baris `target: NAMA`.
 - Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor. Prompt diperbarui setelah itu.
 
 ## CHANGELOG
+- v1.4 (2026-12-01): parser `prompt-update` tanpa pagar berhenti di judul penutup jawaban, sehingga teks sesudah blok terakhir tidak bocor ke changelog. Lulus uji 4 dari 4.
+- v1.3 (2026-12-01): halaman Prompt menyimpan satu berkas per target di `prompts/<TARGET>.md`. Impor memakai baris `target: NAMA`, target bisa dihapus (dengan cadangan), dan `PROMPPANEL.md` dimigrasikan otomatis. Lulus uji 8 dari 8.
 - v1.2 (2026-12-01): halaman Prompt memakai target dinamis (id repo + CANVAS). `prompt-update` menerima id repo apa pun. Lulus uji 8 dari 8.
 - v1.1 (2026-12-01): template prompt repo diperkaya. Bagian 6 jadi 6a (header dan isi file), 6b (urutan jawaban), 6c (catatan uji); bagian 4, 9, 10, dan 11 diberi kerangka; header file memakai `### [id] path`. Lulus uji 5 dari 5.
 - v1.0 (2026-12-01): prompt dibuat otomatis oleh my-ai-bots-ui.

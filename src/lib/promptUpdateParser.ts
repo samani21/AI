@@ -12,8 +12,12 @@ const CANON_OPEN = /^(`{3,})prompt-update\s*$/;
 /** Salinan dari layar membuang pagar kode dan hanya menyisakan label "prompt-update" sebagai baris sendiri. */
 const CANON_LABEL = /^\s*prompt-update\s*$/i;
 const CANON_HEAD = /^\s*target\s*:/i;
-/** Kalimat penutup jawaban Claude yang menandai akhir blok tanpa pagar. Tambahkan awalan lain di sini bila perlu. */
-const BARE_STOP = /^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:Catatan untuk\b|Bawa ke chat\b)/i;
+/**
+ * Judul penutup jawaban Claude yang menandai akhir blok tanpa pagar.
+ * Hanya frasa judul yang memang dipakai format jawaban, supaya baris isi prompt tidak ikut terpotong.
+ */
+const BARE_STOP =
+    /^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:Catatan untuk\b|Bawa ke chat\b|Hal yang perlu dicek\b|Temuan,\s*terpisah\b|Bagian prompt yang akan diupdate\b|Daftar bagian prompt\b)/i;
 /** Penutup eksplisit (opsional) yang bisa ditulis Claude setelah blok terakhir. */
 const BARE_END = /^\s*(?:akhir|selesai)-update\s*$/i;
 const FENCE_LINE = /^\s*`{3,}/;
