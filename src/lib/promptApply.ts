@@ -245,11 +245,8 @@ export function evaluateOps(
     docs: PromptDocs,
     ops: PromptOp[],
 ): { next: PromptDocs; results: OpResult[]; changes: ChangeSummary[] } {
-    const work: Record<PromptTarget, Chunk[]> = {
-        FE: splitChunks(docs.FE),
-        BE: splitChunks(docs.BE),
-        CANVAS: splitChunks(docs.CANVAS),
-    };
+    const work = new Map<PromptTarget, Chunk[]>();
+    for (const [target, text] of Object.entries(docs)) work.set(target, splitChunks(text));
     const touched = new Map<string, { target: PromptTarget; id: string; before: string }>();
     const results: OpResult[] = [];
 
@@ -258,7 +255,11 @@ export function evaluateOps(
             results.push({ op, status: 'manual', detail: 'Perintah tidak dikenali otomatis. Kerjakan manual.' });
             continue;
         }
-        const chunks = work[op.target];
+        const chunks = work.get(op.target);
+        if (!chunks) {
+            results.push({ op, status: 'tidak-ditemukan', detail: `Prompt ${op.target} belum diimpor.` });
+            continue;
+        }
         const idx = chunks.findIndex((c) => c.id === op.section);
         if (idx < 0) {
             results.push({ op, status: 'tidak-ditemukan', detail: `Bagian "${op.section}" tidak ada di prompt ${op.target}.` });
@@ -276,14 +277,13 @@ export function evaluateOps(
 
     const changes: ChangeSummary[] = [];
     for (const t of touched.values()) {
-        const now = work[t.target].find((c) => c.id === t.id);
+        const now = work.get(t.target)?.find((c) => c.id === t.id);
         if (!now || now.text === t.before) continue;
         changes.push({ target: t.target, section: t.id, ...lineDiff(t.before, now.text) });
     }
 
-    return {
-        next: { FE: joinChunks(work.FE), BE: joinChunks(work.BE), CANVAS: joinChunks(work.CANVAS) },
-        results,
-        changes,
-    };
+    const next: PromptDocs = {};
+    for (const [target, chunks] of work) next[target] = joinChunks(chunks);
+
+    return { next, results, changes };
 }

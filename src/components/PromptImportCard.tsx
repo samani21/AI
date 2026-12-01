@@ -1,16 +1,14 @@
 import { FileUp } from 'lucide-react';
+import type { PromptTarget } from '@/lib/promptTypes';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 
 interface Props {
     exists: boolean;
-    fe: string;
-    be: string;
-    canvas: string;
+    targets: PromptTarget[];
+    values: Record<PromptTarget, string>;
     busy: boolean;
-    onChangeFe: (v: string) => void;
-    onChangeBe: (v: string) => void;
-    onChangeCanvas: (v: string) => void;
+    onChange: (target: PromptTarget, v: string) => void;
     onImport: () => void;
 }
 
@@ -32,31 +30,31 @@ function Area({ id, label, value, onChange }: { id: string; label: string; value
     );
 }
 
-export function PromptImportCard({
-    exists,
-    fe,
-    be,
-    canvas,
-    busy,
-    onChangeFe,
-    onChangeBe,
-    onChangeCanvas,
-    onImport,
-}: Props) {
-    const anyFilled = Boolean(fe.trim() || be.trim() || canvas.trim());
-    const canImport = (exists ? anyFilled : Boolean(fe.trim() && be.trim())) && !busy;
+export function PromptImportCard({ exists, targets, values, busy, onChange, onImport }: Props) {
+    const anyFilled = targets.some((t) => (values[t] ?? '').trim() !== '');
+    const canImport = anyFilled && !busy;
     return (
         <Card step={2} title={exists ? 'Impor ulang (opsional)' : 'Impor awal'}>
             <p className="mb-3 text-xs text-muted">
                 {exists
-                    ? 'Isi satu atau lebih untuk mengganti sisi itu saja (CANVAS boleh diimpor kapan saja). File lama dicadangkan ke prompt-backups/.'
-                    : 'Tempel prompt FE dan BE yang utuh. Keduanya wajib diisi untuk membuat file. Prompt CANVAS opsional.'}
+                    ? 'Isi satu atau lebih untuk mengganti target itu saja (target baru boleh diimpor kapan saja). File lama dicadangkan ke prompt-backups/.'
+                    : 'Tempel prompt yang utuh untuk satu atau lebih target. Target mengikuti id repo di project ini, ditambah CANVAS.'}
             </p>
-            <div className="space-y-3">
-                <Area id="import-fe" label="Prompt FE" value={fe} onChange={onChangeFe} />
-                <Area id="import-be" label="Prompt BE" value={be} onChange={onChangeBe} />
-                <Area id="import-canvas" label="Prompt CANVAS (opsional)" value={canvas} onChange={onChangeCanvas} />
-            </div>
+            {targets.length === 0 ? (
+                <p className="text-xs text-muted">Belum ada target. Tambahkan repo di Pengaturan.</p>
+            ) : (
+                <div className="space-y-3">
+                    {targets.map((t) => (
+                        <Area
+                            key={t}
+                            id={`import-${t}`}
+                            label={`Prompt ${t}`}
+                            value={values[t] ?? ''}
+                            onChange={(v) => onChange(t, v)}
+                        />
+                    ))}
+                </div>
+            )}
             <div className="mt-3">
                 <Button onClick={onImport} disabled={!canImport} icon={<FileUp className="size-4" aria-hidden />}>
                     {busy ? 'Menyimpan...' : exists ? 'Perbarui PROMPPANEL.md' : 'Buat PROMPPANEL.md'}

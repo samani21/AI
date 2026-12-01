@@ -1,10 +1,9 @@
 import { normalizeEol } from './promptDoc';
-import { PROMPT_TARGETS, type OpKind, type PromptOp, type PromptTarget } from './promptTypes';
+import type { OpKind, PromptOp, PromptTarget } from './promptTypes';
 
 type OpDraft = Omit<PromptOp, 'index'>;
 
 /* ===== Penanda baris ===== */
-const TARGET_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?PROMPT\s+(FE|BE|CANVAS)\b/i;
 const STOP_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?Langkah berikutnya\b/i;
 const BLOCK_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?GANTI\s+BAGIAN\s+(\d+[a-z]?|CHANGELOG)\b(.*)$/i;
 const CHANGELOG_LINE = /^\s*(?:#{1,6}\s*)?(?:\*\*)?CHANGELOG\b(.*)$/;
@@ -33,8 +32,17 @@ const CANON_KINDS: readonly OpKind[] = [
 /* ===== Helper murni ===== */
 const isBlank = (s: string) => s.trim() === '';
 
-const isPromptTarget = (v: string | undefined): v is PromptTarget =>
-    v !== undefined && (PROMPT_TARGETS as readonly string[]).includes(v);
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Baris "PROMPT <TARGET>" untuk target yang dikenal; id terpanjang dicoba lebih dulu. */
+function buildTargetLine(targets: readonly PromptTarget[]): RegExp | null {
+    if (targets.length === 0) return null;
+    const alt = [...targets]
+        .sort((a, b) => b.length - a.length)
+        .map(escapeRegex)
+        .join('|');
+    return new RegExp(`^\\s*(?:#{1,6}\\s*)?(?:\\*\\*)?PROMPT\\s+(${alt})(?![A-Za-z0-9-])`, 'i');
+}
 
 function trimBlank(lines: string[]): string[] {
     let a = 0;
@@ -186,7 +194,7 @@ function blockToOps(block: Block): OpDraft[] {
 }
 
 /* ===== Format baku prompt-update (dengan atau tanpa pagar kode) ===== */
-function parseCanonical(blockLines: string[]): OpDraft | null {
+function parseCanonical(blockLines: string[], targets: readonly PromptTarget[]): OpDraft | null {
     const sep = blockLines.findIndex((l) => l.trim() === '---');
     const headLines = sep >= 0 ? blockLines.slice(0, sep) : blockLines;
     const bodyLines = sep >= 0 ? blockLines.slice(sep + 1) : [];
@@ -197,15 +205,18 @@ function parseCanonical(blockLines: string[]): OpDraft | null {
     }
     const raw = blockLines.join('\n');
     const targetText = head.target?.toUpperCase();
+    const known = targetText !== undefined && targets.includes(targetText);
     const kind = head.aksi as OpKind | undefined;
     const section = head.bagian?.toLowerCase();
 
-    if (!isPromptTarget(targetText) || !section || !kind || !CANON_KINDS.includes(kind)) {
+    if (!targetText || !known || !section || !kind || !CANON_KINDS.includes(kind)) {
         return {
-            target: isPromptTarget(targetText) ? targetText : 'FE',
+            target: targetText && known ? targetText : (targets[0] ?? '?'),
             section: section ?? '?',
             kind: 'manual',
-            key: 'Blok prompt-update tidak lengkap (butuh target FE/BE/CANVAS, bagian, aksi).',
+            key: known
+                ? 'Blok prompt-update tidak lengkap (butuh target, bagian, aksi).'
+                : `Target "${head.target ?? ''}" tidak dikenal. Pilihan: ${targets.join(', ') || '(belum ada)'}.`,
             replacement: '',
             raw,
         };
@@ -215,10 +226,11 @@ function parseCanonical(blockLines: string[]): OpDraft | null {
 }
 
 /* ===== Titik masuk ===== */
-export function parseUpdateResponse(text: string): PromptOp[] {
+export function parseUpdateResponse(text: string, targets: readonly PromptTarget[]): PromptOp[] {
     const lines = normalizeEol(text).split('\n');
     const drafts: OpDraft[] = [];
     const loose: string[] = [];
+    const targetLine = buildTargetLine(targets);
 
     for (let i = 0; i < lines.length; i++) {
         // 1) Blok berpagar: ```prompt-update ... ```
@@ -228,7 +240,7 @@ export function parseUpdateResponse(text: string): PromptOp[] {
             const inner: string[] = [];
             i++;
             while (i < lines.length && !close.test(lines[i])) inner.push(lines[i++]);
-            const d = parseCanonical(inner);
+            const d = parseCanonical(inner, targets);
             if (d) drafts.push(d);
             continue;
         }
@@ -238,7 +250,7 @@ export function parseUpdateResponse(text: string): PromptOp[] {
             const inner: string[] = [];
             i++;
             while (i < lines.length && !isBareBoundary(lines[i])) inner.push(lines[i++]);
-            const d = parseCanonical(cleanBare(inner));
+            const d = parseCanonical(cleanBare(inner), targets);
             if (d) drafts.push(d);
             // Baris penutup eksplisit dibuang; baris batas lain diproses lagi oleh putaran berikutnya.
             if (!(i < lines.length && BARE_END.test(lines[i]))) i--;
@@ -261,10 +273,10 @@ export function parseUpdateResponse(text: string): PromptOp[] {
             target = null;
             continue;
         }
-        const t = TARGET_LINE.exec(line);
+        const t = targetLine ? targetLine.exec(line) : null;
         if (t) {
             flush();
-            target = t[1].toUpperCase() as PromptTarget;
+            target = t[1].toUpperCase();
             continue;
         }
         if (target) {

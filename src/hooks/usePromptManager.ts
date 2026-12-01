@@ -24,9 +24,7 @@ export function usePromptManager() {
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
-    const [importFe, setImportFe] = useState('');
-    const [importBe, setImportBe] = useState('');
-    const [importCanvas, setImportCanvas] = useState('');
+    const [imports, setImports] = useState<Record<PromptTarget, string>>({});
     const [updateText, setUpdateTextRaw] = useState('');
     const [preview, setPreview] = useState<PromptUpdateResponse | null>(null);
 
@@ -67,21 +65,20 @@ export function usePromptManager() {
         setPreview(null);
     };
 
+    const setImportText = (target: PromptTarget, value: string) =>
+        setImports((prev) => ({ ...prev, [target]: value }));
+
     const importDocs = () =>
         withBusy('IMPORT', async () => {
             const data = await postJson<PromptStateResponse & { backupFile?: string | null }>('/api/prompt/import', {
-                fe: importFe,
-                be: importBe,
-                canvas: importCanvas,
+                docs: imports,
             });
             if (!data.success || !data.state) {
                 setNotice({ variant: 'error', message: data.message ?? 'Impor gagal.' });
                 return;
             }
             setState(data.state);
-            setImportFe('');
-            setImportBe('');
-            setImportCanvas('');
+            setImports({});
             setNotice({
                 variant: 'success',
                 message: data.backupFile
@@ -120,15 +117,11 @@ export function usePromptManager() {
 
     const copyPrompt = (kind: CopyKind) => {
         if (!state) return;
-        if (kind === 'FE') return copyText(state.fe, 'Prompt FE');
-        if (kind === 'BE') return copyText(state.be, 'Prompt BE');
-        if (kind === 'CANVAS') return copyText(state.canvas, 'Prompt CANVAS');
+        if (kind !== 'ALL') return copyText(state.docs[kind] ?? '', `Prompt ${kind}`);
 
-        const parts: { label: string; text: string }[] = [
-            { label: 'FE', text: state.fe },
-            { label: 'BE', text: state.be },
-            { label: 'CANVAS', text: state.canvas },
-        ].filter((p) => p.text.trim() !== '');
+        const parts = state.targets
+            .map((t) => ({ label: t, text: state.docs[t] ?? '' }))
+            .filter((p) => p.text.trim() !== '');
         return copyText(
             parts.map((p) => p.text).join(SEPARATOR),
             `Prompt ${parts.map((p) => p.label).join(', ')}`,
@@ -140,14 +133,10 @@ export function usePromptManager() {
         loading,
         busy,
         notice,
-        importFe,
-        importBe,
-        importCanvas,
+        imports,
         updateText,
         preview,
-        setImportFe,
-        setImportBe,
-        setImportCanvas,
+        setImportText,
         setUpdateText,
         importDocs,
         checkUpdate: () => runUpdate(false),

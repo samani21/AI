@@ -1,6 +1,6 @@
 import { CheckCircle2, ClipboardCopy, Copy, Search } from 'lucide-react';
 import type { CopyKind } from '@/hooks/usePromptManager';
-import type { OpResult, OpStatus, PromptUpdateResponse } from '@/lib/promptTypes';
+import type { OpResult, OpStatus, PromptTarget, PromptUpdateResponse } from '@/lib/promptTypes';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 
@@ -17,7 +17,8 @@ interface Props {
     busy: string | null;
     preview: PromptUpdateResponse | null;
     exists: boolean;
-    canvasExists: boolean;
+    /** Target yang prompt-nya sudah diimpor (punya tombol salin). */
+    copyTargets: PromptTarget[];
     onChange: (v: string) => void;
     onCheck: () => void;
     onApply: () => void;
@@ -58,7 +59,7 @@ export function PromptUpdateCard({
     busy,
     preview,
     exists,
-    canvasExists,
+    copyTargets,
     onChange,
     onCheck,
     onApply,
@@ -82,7 +83,7 @@ export function PromptUpdateCard({
                 disabled={!exists}
                 placeholder={
                     exists
-                        ? 'Tempel respons Claude (blok ```prompt-update dengan target FE/BE/CANVAS, atau "PROMPT FE/BE/CANVAS" + "GANTI BAGIAN n").'
+                        ? 'Tempel respons Claude (blok ```prompt-update dengan target id repo, atau "PROMPT <TARGET>" + "GANTI BAGIAN n").'
                         : 'Buat PROMPPANEL.md dulu.'
                 }
                 className="h-72 w-full resize-y rounded-md border border-line bg-ink p-3 font-mono text-xs leading-relaxed text-fg placeholder:text-muted/60 focus:border-sun/60 focus:outline-none disabled:opacity-50"
@@ -99,25 +100,11 @@ export function PromptUpdateCard({
                 <Button onClick={onApply} disabled={!canApply} icon={<CheckCircle2 className="size-4" aria-hidden />}>
                     {busy === 'APPLY' ? 'Menerapkan...' : `Terapkan${readyCount ? ` (${readyCount})` : ''}`}
                 </Button>
-                <Button
-                    onClick={() => onCopyPrompt('FE')}
-                    disabled={!exists}
-                    icon={<Copy className="size-4" aria-hidden />}
-                >
-                    Salin FE
-                </Button>
-                <Button
-                    onClick={() => onCopyPrompt('BE')}
-                    disabled={!exists}
-                    icon={<Copy className="size-4" aria-hidden />}
-                >
-                    Salin BE
-                </Button>
-                {canvasExists && (
-                    <Button onClick={() => onCopyPrompt('CANVAS')} icon={<Copy className="size-4" aria-hidden />}>
-                        Salin CANVAS
+                {copyTargets.map((t) => (
+                    <Button key={t} onClick={() => onCopyPrompt(t)} icon={<Copy className="size-4" aria-hidden />}>
+                        Salin {t}
                     </Button>
-                )}
+                ))}
             </div>
 
             {results.length > 0 && (

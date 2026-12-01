@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { ApplyFilesCard } from '@/components/ApplyFilesCard';
 import { PasteCard } from '@/components/PasteCard';
+import { ProjectTabs } from '@/components/ProjectTabs';
 import { RunnerCard } from '@/components/RunnerCard';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { SetupWizard } from '@/components/SetupWizard';
@@ -12,9 +13,17 @@ import { useBotConfig } from '@/hooks/useBotConfig';
 import { useOrchestrator } from '@/hooks/useOrchestrator';
 import { parseClaudeOutput } from '@/lib/claudeParser';
 import { buildReport } from '@/lib/report';
+import type { BotConfig } from '@/lib/types';
 
-export default function BotCommandCenter() {
-  const { config, setConfig, loaded, saving, save } = useBotConfig();
+interface WorkspaceProps {
+  config: BotConfig;
+  setConfig: Dispatch<SetStateAction<BotConfig>>;
+  saving: boolean;
+  save: (next?: BotConfig) => Promise<boolean>;
+  tabsBar: ReactNode;
+}
+
+function Workspace({ config, setConfig, saving, save, tabsBar }: WorkspaceProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [rawClaudeText, setRawClaudeText] = useState('');
@@ -38,32 +47,31 @@ export default function BotCommandCenter() {
     bot.reset();
   };
 
-  if (!loaded) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
-  }
-
   if (!config.setupDone || rerunSetup) {
     return (
-      <SetupWizard
-        initial={config}
-        saving={saving}
-        onFinish={async (next) => {
-          const saved = await save(next);
-          if (saved) setRerunSetup(false);
-          return saved;
-        }}
-        onCancel={rerunSetup ? () => setRerunSetup(false) : undefined}
-      />
+      <div>
+        {tabsBar}
+        <SetupWizard
+          initial={config}
+          saving={saving}
+          onFinish={async (next) => {
+            const saved = await save(next);
+            if (saved) setRerunSetup(false);
+            return saved;
+          }}
+          onCancel={rerunSetup ? () => setRerunSetup(false) : undefined}
+        />
+      </div>
     );
   }
 
   return (
     <div className="min-h-screen">
-      <AppHeader config={config} onOpenSettings={() => setShowSettings(true)} />
+      <AppHeader config={config} tabs={tabsBar} onOpenSettings={() => setShowSettings(true)} />
 
       <main className="mx-auto max-w-7xl p-6">
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:sticky lg:top-24 lg:col-span-5">
+          <div className="lg:sticky lg:top-32 lg:col-span-5">
             <PasteCard
               value={rawClaudeText}
               parsed={parsed}
@@ -129,4 +137,28 @@ export default function BotCommandCenter() {
       />
     </div>
   );
+}
+
+export default function BotCommandCenter() {
+  const { config, setConfig, loaded, saving, save, tabs, activeTabId, tabBusy, addTab, switchTab, renameTab, closeTab } =
+    useBotConfig();
+
+  if (!loaded) {
+    return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+  }
+
+  const tabsBar = (
+    <ProjectTabs
+      tabs={tabs}
+      activeId={activeTabId}
+      busy={tabBusy}
+      onSelect={switchTab}
+      onAdd={addTab}
+      onRename={renameTab}
+      onClose={closeTab}
+    />
+  );
+
+  // key = tab aktif: pindah tab membuat ulang seluruh state area kerja (konteks bersih).
+  return <Workspace key={activeTabId} config={config} setConfig={setConfig} saving={saving} save={save} tabsBar={tabsBar} />;
 }

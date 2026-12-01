@@ -1,4 +1,4 @@
-import { PROMPT_TARGETS, type PromptTarget, type SectionInfo } from './promptTypes';
+import type { PromptTarget, SectionInfo } from './promptTypes';
 
 export interface Chunk {
     id: string;
@@ -16,8 +16,8 @@ const FENCE_CLOSE = /^\s*(`{3,}|~{3,})\s*$/;
 
 export const MARKER_PREFIX = '<!-- PROMPPANEL:';
 
-/** Target yang boleh tidak ada di file (file lama hanya punya FE dan BE). */
-const OPTIONAL_TARGETS: readonly PromptTarget[] = ['CANVAS'];
+/** Penanda awal target apa pun, mis. `<!-- PROMPPANEL:BEGIN API -->`. */
+const BEGIN_REGEX = /<!-- PROMPPANEL:BEGIN ([A-Z0-9-]+) -->/g;
 
 export const normalizeEol = (s: string): string => s.replace(/\r\n?/g, '\n');
 
@@ -67,27 +67,25 @@ export function readVersionLine(src: string): string {
 const begin = (t: PromptTarget) => `${MARKER_PREFIX}BEGIN ${t} -->`;
 const end = (t: PromptTarget) => `${MARKER_PREFIX}END ${t} -->`;
 
-/** FE dan BE selalu ditulis; target opsional (CANVAS) hanya bila isinya ada. */
+/** Hanya target yang isinya ada yang ditulis, sesuai urutan kunci di docs. */
 export function serializeDocs(docs: PromptDocs): string {
     const block = (t: PromptTarget) => `${begin(t)}\n${normalizeEol(docs[t]).replace(/\s+$/, '')}\n${end(t)}`;
-    const active = PROMPT_TARGETS.filter((t) => !OPTIONAL_TARGETS.includes(t) || docs[t].trim() !== '');
+    const active = Object.keys(docs).filter((t) => docs[t].trim() !== '');
     return `${active.map(block).join('\n\n')}\n`;
 }
 
+/** Membaca semua pasangan BEGIN/END. Null bila tidak ada satu pun, atau ada BEGIN tanpa END. */
 export function parseDocFile(raw: string): PromptDocs | null {
     const src = normalizeEol(raw);
-    const out: Partial<PromptDocs> = {};
-    for (const t of PROMPT_TARGETS) {
-        const a = src.indexOf(begin(t));
-        const b = src.indexOf(end(t));
-        if (a < 0 && b < 0 && OPTIONAL_TARGETS.includes(t)) {
-            out[t] = '';
-            continue;
-        }
-        if (a < 0 || b < a) return null;
-        out[t] = src.slice(a + begin(t).length, b).replace(/^\n/, '').replace(/\n$/, '');
+    const out: PromptDocs = {};
+    for (const m of src.matchAll(BEGIN_REGEX)) {
+        const target = m[1];
+        const from = (m.index ?? 0) + m[0].length;
+        const b = src.indexOf(end(target), from);
+        if (b < 0) return null;
+        out[target] = src.slice(from, b).replace(/^\n/, '').replace(/\n$/, '');
     }
-    return out as PromptDocs;
+    return Object.keys(out).length > 0 ? out : null;
 }
 
 export const hasMarker = (s: string): boolean => s.includes(MARKER_PREFIX);

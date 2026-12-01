@@ -1,5 +1,6 @@
 import { hasMarker, normalizeEol, type PromptDocs } from '@/lib/promptDoc';
-import { buildState, readDocs, writeDocs } from '@/lib/promptStore';
+import { buildState, readDocs, slotTargets, writeDocs } from '@/lib/promptStore';
+import { isTargetName, toTarget } from '@/lib/promptTypes';
 import { errorMessage, fail, ok } from '@/lib/response';
 
 const MAX_CHARS = 600_000;
@@ -13,32 +14,31 @@ function problem(label: string, text: string): string | null {
 
 const asText = (v: unknown): string => (typeof v === 'string' ? normalizeEol(v).trim() : '');
 
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+    typeof v === 'object' && v !== null && !Array.isArray(v);
+
 export async function POST(req: Request) {
     try {
-        const body = (await req.json()) as { fe?: unknown; be?: unknown; canvas?: unknown };
-        const fe = asText(body.fe);
-        const be = asText(body.be);
-        const canvas = asText(body.canvas);
-        if (!fe && !be && !canvas) return fail('Isi minimal satu prompt (FE, BE, atau CANVAS).', 400);
+        const body = (await req.json()) as { docs?: unknown };
+        const raw = isRecord(body.docs) ? body.docs : {};
 
-        const existing = await readDocs();
-        const docs: PromptDocs = {
-            FE: fe || existing?.FE || '',
-            BE: be || existing?.BE || '',
-            CANVAS: canvas || existing?.CANVAS || '',
-        };
-        if (!docs.FE || !docs.BE) return fail('Prompt FE dan BE keduanya wajib diisi untuk impor pertama.', 400);
+        const incoming: [string, string][] = [];
+        for (const [key, value] of Object.entries(raw)) {
+            const target = toTarget(key);
+            if (!isTargetName(target)) return fail(`Nama target "${key}" tidak valid.`, 400);
+            const text = asText(value);
+            if (text) incoming.push([target, text]);
+        }
+        if (incoming.length === 0) return fail('Isi minimal satu prompt.', 400);
 
-        const incoming: [string, string][] = [
-            ['FE', fe],
-            ['BE', be],
-            ['CANVAS', canvas],
-        ];
-        const issue = incoming.map(([label, text]) => (text ? problem(label, text) : null)).find((p) => p !== null);
+        const issue = incoming.map(([label, text]) => problem(label, text)).find((p) => p !== null);
         if (issue) return fail(issue, 400);
 
+        const existing = await readDocs();
+        const docs: PromptDocs = { ...(existing ?? {}), ...Object.fromEntries(incoming) };
+
         const backupFile = await writeDocs(docs);
-        return ok({ state: buildState(docs), backupFile });
+        return ok({ state: buildState(docs, await slotTargets(docs)), backupFile });
     } catch (err) {
         return fail(errorMessage(err, 'Gagal mengimpor prompt'));
     }

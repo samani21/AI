@@ -1,39 +1,30 @@
 {
   "setupDone": true,
-  "project": "Media Pixel",
+  "project": "BOT",
   "repos": [
     {
       "id": "bot",
       "name": "BOT",
       "path": "D:\\Project\\my-ai-bots-ui",
-      "role": "other",
+      "role": "frontend",
       "stack": "node",
       "prefixes": [
-        "app/",
-        "bootstrap/",
-        "config/",
-        "database/",
-        "public/",
-        "resources/",
-        "routes/",
-        "tests/",
-        "composer.json"
+        "src/app/",
+        "src/components/",
+        "src/hooks/",
+        "src/lib/",
+        "chrome-fe-session/",
+        "chrome-main-profile/",
+        "prompt-backups/",
+        "public/"
       ],
       "checkCommands": [
         "npm run typecheck",
-        "npm run build",
-        "npm run lint",
-        "npm test",
-        "npx tsc --noEmit"
+        "npm run lint"
       ],
       "devUrl": "http://localhost:4000",
       "testLogFile": "PENGUJIAN-BOT.md",
       "auditRules": [
-        "rule-5",
-        "rule-6",
-        "rule-7",
-        "rule-1",
-        "rule-2",
         "rule-4"
       ],
       "focusFile": "",
@@ -42,7 +33,7 @@
   ],
   "features": {
     "postman": false,
-    "chrome": true
+    "chrome": false
   },
   "tokenAdmin": "",
   "tokenPlayer": "",

@@ -1,8 +1,9 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { readBotConfig } from './config';
 import { listSections, parseDocFile, readVersionLine, serializeDocs, type PromptDocs } from './promptDoc';
+import { isTargetName, SPECIAL_TARGETS, toTarget, type PromptState, type PromptTarget, type SectionInfo } from './promptTypes';
 import { resolveInside } from './safePath';
-import type { PromptState, SectionInfo } from './promptTypes';
 
 const ROOT = process.cwd();
 const FILE_NAME = 'PROMPPANEL.md';
@@ -55,30 +56,32 @@ export async function writeDocs(docs: PromptDocs): Promise<string | null> {
     return backup;
 }
 
+/**
+ * Semua target yang boleh dipakai: yang sudah ada di file, id repo project aktif, lalu target khusus.
+ * Bila konfigurasi tidak terbaca, daftar tetap berisi target di file dan target khusus.
+ */
+export async function slotTargets(docs: PromptDocs | null): Promise<PromptTarget[]> {
+    const fromDocs = docs ? Object.keys(docs) : [];
+    let fromRepos: PromptTarget[] = [];
+    try {
+        fromRepos = (await readBotConfig()).repos.map((r) => toTarget(r.id));
+    } catch {
+        /* konfigurasi tidak terbaca: pakai target yang ada di file */
+    }
+    return [...new Set([...fromDocs, ...fromRepos, ...SPECIAL_TARGETS])].filter(isTargetName);
+}
+
 /** Prompt yang belum diimpor (teks kosong) tidak punya bagian sama sekali. */
 const sectionsOf = (text: string): SectionInfo[] => (text.trim() === '' ? [] : listSections(text));
 
-export function buildState(docs: PromptDocs | null): PromptState {
-    if (!docs) {
-        return {
-            exists: false,
-            fe: '',
-            be: '',
-            canvas: '',
-            sections: { FE: [], BE: [], CANVAS: [] },
-            versions: { FE: '', BE: '', CANVAS: '' },
-        };
+export function buildState(docs: PromptDocs | null, targets: PromptTarget[]): PromptState {
+    const source: PromptDocs = docs ?? {};
+    const out: PromptState = { exists: docs !== null, targets, docs: {}, sections: {}, versions: {} };
+    for (const t of targets) {
+        const text = source[t] ?? '';
+        out.docs[t] = text;
+        out.sections[t] = sectionsOf(text);
+        out.versions[t] = readVersionLine(text);
     }
-    return {
-        exists: true,
-        fe: docs.FE,
-        be: docs.BE,
-        canvas: docs.CANVAS,
-        sections: { FE: sectionsOf(docs.FE), BE: sectionsOf(docs.BE), CANVAS: sectionsOf(docs.CANVAS) },
-        versions: {
-            FE: readVersionLine(docs.FE),
-            BE: readVersionLine(docs.BE),
-            CANVAS: readVersionLine(docs.CANVAS),
-        },
-    };
+    return out;
 }

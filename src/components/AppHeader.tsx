@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Settings2, Sparkles } from 'lucide-react';
@@ -38,9 +39,11 @@ function RepoChip({ repo }: { repo: RepoConfig }) {
 interface Props {
     config?: BotConfig;
     onOpenSettings?: () => void;
+    /** Bilah tab project (opsional); tampil di atas baris header. */
+    tabs?: ReactNode;
 }
 
-export function AppHeader({ config, onOpenSettings }: Props) {
+export function AppHeader({ config, onOpenSettings, tabs }: Props) {
     const pathname = usePathname();
     const nav = NAV.filter((item) => item.href !== '/postman' || !config || config.features.postman);
     const chips = config?.repos.slice(0, MAX_CHIPS) ?? [];
@@ -48,6 +51,7 @@ export function AppHeader({ config, onOpenSettings }: Props) {
 
     return (
         <header className="sticky top-0 z-30 border-b border-line bg-ink/80 backdrop-blur">
+            {tabs}
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
                 <div className="flex items-center gap-3.5">
                     <Logo />

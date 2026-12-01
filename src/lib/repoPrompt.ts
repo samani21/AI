@@ -30,6 +30,9 @@ const COMMON_RULES = [
     'Jangan minta atau ulang nilai rahasia (isi .env, token, kunci, kata sandi). Bila saya tempel, ingatkan untuk rotasi.',
     'Temuan bug atau risiko keamanan ditulis terpisah dari fitur yang diminta. Perubahan perilaku tidak boleh diam-diam.',
     'Pertahankan perilaku lama kecuali saya minta ubah.',
+    'Jawaban pertama setiap paket berupa daftar periksa berkas (bagian 6b butir 1). Bila ada berkas yang belum ada di chat, minta lalu BERHENTI: jangan menulis kode dan jangan menebak nama ekspor, prop, tipe, atau bentuk respons.',
+    'Prompt ini tidak diperbarui sebelum ada hasil uji. Setelah menulis kode, jangan mencentang apa pun. Setelah saya kirim hasil uji, hanya yang terbukti lulus yang dicentang; yang gagal tetap [ ] dan dicatat penyebabnya.',
+    'Berkas bersama yang berubah saya kirim ulang lengkap sebelum paket berikutnya. Bila saya lupa, tanya; jangan memakai versi lama dari ingatan.',
 ];
 
 const STACK_RULES: Record<RepoStack, string[]> = {
@@ -106,6 +109,56 @@ export function buildFilesSection(ctx: PromptContext): string {
     return sectionFiles(ctx);
 }
 
+/** Bagian 6: format jawaban yang dibaca otomatis oleh bot (parser claudeParser.ts). */
+function sectionFormat(repo: RepoConfig): string {
+    const header = `### [${repo.id}] path/ke/file.ext`;
+    const fileRules = [
+        `Setiap file ditulis sebagai satu blok kode berpagar tiga backtick dengan label bahasa, dan SATU baris header tepat di atasnya: \`${header}\`. Path relatif terhadap akar repo, memakai \`/\`, tanpa spasi, tanpa backtick, tanpa teks tambahan di baris itu.`,
+        'Dilarang ada kalimat pengantar atau baris penjelasan antara header dan pagar kode. Penjelasan ditaruh di ringkasan.',
+        'Jangan menulis path sebuah file sendirian di satu baris di luar header (misalnya di ringkasan). Sebut file di tengah kalimat atau dalam backtick, karena bot bisa mengira baris itu header.',
+        'Isi blok adalah isi LENGKAP file, siap menimpa file lama. Dilarang: potongan, `// ... sisanya sama`, diff, atau instruksi seperti "tambahkan dua baris" di dalam blok bertajuk file. File besar tetap ditulis utuh; bila terlalu panjang untuk satu jawaban, bagi per paket, jangan memotong file.',
+        'Kata pemicu "parsial" tidak boleh muncul di dekat header file: "tambahkan", "perubahannya", "sisa isi", "tidak berubah", "ganti baris", "ganti bagian", "ganti butir".',
+        'Perubahan satu atau dua baris di file yang TIDAK saya kirim: tulis di bagian tersendiri berjudul `## Edit manual` di akhir kode. Per file pakai judul biasa seperti `**Di file src/contoh.ts**` (bukan header file), lalu baris lama dan baris pengganti dalam dua blok berpagar tanpa header file. Utamakan meminta file lalu menulisnya utuh.',
+    ];
+    const answerSteps = [
+        'Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, minta lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada.',
+        'Ringkasan singkat: apa yang berubah, apa yang dipertahankan, dan dampak ke repo lain. Perubahan kontrak diumumkan di sini sebelum kode.',
+        'Kode per file, sesuai 6a.',
+        'Perintah dalam blok `powershell` (asumsi Windows), satu perintah per baris, tanpa header file. Seed: `npx tsx scripts/<nama>.ts`, pembersihannya `npx tsx scripts/<nama>.ts --hapus` (bot mengenali dua pola ini).',
+        ...(repo.role === 'backend'
+            ? [
+                  'Koleksi Postman siap import, ditulis seperti file biasa: header `### [POSTMAN] postman/nama.postman_collection.json` lalu blok `json`.',
+              ]
+            : []),
+        'Catatan uji sesuai 6c, semua `Lulus: [ ]` kosong.',
+        'Hal yang perlu dicek dan asumsi (termasuk temuan bug atau risiko keamanan, ditulis terpisah dari fitur).',
+        'Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).',
+    ];
+    const testRules = [
+        'Catatan uji TIDAK boleh di dalam pagar kode. Tulis sebagai teks biasa.',
+        `Satu judul per sisi, tepat bentuk ini: \`## Uji: <nama paket>, sisi ${repo.id}\`. Jangan menulis kata \`Uji:\` di tempat lain sebelum judul pertama (bot memakai kemunculan pertama sebagai nama paket).`,
+        'Setiap uji punya tiga bagian: judul uji tepat SATU baris di atas `Langkah:` (tanpa baris lain di antaranya), lalu `Hasil benar:`, lalu `Lulus: [ ]`.',
+        'Nomor MULAI DARI 1. Kotak `Lulus` selalu kosong.',
+        'Langkah dan Hasil benar boleh beberapa baris, tetapi jangan menyisipkan baris yang diawali `Langkah:`, `Hasil benar:`, atau `Lulus:` di dalamnya.',
+        'Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).',
+        'Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.',
+    ];
+
+    return lines(
+        '## 6. Format jawaban',
+        'Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke repo. Format yang salah membuat file tidak terbaca atau, lebih buruk, menimpa file asli dengan potongan. Patuhi semuanya.',
+        '',
+        '### 6a. Header dan isi file',
+        numbered(fileRules),
+        '',
+        '### 6b. Urutan jawaban (selalu urut)',
+        numbered(answerSteps),
+        '',
+        '### 6c. Catatan uji (dibaca bot menjadi daftar uji)',
+        numbered(testRules),
+    );
+}
+
 export function buildRepoPrompt(ctx: PromptContext): string {
     const { project, repo, date } = ctx;
     const commands = repo.checkCommands.map((c) => c.trim()).filter(Boolean);
@@ -137,17 +190,12 @@ export function buildRepoPrompt(ctx: PromptContext): string {
         lines(
             '## 4. Kontrak',
             'Belum diisi. Tulis endpoint, skema data, event, atau aturan yang dipakai repo lain dan tidak boleh diubah sepihak.',
+            'Format yang disarankan, satu butir per baris:',
+            '- `METHOD /path`: bentuk respons, kode error, dan siapa pemakainya.',
+            'Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain), baru kodenya ditulis.',
         ),
         lines('## 5. Aturan kerja', numbered(rules)),
-        lines(
-            '## 6. Format jawaban',
-            numbered([
-                'Mulai dengan ringkasan singkat: apa yang berubah, apa yang dipertahankan, dan dampak ke repo lain.',
-                `Satu blok kode per file. Di atas tiap blok tulis header \`### ${repo.id} <path>\` (path relatif akar repo) supaya bot bisa menerapkannya otomatis.`,
-                'Kode LENGKAP siap timpa. Bila perubahan hanya satu atau dua baris di file besar, boleh tunjukkan baris yang diganti dan sebutkan dengan jelas.',
-                'Akhiri dengan catatan uji (bagian 10) dan perintah cek kode (bagian 3).',
-            ]),
-        ),
+        sectionFormat(repo),
         lines(
             '## 7. Standar kode',
             ...(STACK_RULES[repo.stack].length > 0
@@ -157,14 +205,18 @@ export function buildRepoPrompt(ctx: PromptContext): string {
         sectionFiles(ctx).trimEnd(),
         lines(
             '## 9. Urutan pengerjaan dan utang',
-            'Belum diisi. Catat modul yang selesai, utang, dan keputusan yang ditahan.',
+            '### 9a. Urutan',
+            'Belum diisi. Catat modul yang selesai, urutan berikutnya, dan keputusan yang ditahan.',
+            '',
+            '### 9b. Utang',
+            'Belum diisi. Satu butir per baris, jangan dihapus, hanya dicentang. Format: `- <butir> | Dikerjakan: [ ] Diuji: [ ]`.',
         ),
         lines(
             '## 10. Cara uji',
-            'Catatan uji memakai format ini; `Lulus` dikosongkan sampai saya mengirim hasil:',
+            `Catatan uji memakai format ini (judul uji tepat satu baris di atas \`Langkah:\`); \`Lulus\` dikosongkan sampai saya mengirim hasil:`,
             '',
             '```markdown',
-            '## Uji: <nama paket>',
+            `## Uji: <nama paket>, sisi ${repo.id}`,
             '1. <judul uji>',
             '    - Langkah: <perintah atau tindakan>',
             '    - Hasil benar: <yang diharapkan>',
@@ -174,8 +226,13 @@ export function buildRepoPrompt(ctx: PromptContext): string {
             commands.length > 0
                 ? `Urutan wajib: ${commands.map((c) => `\`${c}\``).join(', ')}, lalu uji fungsi.`
                 : 'Urutan wajib: perintah cek kode (bagian 3), lalu uji fungsi.',
+            'Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.',
         ),
-        lines('## 11. Menunggu dari saya', 'Belum ada.'),
+        lines(
+            '## 11. Menunggu dari saya',
+            'Belum ada.',
+            '- Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.',
+        ),
         lines('## CHANGELOG', `- v1.0 (${date}): prompt dibuat otomatis oleh my-ai-bots-ui.`),
     ];
     return parts.join('\n\n') + '\n';

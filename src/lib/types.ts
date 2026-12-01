@@ -201,8 +201,15 @@ export interface ApiResponse {
   success: boolean;
   message?: string;
 }
+/** Satu tab project di bilah tab. */
+export interface ProjectTab {
+  id: string;
+  name: string;
+}
 export interface ConfigResponse extends ApiResponse {
   data?: BotConfig;
+  tabs?: ProjectTab[];
+  activeTabId?: string;
 }
 export interface ScanRepoResponse extends ApiResponse {
   scan?: RepoScan;

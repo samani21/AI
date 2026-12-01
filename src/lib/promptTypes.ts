@@ -1,7 +1,18 @@
 import type { ApiResponse } from './types';
 
-export type PromptTarget = 'FE' | 'BE' | 'CANVAS';
-export const PROMPT_TARGETS: readonly PromptTarget[] = ['FE', 'BE', 'CANVAS'];
+/** Nama target prompt: id repo huruf besar (mis. "FE", "API-UTAMA") atau target khusus (mis. "CANVAS"). */
+export type PromptTarget = string;
+
+/** Target yang selalu ditawarkan walaupun bukan repo. */
+export const SPECIAL_TARGETS: readonly PromptTarget[] = ['CANVAS'];
+
+const TARGET_REGEX = /^[A-Z][A-Z0-9-]{0,23}$/;
+/** "ALL" dipakai tombol "Salin semua", jadi tidak boleh jadi nama target. */
+const RESERVED_TARGETS: readonly string[] = ['ALL'];
+
+export const toTarget = (id: string): PromptTarget => id.trim().toUpperCase();
+
+export const isTargetName = (v: string): boolean => TARGET_REGEX.test(v) && !RESERVED_TARGETS.includes(v);
 
 export type OpKind =
     | 'ganti-bagian'
@@ -48,9 +59,10 @@ export interface SectionInfo {
 
 export interface PromptState {
     exists: boolean;
-    fe: string;
-    be: string;
-    canvas: string;
+    /** Semua target yang ditampilkan: yang ada di file, repo project aktif, dan target khusus. */
+    targets: PromptTarget[];
+    /** Isi prompt per target ('' bila belum diimpor). */
+    docs: Record<PromptTarget, string>;
     sections: Record<PromptTarget, SectionInfo[]>;
     versions: Record<PromptTarget, string>;
 }
