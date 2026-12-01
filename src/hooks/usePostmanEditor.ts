@@ -39,6 +39,7 @@ interface EditorOptions {
 
 const EMPTY_DRAFTS: Record<string, Draft> = {};
 const EMPTY_STEPS: Record<string, PostmanStep> = {};
+const EMPTY_REQUESTS: PostmanRequestInfo[] = [];
 
 const serverSnapshot = (): string | null => null;
 
@@ -112,7 +113,7 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
     }, []);
 
     const current = loaded && loaded.stamp === stamp ? loaded : null;
-    const requests = current?.requests ?? [];
+    const requests = current?.requests ?? EMPTY_REQUESTS;
     const loading = stamp !== null && current === null;
 
     const draftOf = (req: PostmanRequestInfo): Draft => drafts[req.key] ?? { fields: req.fields, raw: req.raw };

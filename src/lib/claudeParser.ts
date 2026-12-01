@@ -45,10 +45,10 @@ const PARTIAL_REASON = 'Bukan isi lengkap (hanya instruksi sisip). Edit manual d
 /** Dipakai juga di server untuk memvalidasi perintah seed sebelum dieksekusi. */
 export const SEED_COMMAND_REGEX = /^npx tsx scripts\/[\w.-]+\.ts(?: --hapus)?$/;
 
-const FILE_PATH = String.raw`[a-zA-Z0-9_./\[\]-]+\.(?:ts|tsx|js|jsx|json|prisma|sql)`;
+const FILE_PATH = String.raw`[a-zA-Z0-9_./\[\]-]+\.(?:ts|tsx|js|jsx|json|prisma|sql|php|vue|css|scss|yml|yaml|xml)`;
 const SECTION_STOP_REGEX =
     /^(?:##\s+|(?:\d+\.\s+)?(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan|Cara uji)\b|Uji:|Belum bisa diuji|Bagian prompt yang akan diupdate|Bawa ke chat Canvas)/i;
-const LANG_MARKER_REGEX = /^(?:typescript|tsx|ts|javascript|jsx|js|json|prisma|sql|powershell|bash)$/i;
+const LANG_MARKER_REGEX = /^(?:typescript|tsx|ts|javascript|jsx|js|json|prisma|sql|powershell|bash|php|html|vue|css|scss|yaml|yml|xml|blade)$/i;
 const PARTIAL_REGEX =
     /tambahkan|perubahannya|hanya\s+(?:dua|satu|tiga|empat)\s+baris|tidak\s+berubah|sisa\s+isi|di\s+bawah\s+(?:import|fastify)|ganti\s+(?:baris|bagian|butir)/i;
 

@@ -1,15 +1,25 @@
 import { AUDIT_RULE_IDS } from './auditRules';
-import { slugify, uniqueId, withDerivedFields } from './repoDefaults';
-import type { BotConfig, FeatureFlags, RepoConfig, RepoRole } from './types';
+import { DEFAULT_PROMPT_FILE, slugify, uniqueId, withDerivedFields } from './repoDefaults';
+import type { BotConfig, FeatureFlags, RepoConfig, RepoRole, RepoStack } from './types';
 
 const ID_REGEX = /^[a-z][a-z0-9-]{1,23}$/;
 const LOG_FILE_REGEX = /^[\w.-]+\.md$/;
+const PROMPT_FILE_REGEX = /^PROMPT[\w.-]*\.md$/i;
 const ROLES: RepoRole[] = ['backend', 'frontend', 'other'];
+const STACKS: RepoStack[] = ['node', 'laravel', 'php', 'other'];
 const MAX_REPOS = 8;
 
-/** Perintah cek dari config: hanya npm/pnpm/yarn/bun/npx + argumen sederhana, tanpa metakarakter shell. */
-export const COMMAND_REGEX = /^(?:npm|pnpm|yarn|bun|npx)(?: [\w:@./=-]+)+$/;
-export const isSafeCommand = (cmd: string): boolean => cmd.length <= 120 && COMMAND_REGEX.test(cmd);
+/**
+ * Perintah cek dari config, tanpa metakarakter shell:
+ * - Node: npm/pnpm/yarn/bun/npx + argumen sederhana.
+ * - PHP: php artisan ..., php vendor/bin/<alat> ..., php -l <file>, composer ...
+ */
+export const COMMAND_REGEX =
+    /^(?:(?:npm|pnpm|yarn|bun|npx)(?: [\w:@./=-]+)+|(?:php artisan|php vendor\/bin\/[\w.-]+|php -l|composer)(?: [\w:@./=-]+)*)$/;
+/** Perintah yang mengubah atau menghapus data tidak boleh jadi "cek kode". */
+const DANGEROUS_COMMAND = /\b(?:migrate:fresh|migrate:reset|migrate:rollback|db:wipe|db:seed)\b/;
+export const isSafeCommand = (cmd: string): boolean =>
+    cmd.length <= 120 && COMMAND_REGEX.test(cmd) && !DANGEROUS_COMMAND.test(cmd);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -23,7 +33,21 @@ function cleanPrefix(v: unknown): string | null {
     return p;
 }
 
+/** File fokus: seperti prefix tetapi harus file (tidak berakhiran "/"). */
+function cleanFile(v: unknown): string {
+    const p = cleanPrefix(v);
+    return p && !p.endsWith('/') ? p : '';
+}
+
 const unique = (list: string[]): string[] => [...new Set(list)];
+
+/** Config lama tanpa field stack: tebak dari perintah cek. */
+function inferStack(commands: string[]): RepoStack {
+    if (commands.some((c) => c.startsWith('php artisan'))) return 'laravel';
+    if (commands.some((c) => c.startsWith('php') || c.startsWith('composer'))) return 'php';
+    if (commands.length > 0) return 'node';
+    return 'other';
+}
 
 function sanitizeRepo(item: Record<string, unknown>, taken: string[]): RepoConfig {
     const name = text(item.name, 60);
@@ -43,21 +67,31 @@ function sanitizeRepo(item: Record<string, unknown>, taken: string[]): RepoConfi
             .filter(isSafeCommand)
             .slice(0, 6)
         : [];
+    const stack = STACKS.find((s) => s === item.stack) ?? inferStack(checkCommands);
     const logFile = text(item.testLogFile, 60);
+    const testLogFile = LOG_FILE_REGEX.test(logFile) ? logFile : '';
     const auditRules = Array.isArray(item.auditRules)
         ? unique(item.auditRules.filter((r): r is string => typeof r === 'string' && AUDIT_RULE_IDS.includes(r)))
         : [];
+
+    // Config lama tanpa promptFile memakai nama bawaan; nama tidak boleh sama dengan file catatan uji.
+    const rawPrompt = typeof item.promptFile === 'string' ? text(item.promptFile, 60) : DEFAULT_PROMPT_FILE;
+    const promptFile =
+        PROMPT_FILE_REGEX.test(rawPrompt) && rawPrompt.toLowerCase() !== testLogFile.toLowerCase() ? rawPrompt : '';
 
     return {
         id,
         name: name || slugify(id),
         path: text(item.path, 300),
         role,
+        stack,
         prefixes,
         checkCommands,
         devUrl: text(item.devUrl, 300),
-        testLogFile: LOG_FILE_REGEX.test(logFile) ? logFile : '',
+        testLogFile,
         auditRules,
+        focusFile: cleanFile(item.focusFile),
+        promptFile,
     };
 }
 

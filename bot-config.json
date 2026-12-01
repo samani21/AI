@@ -1,8 +1,50 @@
 {
-  "repoBe": "D:\\Project\\media-pixel\\be-media-pixel",
-  "repoFe": "D:\\Project\\media-pixel\\fe-media-pixel",
-  "baseUrl": "http://localhost:5000",
-  "tokenAdmin": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6OCwicm9sZSI6IkFETUlOIiwiZW1haWwiOiJla3Nsb2JhMjFAbWVkaWEtcGl4ZWwuY29tIiwibmFtZSI6IkRldmVsb3BlciBQaXhlbCIsInBsYXllclVzZXJuYW1lIjoidWppX2tvMXpxYSIsImlhdCI6MTc5NTc3ODI4MSwiZXhwIjoxNzk2MzgzMDgxfQ.wQLoyCDzwVYqD_eunyI2XdMmqk4W8bpU67pagSvYhL0",
-  "tokenPlayer": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6NSwicm9sZSI6IlBMQVlFUiIsImVtYWlsIjoiZWtzbG9iYTIxQGdtYWlsLmNvbSIsIm5hbWUiOiJTYW0nYW5pIiwicGxheWVyVXNlcm5hbWUiOiJzYW1fX2FuaTEiLCJpYXQiOjE3OTU3NzkwMjcsImV4cCI6MTc5NjM4MzgyN30.GH03Pq7Yi-qwTxMsyg-K5kYm8NBWZm59YP50zmjrTiU",
-  "feUrl": "http://canvas.localhost:3000/admin"
+  "setupDone": true,
+  "project": "Media Pixel",
+  "repos": [
+    {
+      "id": "bot",
+      "name": "BOT",
+      "path": "D:\\Project\\my-ai-bots-ui",
+      "role": "other",
+      "stack": "node",
+      "prefixes": [
+        "app/",
+        "bootstrap/",
+        "config/",
+        "database/",
+        "public/",
+        "resources/",
+        "routes/",
+        "tests/",
+        "composer.json"
+      ],
+      "checkCommands": [
+        "npm run typecheck",
+        "npm run build",
+        "npm run lint",
+        "npm test",
+        "npx tsc --noEmit"
+      ],
+      "devUrl": "http://localhost:4000",
+      "testLogFile": "PENGUJIAN-BOT.md",
+      "auditRules": [
+        "rule-5",
+        "rule-6",
+        "rule-7",
+        "rule-1",
+        "rule-2",
+        "rule-4"
+      ],
+      "focusFile": "",
+      "promptFile": "PROMPT-BOT.md"
+    }
+  ],
+  "features": {
+    "postman": false,
+    "chrome": true
+  },
+  "tokenAdmin": "",
+  "tokenPlayer": "",
+  "tokenStorageKey": ""
 }

@@ -4,9 +4,13 @@ export interface AuditRule {
     /** Sengaja tanpa flag /g agar .test() tidak menyimpan state. */
     regex: RegExp;
     excludeFiles?: string[];
-    /** 'gaya' = aturan khusus gaya Media Pixel, 'umum' = berlaku untuk project apa pun. */
-    group: 'gaya' | 'umum';
+    /** 'gaya' = khusus gaya Media Pixel, 'umum' = project apa pun (TS), 'php' = PHP/Laravel. */
+    group: 'gaya' | 'umum' | 'php';
+    /** Ekstensi file yang diperiksa; bawaan .ts dan .tsx. */
+    extensions?: string[];
 }
+
+export const DEFAULT_AUDIT_EXTENSIONS = ['.ts', '.tsx'];
 
 export const AUDIT_RULES: AuditRule[] = [
     {
@@ -33,6 +37,27 @@ export const AUDIT_RULES: AuditRule[] = [
         group: 'umum',
         label: 'Tipe any eksplisit (: any, as any, <any>)',
         regex: /:\s*any\b|\bas\s+any\b|<any>/,
+    },
+    {
+        id: 'rule-5',
+        group: 'php',
+        label: 'Sisa debug PHP (dd, dump, var_dump, print_r, ray)',
+        regex: /(?<![>:\w$])(?:dd|dump|var_dump|print_r|ray)\s*\(/,
+        extensions: ['.php'],
+    },
+    {
+        id: 'rule-6',
+        group: 'php',
+        label: 'SQL mentah yang memuat variabel (rawan SQL injection, bisa false positive)',
+        regex: /(?:DB::(?:raw|statement|select|unprepared)|whereRaw|selectRaw|orderByRaw|havingRaw|groupByRaw)\s*\([^)]*\$/,
+        extensions: ['.php'],
+    },
+    {
+        id: 'rule-7',
+        group: 'php',
+        label: 'Fungsi berbahaya PHP (eval, exec, shell_exec, system, passthru, proc_open, popen)',
+        regex: /(?<![>:\w$])(?:eval|exec|shell_exec|system|passthru|proc_open|popen)\s*\(/,
+        extensions: ['.php'],
     },
 ];
 

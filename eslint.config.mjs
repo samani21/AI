@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Bukan kode proyek: profil Chrome milik Playwright dan folder unggahan.
+    "chrome-main-profile/**",
+    ".bot-uploads/**",
   ]),
 ]);
 

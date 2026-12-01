@@ -113,8 +113,9 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig)
   const runAudit = (repoId: string) =>
     withBusy(`AUDIT:${repoId}`, async () => {
       setAuditResults((prev) => {
-        const { [repoId]: _removed, ...rest } = prev;
-        return rest;
+        const next = { ...prev };
+        delete next[repoId];
+        return next;
       });
       const data = await postJson<AuditResponse>('/api/fe-audit', { repoId });
       if (!data.success || !data.summary) {

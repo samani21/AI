@@ -85,6 +85,7 @@ export function SettingsPanel({ open, config, saving, onChange, onSave, onClose,
                                         takenIds={config.repos.filter((_, j) => j !== i).map((r) => r.id)}
                                         onChange={(next) => setRepo(i, next)}
                                         onRemove={config.repos.length > 1 ? () => removeRepo(i) : undefined}
+                                        promptActions
                                     />
                                 </div>
                             </details>

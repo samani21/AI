@@ -1,10 +1,34 @@
-import type { BotConfig, RepoConfig, RepoRole } from './types';
+import type { BotConfig, RepoConfig, RepoRole, RepoStack } from './types';
 
 export const REPO_ROLES: { value: RepoRole; label: string }[] = [
     { value: 'backend', label: 'Backend' },
     { value: 'frontend', label: 'Frontend' },
     { value: 'other', label: 'Lainnya' },
 ];
+
+export const REPO_STACKS: { value: RepoStack; label: string }[] = [
+    { value: 'node', label: 'Node / TypeScript' },
+    { value: 'laravel', label: 'Laravel' },
+    { value: 'php', label: 'PHP lain' },
+    { value: 'other', label: 'Lainnya' },
+];
+
+/** Saran perintah cek per stack (tombol tambah cepat di editor repo). Semuanya lolos isSafeCommand. */
+export const COMMAND_PRESETS: Record<RepoStack, string[]> = {
+    node: ['npm run typecheck', 'npm run lint', 'npm run build', 'npm test', 'npx tsc --noEmit'],
+    laravel: [
+        'php artisan test',
+        'php vendor/bin/pint --test',
+        'php vendor/bin/phpstan analyse',
+        'php artisan route:list',
+        'composer validate --strict',
+        'composer audit',
+    ],
+    php: ['php vendor/bin/phpunit', 'composer validate --strict', 'composer audit'],
+    other: [],
+};
+
+export const DEFAULT_PROMPT_FILE = 'PROMPT-REPO.md';
 
 // Kelas Tailwind ditulis utuh supaya terdeteksi saat build.
 export const ROLE_TEXT: Record<RepoRole, string> = {
@@ -71,11 +95,14 @@ export function emptyRepo(id: string, role: RepoRole = 'other'): RepoConfig {
         name: '',
         path: '',
         role,
+        stack: 'other',
         prefixes: [],
         checkCommands: [],
         devUrl: '',
         testLogFile: 'PENGUJIAN.md',
         auditRules: [],
+        focusFile: '',
+        promptFile: DEFAULT_PROMPT_FILE,
     };
 }
 
@@ -110,11 +137,14 @@ export function migrateLegacy(raw: Record<string, unknown>): Partial<BotConfig> 
             name: 'Backend',
             path: repoBe,
             role: 'backend',
+            stack: 'node',
             prefixes: LEGACY_BE_PREFIXES,
             checkCommands: ['npm run typecheck'],
             devUrl: text(raw.baseUrl),
             testLogFile: 'PENGUJIAN.md',
             auditRules: [],
+            focusFile: '',
+            promptFile: DEFAULT_PROMPT_FILE,
         });
     }
     if (repoFe) {
@@ -123,11 +153,14 @@ export function migrateLegacy(raw: Record<string, unknown>): Partial<BotConfig> 
             name: 'Frontend',
             path: repoFe,
             role: 'frontend',
+            stack: 'node',
             prefixes: LEGACY_FE_PREFIXES,
             checkCommands: ['npm run typecheck', 'npm run lint'],
             devUrl: text(raw.feUrl),
             testLogFile: 'PENGUJIANPANEL.md',
             auditRules: ['rule-1', 'rule-2', 'rule-3', 'rule-4'],
+            focusFile: '',
+            promptFile: DEFAULT_PROMPT_FILE,
         });
     }
 

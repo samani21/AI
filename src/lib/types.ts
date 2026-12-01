@@ -1,6 +1,7 @@
 // ---- Konfigurasi project ----
 export type RepoRole = 'backend' | 'frontend' | 'other';
 
+export type RepoStack = 'node' | 'laravel' | 'php' | 'other';
 export interface RepoConfig {
   /** Tag pendek huruf kecil, dipakai di jawaban Claude (mis. "### api src/x.ts"). */
   id: string;
@@ -8,6 +9,8 @@ export interface RepoConfig {
   /** Path absolut folder repo. */
   path: string;
   role: RepoRole;
+  /** Jenis stack repo; menentukan saran perintah cek, aturan audit, dan isi prompt repo. */
+  stack: RepoStack;
   /** Akhiran "/" = awalan folder; tanpa "/" = file persis. Dipakai mendeteksi target file. */
   prefixes: string[];
   /** Perintah cek kode (typecheck, lint, dst), dijalankan berurutan di folder repo. */
@@ -18,6 +21,10 @@ export interface RepoConfig {
   testLogFile: string;
   /** Id aturan audit (lihat lib/auditRules.ts) yang aktif untuk repo ini. */
   auditRules: string[];
+  /** File fokus (relatif akar repo, mis. "app/Http/Controllers/AuthController.php"); '' = tidak ada. */
+  focusFile: string;
+  /** Nama file prompt repo di akar repo (berawalan PROMPT, berakhiran .md); '' = tidak dibuat. */
+  promptFile: string;
 }
 
 export interface FeatureFlags {
@@ -50,6 +57,12 @@ export interface RepoScan {
   suggestedRole: RepoRole;
   suggestedCommands: string[];
   suggestedName: string;
+  /** Akar repo yang ditemukan (bisa berbeda dari path yang diketik bila yang diketik file atau subfolder). */
+  repoRoot: string;
+  /** File yang diketik, relatif akar repo ('' bila yang diketik folder). */
+  focusFile: string;
+  stack: RepoStack;
+  suggestedAuditRules: string[];
 }
 
 export type TestMode = 'CHECK' | 'SEED' | 'POSTMAN';
@@ -224,4 +237,28 @@ export interface PostmanRunResponse extends ApiResponse {
 export interface PostmanCollectionsResponse extends ApiResponse {
   collections?: string[];
   filePath?: string;
+}
+
+// ---- Pemindaian simbol dan prompt per repo ----
+export interface RepoFileSymbols {
+  path: string;
+  /** Mis. "class AuthController" atau "rute". */
+  summary: string;
+  symbols: string[];
+  focus?: boolean;
+}
+
+export interface RepoSymbolScan {
+  files: RepoFileSymbols[];
+  totalFiles: number;
+  truncated: boolean;
+}
+
+export interface RepoPromptResponse extends ApiResponse {
+  filePath?: string;
+  mode?: 'created' | 'updated';
+  written?: boolean;
+  fileCount?: number;
+  truncated?: boolean;
+  preview?: string;
 }

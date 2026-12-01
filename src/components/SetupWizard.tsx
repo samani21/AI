@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Minus, Plus, Sparkles } from 'lucide-react';
-import { emptyRepo, ROLE_BADGE, uniqueId } from '@/lib/repoDefaults';
+import { emptyRepo, REPO_STACKS, ROLE_BADGE, uniqueId } from '@/lib/repoDefaults';
 import type { BotConfig, RepoConfig, RepoRole } from '@/lib/types';
 import { RepoEditor } from './RepoEditor';
 import { Button } from './ui/Button';
 import { Field, TextInput } from './ui/Field';
+import { requestRepoPrompt } from '@/hooks/useRepoPrompt';
 
 const MAX_REPOS = 8;
 const DEFAULT_ROLES: RepoRole[] = ['backend', 'frontend'];
@@ -43,7 +44,7 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
     }));
     const [stepIndex, setStepIndex] = useState(0);
     const [failed, setFailed] = useState(false);
-
+    const [makePrompts, setMakePrompts] = useState(true);
     const steps = useMemo<Step[]>(
         () => [
             { type: 'project' },
@@ -73,7 +74,16 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
     const finish = async () => {
         setFailed(false);
         const ok = await onFinish({ ...draft, project: draft.project.trim(), setupDone: true });
-        if (!ok) setFailed(true);
+        if (!ok) {
+            setFailed(true);
+            return;
+        }
+        // Config sudah tersimpan, jadi server bisa membaca repo dari config (client hanya kirim id).
+        if (makePrompts) {
+            for (const repo of draft.repos) {
+                if (repo.promptFile) await requestRepoPrompt(repo.id, true).catch(() => undefined);
+            }
+        }
     };
 
     const labelFor = (s: Step) =>
@@ -265,8 +275,10 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                                             {r.path}
                                         </p>
                                         <p className="mt-1 text-xs text-muted">
-                                            {r.prefixes.filter((p) => p.trim()).length} prefix, {r.checkCommands.filter((c) => c.trim()).length} perintah cek
+                                            {REPO_STACKS.find((s) => s.value === r.stack)?.label}, {r.prefixes.filter((p) => p.trim()).length} prefix,{' '}
+                                            {r.checkCommands.filter((c) => c.trim()).length} perintah cek
                                             {r.auditRules.length > 0 && `, ${r.auditRules.length} aturan audit`}
+                                            {r.focusFile && `, fokus ${r.focusFile}`}
                                         </p>
                                     </li>
                                 ))}
@@ -274,6 +286,21 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                             <p className="text-xs text-muted">
                                 Fitur aktif: {[draft.features.postman && 'Postman', draft.features.chrome && 'Uji Chrome'].filter(Boolean).join(', ') || 'tidak ada'}.
                             </p>
+                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-ink/50 p-3">
+                                <input
+                                    type="checkbox"
+                                    checked={makePrompts}
+                                    onChange={(e) => setMakePrompts(e.target.checked)}
+                                    className="mt-1 accent-[var(--color-sun)]"
+                                />
+                                <span>
+                                    <span className="block text-sm font-medium text-fg">Buat prompt tiap repo setelah disimpan</span>
+                                    <span className="text-xs text-muted">
+                                        Ditulis di akar tiap repo (nama file diatur di editor repo). Isinya daftar file dan fungsi. Bisa diulang kapan saja lewat
+                                        Pengaturan.
+                                    </span>
+                                </span>
+                            </label>
                             {failed && <p className="text-sm text-fail">Gagal menyimpan konfigurasi. Coba lagi.</p>}
                         </div>
                     )}
