@@ -84,10 +84,24 @@ export interface PostmanTestResult {
   error?: string;
 }
 
+/** Hasil satu request di ringkasan Newman (tanpa isi respons). */
+export interface PostmanRequestResult {
+  name: string;
+  method: string;
+  status: number | null;
+  passed: boolean;
+}
+
 export interface PostmanSummary {
   totalAssertions: number;
   failedAssertions: number;
   details: PostmanTestResult[];
+  /** Jumlah request yang dijalankan (kosong pada respons lama). */
+  totalRequests?: number;
+  /** Request yang gagal terkirim, error script, atau punya assertion gagal. */
+  failedRequests?: number;
+  /** Daftar request untuk tampilan ringkas. */
+  requests?: PostmanRequestResult[];
 }
 
 export interface AuditHit {

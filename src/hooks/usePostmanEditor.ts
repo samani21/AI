@@ -66,6 +66,16 @@ function saveBlob(blob: Blob, filename: string) {
     URL.revokeObjectURL(url);
 }
 
+/** Satu baris ringkasan: hitungan assertion, lalu hitungan request bila ada. */
+function describeResult(label: string, summary: PostmanSummary): string {
+    const passed = summary.totalAssertions - summary.failedAssertions;
+    const requestPart =
+        summary.totalRequests === undefined
+            ? ''
+            : `, ${summary.totalRequests - (summary.failedRequests ?? 0)}/${summary.totalRequests} request berhasil`;
+    return `${label}: ${passed}/${summary.totalAssertions} assertion lulus${requestPart}.`;
+}
+
 export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
     const postmanPath = useSyncExternalStore(subscribePostmanPath, readPostmanPath, serverSnapshot);
     const [reloadKey, setReloadKey] = useState(0);
@@ -208,8 +218,7 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
             }));
             setSummary(result.summary);
 
-            const passed = result.summary.totalAssertions - result.summary.failedAssertions;
-            const lines = [`${label}: ${passed}/${result.summary.totalAssertions} assertion lulus.`];
+            const lines = [describeResult(label, result.summary)];
             if (result.changedVars.length > 0) {
                 const note = `Env diperbarui oleh script: ${result.changedVars.join(', ')}.`;
                 lines.push(note);

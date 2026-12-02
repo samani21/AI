@@ -113,21 +113,57 @@ function AuditPanel({ title, results }: { title: string; results: AuditRuleResul
 }
 
 function PostmanPanel({ summary }: { summary: PostmanSummary }) {
-    const passed = summary.totalAssertions - summary.failedAssertions;
-    const pct = summary.totalAssertions === 0 ? 0 : Math.round((passed / summary.totalAssertions) * 100);
+    const assertPassed = summary.totalAssertions - summary.failedAssertions;
+    const totalRequests = summary.totalRequests ?? 0;
+    const failedRequests = summary.failedRequests ?? 0;
+    const requestPassed = totalRequests - failedRequests;
+    const requests = summary.requests ?? [];
+
+    // Collection tanpa pm.test: persentase dan warna mengikuti hasil request.
+    const byRequest = summary.totalAssertions === 0 && totalRequests > 0;
+    const total = byRequest ? totalRequests : summary.totalAssertions;
+    const good = byRequest ? requestPassed : assertPassed;
+    const pct = total === 0 ? 0 : Math.round((good / total) * 100);
+    const allGood = summary.failedAssertions === 0 && failedRequests === 0;
+
     return (
         <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink">
             <div className="space-y-2 border-b border-line px-3 py-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
                     <span>
-                        Newman: {passed} dari {summary.totalAssertions} assertion lulus
+                        Newman: {assertPassed} dari {summary.totalAssertions} assertion lulus
                     </span>
-                    <span className={summary.failedAssertions === 0 ? 'text-pass' : 'text-fail'}>{pct}%</span>
+                    <span className={allGood ? 'text-pass' : 'text-fail'}>{pct}%</span>
                 </div>
+                {totalRequests > 0 && (
+                    <div className="text-xs text-muted">
+                        Request: {requestPassed} dari {totalRequests} berhasil
+                        {byRequest && ' (collection belum punya pm.test, jadi yang dihitung hanya request terkirim tanpa error)'}
+                    </div>
+                )}
                 <div className="h-1.5 overflow-hidden rounded-full bg-line" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-                    <div className={`h-full ${summary.failedAssertions === 0 ? 'bg-pass' : 'bg-fail'}`} style={{ width: `${pct}%` }} />
+                    <div className={`h-full ${allGood ? 'bg-pass' : 'bg-fail'}`} style={{ width: `${pct}%` }} />
                 </div>
             </div>
+            {requests.length > 0 && (
+                <ul className="max-h-44 divide-y divide-line overflow-y-auto border-b border-line">
+                    {requests.map((req, idx) => (
+                        <li key={idx} className="flex items-start justify-between gap-3 px-3 py-1.5 text-xs">
+                            <span className="text-muted">
+                                <span className="font-mono text-[11px]">{req.method}</span> <span className="text-fg">{req.name}</span>
+                            </span>
+                            <span className="flex shrink-0 items-center gap-2">
+                                <span className="font-mono text-[11px] text-muted">{req.status ?? '-'}</span>
+                                {req.passed ? (
+                                    <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-pass" aria-label="Berhasil" />
+                                ) : (
+                                    <XCircle className="mt-0.5 size-3.5 shrink-0 text-fail" aria-label="Gagal" />
+                                )}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
             <ul className="max-h-44 divide-y divide-line overflow-y-auto">
                 {summary.details.map((item, idx) => (
                     <li key={idx} className="flex items-start justify-between gap-3 px-3 py-1.5 text-xs">

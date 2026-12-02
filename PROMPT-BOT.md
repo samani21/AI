@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 1.4 | Diperbarui: 2026-12-01
+Versi: 1.5 | Diperbarui: 2026-12-02
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -211,13 +211,24 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 
 ## 9. Urutan pengerjaan dan utang
 ### 9a. Urutan
-Belum diisi. Catat modul yang selesai, urutan berikutnya, dan keputusan yang ditahan.
+- Paket 1 selesai: parser teks tanpa pagar tidak lagi memotong berkas atau menelan baris perintah, dan hitungan request Postman tampil di Orkestrator dan halaman Postman.
+- Paket 2 berikutnya: Postman per project (path koleksi dan env dipisah per tab project). Butuh `src/hooks/useBotConfig.ts`.
+- Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
+- Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
+- Di repo BE: collection `be-usahaku-fondasi` belum punya `pm.test`.
 
 ### 9b. Utang
 - Template prompt repo diperkaya: bagian 4, 6a-6c, 9a-9b, 10, dan 11 diberi kerangka, format header `### [id] path` sama dengan prompt FE dan BE | Dikerjakan: [x] Diuji: [x]
 - Halaman Prompt: target dinamis mengikuti id repo, ditambah CANVAS, tidak lagi FE/BE/CANVAS tetap | Dikerjakan: [x] Diuji: [x]
 - Halaman Prompt: satu berkas per target di `prompts/<TARGET>.md`, impor lewat baris `target: NAMA`, hapus per target dengan cadangan, migrasi otomatis dari `PROMPPANEL.md`, daftar target dinamis | Dikerjakan: [x] Diuji: [x]
 - Parser `prompt-update` tanpa pagar (salinan dari layar): blok berhenti di judul penutup jawaban ("Hal yang perlu dicek", "Temuan, terpisah", "Bagian prompt yang akan diupdate", "Daftar bagian prompt"), jadi changelog tidak lagi menelan teks sesudahnya | Dikerjakan: [x] Diuji: [x]
+- Hitungan request Postman di Orkestrator, halaman Postman, dan log terminal | Dikerjakan: [x] Diuji: [x]
+- Parser teks tanpa pagar: penutup kuat dan lemah, `Postman (Newman)` tidak lagi memotong | Dikerjakan: [x] Diuji: [x]
+- Parser teks tanpa pagar: ekor perintah terminal dibuang dari berkas non-markdown | Dikerjakan: [x] Diuji: [x]
+- Collection dengan `pm.test` | Dikerjakan: [x] Diuji: [ ] belum bisa diuji
+- Postman per project: path koleksi dan `postman-env.json` masih satu untuk semua tab | Dikerjakan: [ ] Diuji: [ ]
+
+Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -238,6 +249,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 - Alur kerja: Claude menulis kode dan catatan uji (semua `Lulus: [ ]` kosong). Saya terapkan dan uji kode, lalu kirim hasil uji per nomor. Setelah itu baru `prompt-update` ditulis, dan hanya uji yang lulus yang dicentang.
 
 ## CHANGELOG
+- v1.5 (2026-12-02): parser teks tanpa pagar tidak lagi memotong berkas di baris berawalan kata Postman dan membuang ekor perintah terminal; ringkasan Postman memuat hitungan request di Orkestrator dan halaman Postman. Lulus uji 15 dari 15.
 - v1.4 (2026-12-01): parser `prompt-update` tanpa pagar berhenti di judul penutup jawaban, sehingga teks sesudah blok terakhir tidak bocor ke changelog. Lulus uji 4 dari 4.
 - v1.3 (2026-12-01): halaman Prompt menyimpan satu berkas per target di `prompts/<TARGET>.md`. Impor memakai baris `target: NAMA`, target bisa dihapus (dengan cadangan), dan `PROMPPANEL.md` dimigrasikan otomatis. Lulus uji 8 dari 8.
 - v1.2 (2026-12-01): halaman Prompt memakai target dinamis (id repo + CANVAS). `prompt-update` menerima id repo apa pun. Lulus uji 8 dari 8.

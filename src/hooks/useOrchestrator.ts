@@ -107,7 +107,12 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig)
         }
       }
       const passedCount = data.postman.totalAssertions - data.postman.failedAssertions;
-      setTerminalLogs(`Postman Selesai: ${passedCount}/${data.postman.totalAssertions} assertion lulus.`);
+      const totalRequests = data.postman.totalRequests;
+      const requestPart =
+        totalRequests === undefined
+          ? ''
+          : `, ${totalRequests - (data.postman.failedRequests ?? 0)}/${totalRequests} request berhasil`;
+      setTerminalLogs(`Postman Selesai: ${passedCount}/${data.postman.totalAssertions} assertion lulus${requestPart}.`);
     });
 
   const runAudit = (repoId: string) =>

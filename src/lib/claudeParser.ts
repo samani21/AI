@@ -46,8 +46,10 @@ const PARTIAL_REASON = 'Bukan isi lengkap (hanya instruksi sisip). Edit manual d
 export const SEED_COMMAND_REGEX = /^npx tsx scripts\/[\w.-]+\.ts(?: --hapus)?$/;
 
 const FILE_PATH = String.raw`[a-zA-Z0-9_./\[\]-]+\.(?:ts|tsx|js|jsx|json|prisma|sql|php|vue|css|scss|yml|yaml|xml)`;
+// Judul penutup dicocokkan dengan huruf kapital di awal dan tidak boleh diikuti simbol kode,
+// supaya baris kode seperti "postman: boolean;" tidak dikira judul bagian.
 const SECTION_STOP_REGEX =
-    /^(?:##\s+|(?:\d+\.\s+)?(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan|Cara uji)\b|Uji:|Belum bisa diuji|Bagian prompt yang akan diupdate|Bawa ke chat Canvas)/i;
+    /^(?:##\s+|(?:\d+\.\s+)?(?:Kode|Perintah|Postman|Catatan uji|Hal yang perlu|Bagian prompt|Daftar periksa|Ringkasan|Cara uji)(?![\w;,=(){}[\].-])|Uji:|Belum bisa diuji|Bagian prompt yang akan diupdate|Bawa ke chat Canvas)/;
 const LANG_MARKER_REGEX = /^(?:typescript|tsx|ts|javascript|jsx|js|json|prisma|sql|powershell|bash|php|html|vue|css|scss|yaml|yml|xml|blade)$/i;
 const PARTIAL_REGEX =
     /tambahkan|perubahannya|hanya\s+(?:dua|satu|tiga|empat)\s+baris|tidak\s+berubah|sisa\s+isi|di\s+bawah\s+(?:import|fastify)|ganti\s+(?:baris|bagian|butir)/i;
@@ -128,8 +130,9 @@ function matchHeader(ctx: ParseContext, line: string): Header | null {
     return target && filePath ? { target, path: filePath, tagged: Boolean(tag) } : null;
 }
 
+/** Penutup blok tanpa pagar: header file berikutnya, judul bagian, atau label bahasa yang berdiri sendiri. */
 const isStopLine = (ctx: ParseContext, line: string): boolean =>
-    ctx.headerRegex.test(line) || SECTION_STOP_REGEX.test(line);
+    ctx.headerRegex.test(line) || SECTION_STOP_REGEX.test(line) || LANG_MARKER_REGEX.test(line);
 
 // ---------- Ekstraksi file ----------
 /** Baca isi kode setelah header: pagar ``` atau penanda bahasa polos. Kalimat pengantar ikut dicatat. */

@@ -1,6 +1,6 @@
 import path from 'path';
 import newman from 'newman';
-import type { PostmanKV, PostmanStep, PostmanSummary, PostmanTestResult } from './types';
+import type { PostmanKV, PostmanRequestResult, PostmanStep, PostmanSummary, PostmanTestResult } from './types';
 
 export interface NewmanOutcome {
     summary: PostmanSummary;
@@ -221,11 +221,22 @@ export function runNewmanDetailed(
                     })),
                 ]);
 
+                // Collection tanpa pm.test tetap punya hasil: request terkirim atau tidak.
+                const requests: PostmanRequestResult[] = steps.slice(0, MAX_STEPS).map((step) => ({
+                    name: step.name,
+                    method: step.method,
+                    status: step.status,
+                    passed: step.passed,
+                }));
+
                 resolve({
                     summary: {
                         totalAssertions: summary.run.stats.assertions?.total ?? 0,
                         failedAssertions: summary.run.stats.assertions?.failed ?? 0,
                         details,
+                        totalRequests: steps.length,
+                        failedRequests: steps.filter((step) => !step.passed).length,
+                        requests,
                     },
                     steps: steps.slice(0, MAX_STEPS),
                     variables: readVariables(summary),

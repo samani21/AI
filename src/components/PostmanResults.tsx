@@ -10,17 +10,28 @@ export function PostmanResults({ summary, log }: Props) {
     if (!summary && !log) return null;
 
     const failed = summary?.details.filter((d) => !d.passed) ?? [];
+    const totalRequests = summary?.totalRequests ?? 0;
+    const failedRequests = summary?.failedRequests ?? 0;
+    const allGood = summary ? summary.failedAssertions === 0 && failedRequests === 0 : true;
 
     return (
         <div className="overflow-hidden rounded-lg border border-line bg-panel">
             {summary && (
-                <div className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
-                    {summary.failedAssertions === 0 ? (
-                        <CheckCircle2 className="size-4 text-pass" aria-hidden />
-                    ) : (
-                        <XCircle className="size-4 text-fail" aria-hidden />
+                <div className="border-b border-line px-3 py-2">
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                        {allGood ? (
+                            <CheckCircle2 className="size-4 text-pass" aria-hidden />
+                        ) : (
+                            <XCircle className="size-4 text-fail" aria-hidden />
+                        )}
+                        Newman: {summary.totalAssertions - summary.failedAssertions} dari {summary.totalAssertions} assertion lulus
+                    </div>
+                    {totalRequests > 0 && (
+                        <div className="mt-1 pl-6 text-xs text-muted">
+                            Request: {totalRequests - failedRequests} dari {totalRequests} berhasil
+                            {summary.totalAssertions === 0 && ' (collection belum punya pm.test, jadi yang dihitung hanya request terkirim tanpa error)'}
+                        </div>
                     )}
-                    Newman: {summary.totalAssertions - summary.failedAssertions} dari {summary.totalAssertions} assertion lulus
                 </div>
             )}
 
