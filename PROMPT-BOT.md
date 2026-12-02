@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 1.8 | Diperbarui: 2026-12-02
+Versi: 2.0 | Diperbarui: 2026-12-02
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -23,6 +23,8 @@ Belum diisi. Tulis endpoint, skema data, event, atau aturan yang dipakai repo la
 Format yang disarankan, satu butir per baris:
 - `METHOD /path`: bentuk respons, kode error, dan siapa pemakainya.
 Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain), baru kodenya ditulis.
+
+- `POST /api/database`: body `{ action: 'list' | 'save' | 'delete' | 'schema', tabId, id?, connection? }`; respons `{ success, message?, connections?, connection?, schema? }`; kode error 400, 404, 502, 504. Hanya dipakai halaman Database repo ini, tidak dipakai repo lain. Kata sandi koneksi tidak pernah ada di respons (hanya `hasPassword`).
 
 ## 5. Aturan kerja
 1. Satu file per blok kode, path di atasnya, kode lengkap siap salin (tanpa "sisanya sama").
@@ -216,6 +218,7 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 3 selesai: parser `prompt-update` tanpa pagar tidak lagi menelan kalimat penutup jawaban setelah blok berisi butir (`src/lib/promptUpdateParser.ts`).
 - Paket 4 selesai: `sisip-awal` dengan isi kosong tidak lagi berstatus Siap, sekarang Manual (`src/lib/promptApply.ts`).
 - Paket 5 selesai: template prompt repo hasil setup memuat aturan dan penjelasan blok `prompt-update` per bagian (aturan kerja butir 10 dan bagian 11, `target` otomatis memakai id repo huruf besar), jadi AI tidak lagi menulis ulang seluruh prompt (`src/lib/repoPrompt.ts`).
+- Paket 6 selesai: halaman Database (`/database`). Satu tab per database, daftar tabel, struktur kolom dan index, relasi keluar dan masuk, serta tombol salin per tabel dan semua tabel. Daftar koneksi disimpan per tab project di `bot-databases/<idTab>.json` (`src/app/api/database/route.ts`, `src/lib/dbConnections.ts`, `src/lib/dbSchema.ts`).
 - Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
@@ -233,7 +236,7 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Collection dengan `pm.test` | Dikerjakan: [x] Diuji: [ ] belum bisa diuji
 - Postman per project: path koleksi dan env (`postman-env/<idTab>.json`) dipisah per tab project | Dikerjakan: [x] Diuji: [x]
 - Uji Play menyimpan variabel script ke env tab yang dijalankan | Dikerjakan: [x] Diuji: [ ] belum bisa diuji, menunggu collection BE dengan script yang mengubah variabel
-- Env dan kunci path milik tab yang ditutup belum ikut terhapus (`closeProject` di `src/lib/config.ts`) | Dikerjakan: [ ] Diuji: [ ]
+- Env, kunci path, dan berkas koneksi database (`bot-databases/<idTab>.json`) milik tab yang ditutup belum ikut terhapus (`closeProject` di `src/lib/config.ts`) | Dikerjakan: [ ] Diuji: [ ]
 - Route Postman belum punya penjaga tab aktif seperti `expectedTabId` di `updateActiveProject` | Dikerjakan: [ ] Diuji: [ ]
 - Nama berkas ekspor env masih `media-pixel.postman_environment.json` untuk semua project | Dikerjakan: [ ] Diuji: [ ]
 - `sisip-awal` dengan isi kosong berstatus Manual di `src/lib/promptApply.ts`, tidak lagi lolos sebagai Siap | Dikerjakan: [x] Diuji: [x]
@@ -244,6 +247,8 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 
 - Template prompt repo hasil setup memuat aturan dan penjelasan blok `prompt-update` per bagian, `target` mengikuti id repo | Dikerjakan: [x] Diuji: [x]
 - Prompt repo yang sudah ada (mis. BE Usahaku Store) belum mendapat aturan `prompt-update` karena `mergeRepoPrompt` hanya mengganti bagian 8; perlu ditambahkan sekali lewat blok `prompt-update`, atau `mergeRepoPrompt` diubah | Dikerjakan: [ ] Diuji: [ ]
+- Halaman Database (koneksi tanpa kata sandi): tab per database, daftar tabel, struktur, relasi keluar dan masuk, salin struktur per tabel dan semua tabel, kata sandi tidak dikirim ke browser | Dikerjakan: [x] Diuji: [x]
+- `bot-databases/` menyimpan kata sandi koneksi sebagai teks biasa dan belum ada di `.gitignore` | Dikerjakan: [ ] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -265,6 +270,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 - Blok `prompt-update` yang ditulis Claude selalu ditutup dengan baris `akhir-update`, dan kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v2.0 (2026-12-02): halaman Database (`/database`). Satu tab per database, daftar tabel dengan tombol salin struktur dan relasi, detail kolom, index, relasi keluar dan masuk, daftar disimpan per tab project di `bot-databases/<idTab>.json`. Lulus uji 12 dari 12 (1 uji belum bisa diuji: koneksi dengan kata sandi; percobaan di server lokal ditolak MySQL dengan ERROR 1045, penyebabnya belum diperiksa).
 - v1.9 (2026-12-02): template prompt repo hasil setup kini memuat aturan dan penjelasan blok `prompt-update` per bagian (aturan kerja butir 10, bagian 11 dengan contoh blok, daftar `aksi`, dan penutup `akhir-update`), sehingga AI tidak menulis ulang seluruh prompt. Lulus uji 6 dari 6.
 - v1.8 (2026-12-02): `sisip-awal` dengan isi kosong kini berstatus Manual, jadi tempelan rusak tidak bisa diterapkan. Lulus uji 4 dari 4.
 - v1.7 (2026-12-02): parser `prompt-update` tanpa pagar tidak lagi menelan kalimat penutup jawaban setelah blok berisi butir. Lulus uji 5 dari 5.

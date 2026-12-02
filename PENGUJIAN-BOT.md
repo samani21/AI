@@ -186,3 +186,57 @@ collection BE belum punya script yang mengubah variabel, jadi isi changedVars be
 
 ### Belum bisa diuji
 ...` (satu baris saja).',
+
+## Uji: Halaman Database
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint.
+  - Hasil benar: keduanya selesai tanpa error.
+  - Lulus: [x]
+2. Menu dan keadaan kosong
+  - Langkah: buka http://localhost:4000/database pada project yang belum punya koneksi database.
+  - Hasil benar: menu "Database" tampil dan aktif, form "Database baru" terbuka dengan host 127.0.0.1, port 3306, pengguna root, kata sandi kosong, dan path mysql.exe terisi bawaan.
+  - Lulus: [x]
+3. Tambah database tanpa kata sandi
+  - Langkah: isi nama database db_usahaku, biarkan kata sandi kosong, tekan "Simpan dan muat struktur".
+  - Hasil benar: muncul tab bernama db_usahaku, daftar tabel tampil, dan jumlah serta nama tabelnya sama dengan hasil perintah SHOW TABLES di PowerShell.
+  - Lulus: [x]
+4. Struktur tabel saat diklik
+  - Langkah: klik salah satu tabel di daftar, lalu bandingkan dengan DESCRIBE <nama tabel> di mysql.
+  - Hasil benar: kolom, tipe, null, kunci, dan default di halaman sama dengan hasil DESCRIBE; bagian Index juga terisi.
+  - Lulus: [x]
+5. Relasi keluar dan masuk
+  - Langkah: buka tabel yang punya foreign key, lalu klik nama tabel tujuan di bagian "Relasi keluar".
+  - Hasil benar: tabel asal menampilkan relasi keluar lengkap dengan ON DELETE dan ON UPDATE; tabel tujuan terbuka dan menampilkan tabel asal tadi di "Relasi masuk".
+  - Lulus: [x]
+6. Salin struktur satu tabel
+  - Langkah: klik ikon salin pada satu baris tabel, lalu tempel di editor teks.
+  - Hasil benar: muncul pesan "Struktur <nama tabel> disalin."; isi tempelan memuat kolom, index, relasi keluar, dan relasi masuk tabel itu.
+  - Lulus: [x]
+7. Salin semua
+  - Langkah: tekan "Salin semua" lalu tempel di editor teks.
+  - Hasil benar: tempelan diawali DATABASE db_usahaku dan memuat setiap tabel di daftar.
+  - Lulus: [x]
+8. Satu database satu tab
+  - Langkah: tekan "+ Database", isi database kedua, simpan, lalu pindah antar tab.
+  - Hasil benar: tab kedua muncul; tiap tab menampilkan tabelnya sendiri; kembali ke tab pertama tidak memicu error.
+  - Lulus: [x]
+9. Path mysql salah
+  - Langkah: tekan "Ubah", isi path mysql.exe yang salah, simpan.
+  - Hasil benar: muncul pesan merah "Berkas mysql tidak ditemukan di ..."; setelah path dibetulkan dan disimpan, struktur tampil lagi.
+  - Lulus: [x]
+10. Kata sandi tidak bocor ke browser
+  - Langkah: buka DevTools tab Network, muat ulang halaman, lihat respons /api/database (list dan schema).
+  - Hasil benar: respons hanya memuat hasPassword, tidak ada field password.
+  - Lulus: [x]
+11. Hapus tab database
+  - Langkah: tekan "Hapus" pada tab kedua dan setujui konfirmasi.
+  - Hasil benar: tab hilang, tab pertama tetap utuh, dan database aslinya tidak berubah.
+  - Lulus: [x]
+12. Terpisah per project
+  - Langkah: pindah ke tab project lain di bilah atas, buka halaman Database, lalu kembali ke tab project semula.
+  - Hasil benar: tab project lain menampilkan daftar databasenya sendiri (kosong bila belum ada), dan tab project semula tetap memuat db_usahaku.
+  - Lulus: [x]
+
+### Belum bisa diuji
+koneksi dengan kata sandi, menunggu server MySQL yang memakai kata sandi.

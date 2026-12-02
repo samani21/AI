@@ -1,0 +1,14 @@
+{
+  "connections": [
+    {
+      "id": "d-259d5025",
+      "password": "samani12",
+      "name": "db_usahaku_v2",
+      "host": "localhost",
+      "port": 3306,
+      "user": "root",
+      "database": "db_usahaku_v2",
+      "mysqlPath": "C:\\Server\\bin\\mysql\\bin\\mysql.exe"
+    }
+  ]
+}

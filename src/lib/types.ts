@@ -260,6 +260,92 @@ export interface PostmanCollectionsResponse extends ApiResponse {
   filePath?: string;
 }
 
+// ---- Database (struktur tabel MySQL) ----
+/** Koneksi database yang dikirim ke client; kata sandi tidak pernah ikut. */
+export interface DbConnection {
+  id: string;
+  /** Nama tab. */
+  name: string;
+  host: string;
+  port: number;
+  user: string;
+  database: string;
+  /** Path absolut mysql.exe. */
+  mysqlPath: string;
+  hasPassword: boolean;
+}
+
+/** Isian form koneksi. `password` kosong = pertahankan yang tersimpan, kecuali `clearPassword`. */
+export interface DbConnectionInput {
+  /** Kosong untuk koneksi baru. */
+  id?: string;
+  name: string;
+  host: string;
+  port: number;
+  user: string;
+  database: string;
+  mysqlPath: string;
+  password?: string;
+  clearPassword?: boolean;
+}
+
+export interface DbColumn {
+  name: string;
+  type: string;
+  nullable: boolean;
+  hasDefault: boolean;
+  defaultValue: string;
+  /** PRI, UNI, MUL, atau kosong (dari information_schema). */
+  key: string;
+  extra: string;
+  comment: string;
+}
+
+export interface DbIndex {
+  name: string;
+  unique: boolean;
+  columns: string[];
+}
+
+export interface DbForeignKey {
+  name: string;
+  /** Tabel pemilik FK. */
+  table: string;
+  columns: string[];
+  /** Tabel tujuan; berawalan "skema." bila di database lain. */
+  refTable: string;
+  refColumns: string[];
+  onUpdate: string;
+  onDelete: string;
+}
+
+export interface DbTable {
+  name: string;
+  /** BASE TABLE atau VIEW. */
+  type: string;
+  /** Perkiraan jumlah baris dari information_schema. */
+  rows: number;
+  columns: DbColumn[];
+  indexes: DbIndex[];
+  /** Relasi keluar: FK milik tabel ini. */
+  foreignKeys: DbForeignKey[];
+  /** Relasi masuk: FK tabel lain yang menunjuk ke tabel ini. */
+  referencedBy: DbForeignKey[];
+}
+
+export interface DbSchema {
+  database: string;
+  tables: DbTable[];
+}
+
+export interface DbConnectionsResponse extends ApiResponse {
+  connections?: DbConnection[];
+  connection?: DbConnection;
+}
+export interface DbSchemaResponse extends ApiResponse {
+  schema?: DbSchema;
+}
+
 // ---- Pemindaian simbol dan prompt per repo ----
 export interface RepoFileSymbols {
   path: string;
