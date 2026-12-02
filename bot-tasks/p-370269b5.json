@@ -1,0 +1,146 @@
+[
+  {
+    "id": "t-e4b27177",
+    "title": "Setup: tetapkan konvensi arsitektur",
+    "description": "Tulis pola tetap untuk semua fitur: Controller tipis, Form Request, Service, API Resource, Policy, dan penamaan file. Hasilnya masuk ke bagian 5 atau 7 prompt supaya semua fitur seragam",
+    "note": "app/Http/Controllers/Controller.php, app/Http/Controllers/Api/V1/PingController.php, app/Support/ApiResponse.php",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-8b5aac1e",
+    "title": "Setup: konvensi pagination, filter, dan API Resource",
+    "description": "Satu pola daftar data (halaman, pencarian, urutan) memakai ApiResponse paginated yang sudah ada, supaya tiap fitur tidak membuat format sendiri",
+    "note": "app/Support/ApiResponse.php",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-38b5072d",
+    "title": "Setup: Enum Role dan pola uji per role",
+    "description": "Ganti teks role mentah (superadmin, client, employee, customer) dengan Enum, dan siapkan struktur tests beserta helper pembuat user per role. Perbaikan UserFactory ikut tugas auth, bukan di sini",
+    "note": "app/Models/User.php, phpunit.xml, phpstan.neon, tests/Feature/ApiFoundationTest.php",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-b7ced6d4",
+    "title": "Setup: queue dan konfigurasi layanan luar untuk OTP",
+    "description": "Siapkan queue serta config/services.php untuk email dan WhatsApp Fonnte, dibaca lewat config() bukan env(). Hanya yang dipakai auth, MinIO dan Tripay menyusul saat fiturnya dikerjakan",
+    "note": "config/services.php, config/queue.php, .env.example (tanpa nilai rahasia), app/Helpers/FonnteHelper.php dan app/Jobs/SendWhatsAppOtpJob.php dari be-old",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-5a2db670",
+    "title": "Keamanan: pengerasan konfigurasi produksi",
+    "description": "Daftar periksa APP_DEBUG false, APP_ENV production, minimum-stability stable, composer audit bersih, dan CACHE_STORE untuk blacklist token (database atau Redis)",
+    "note": "composer.json, .env.example, config/cache.php",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-d09e305b",
+    "title": "Keamanan: tinjau pengaturan JWT",
+    "description": "Periksa masa berlaku token, masa refresh, blacklist, algoritma, dan langkah rotasi JWT_SECRET bila pernah tertempel di chat",
+    "note": "config/jwt.php, config/auth.php",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-a9f9cc44",
+    "title": "Keamanan: middleware role dan pengecekan is_active",
+    "description": "Baca role dan status aktif dari database tiap permintaan (bukan dari isi token), sehingga user nonaktif langsung ditolak walau tokennya masih sah. Acuan gaya: CheckRole di repo lama",
+    "note": "app/Http/Middleware/CheckRole.php dari be-old, bootstrap/app.php, routes/api.php, app/Models/User.php",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-99fb1a9e",
+    "title": "Keamanan: kerangka Policy dan Gate",
+    "description": "Tentukan pola otorisasi per role dan kepemilikan data (client hanya data bisnisnya, employee hanya outletnya) sebagai dasar semua fitur",
+    "note": "app/Providers/AppServiceProvider.php",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-20e0819a",
+    "title": "Keamanan: tinjau CORS, header keamanan, dan limiter auth",
+    "description": "Pastikan origin CORS sesuai, header keamanan lengkap, dan limiter auth 5 per menit siap dipasang ke login",
+    "note": "config/cors.php, app/Http/Middleware/SecurityHeaders.php, app/Providers/AppServiceProvider.php",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-3240f696",
+    "title": "Keamanan: mass assignment, aturan password, dan log aman",
+    "description": "role tidak boleh masuk Fillable, aturan password dipakai seragam, dan log tidak mencatat password, token, atau OTP",
+    "note": "app/Models/User.php, app/Providers/AppServiceProvider.php, config/logging.php",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-22e7814b",
+    "title": "Fitur Auth 1: rapikan tabel users",
+    "description": "Tinjau struktur users lama, putuskan isi is_active (eksplisit atau migrasi BARU dengan nilai bawaan), rapikan kolom (role, whatsapp, status, soft delete) lewat migrasi baru, lalu model User dan UserFactory yang bisa dipakai di MySQL",
+    "note": "Struktur tabel users dari db_usahaku (mysqldump --no-data hanya tabel users), database/migrations/0001_01_01_000000_create_users_table.php, app/Models/User.php, database/factories/UserFactory.php dari be",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-5cbcf7a6",
+    "title": "Fitur Auth 2: registrasi dan verifikasi OTP",
+    "description": "Register via Form Request, OTP email atau WhatsApp lewat queue, user baru tidak bisa mengisi role sendiri, serta rapikan tabel otps",
+    "note": "Struktur tabel otps, app/Http/Controllers/AuthController.php, app/Http/Requests/RegisterRequest.php, app/Models/Otp.php, app/Jobs/SendEmailOtpJob.php, app/Mail/OtpMail.php dari be-old",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-409e176c",
+    "title": "Fitur Auth 3: login, refresh, logout, dan me",
+    "description": "Login dengan limiter auth dan cek is_active, kode TOKEN_EXPIRED yang benar di refresh dan logout, serta endpoint me (pengganti profile lama)",
+    "note": "app/Http/Controllers/AuthController.php dan routes/api.php dari be-old, routes/api.php dan app/Support/ApiExceptionRenderer.php dari be",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-b747f3ef",
+    "title": "Fitur Auth 4: lupa dan reset password",
+    "description": "Alur lupa password dengan token berbatas waktu, rapikan tabel forgot_passwords yang strukturnya berubah-ubah di repo lama",
+    "note": "Struktur tabel forgot_passwords, app/Models/ForgotPassword.php, app/Jobs/SendResetPasswordEmailJob.php, app/Mail/ResetPasswordMail.php dari be-old",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-f3106011",
+    "title": "Tentukan fitur berikutnya setelah auth",
+    "description": "Setelah auth lulus uji, pilih satu fitur berikutnya (misalnya bisnis dan outlet) dan kerjakan dengan pola sama: struktur tabel fitur itu dulu, lalu migrasi, model, controller, dan uji",
+    "note": "Tidak ada berkas, cukup konfirmasi fitur pilihan Anda",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  },
+  {
+    "id": "t-19741501",
+    "title": "Bersihkan endpoint sementara ping",
+    "description": "Hapus PingController, rute ping, ApiFoundationTest, dan koleksi Postman fondasi setelah endpoint asli ada",
+    "note": "routes/api.php, app/Http/Controllers/Api/V1/PingController.php, tests/Feature/ApiFoundationTest.php",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-02T12:52:58.995Z"
+  }
+]

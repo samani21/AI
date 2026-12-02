@@ -58,7 +58,7 @@ Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain)
 14. Perubahan skema = migrasi BARU. Jangan mengedit migrasi lama yang sudah dijalankan.
 15. Nilai dari `.env` dibaca lewat `config()`, bukan `env()` di luar folder config.
 16. Jangan meninggalkan `dd()`, `dump()`, atau `var_dump()` di kode.
-17. Repo ini hasil refactor dari repo lama yang sudah berjalan, database acuannya `db_usahaku`. Sebelum membuat atau mengubah migrasi, model, atau query untuk sebuah fitur, struktur tabel terkait dari database acuan masuk daftar periksa berkas. Bila belum ada di chat, minta lalu BERHENTI. Yang diminta hanya struktur (tanpa isi data). Struktur boleh diperbaiki (nama kolom, tipe, indeks, relasi) asal fungsi lama tetap sama. Setiap beda dari acuan ditulis di ringkasan: apa, kenapa, dan dampaknya ke data lama dan repo lain, tidak boleh diam-diam. Database acuan tidak diubah; perubahan lewat migrasi BARU di repo ini.
+17. Repo ini refactor dari repo lama (`be-old`). Kode lama hanya acuan perilaku, jangan disalin mentah. Pengerjaan bertahap per fitur: sebelum fitur dikerjakan, minta struktur tabel fitur itu dari `db_usahaku` (hanya struktur tanpa isi data) dan tinjau dulu. Tabel dirapikan per fitur lewat migrasi BARU, bukan semua sekaligus. Struktur boleh diperbaiki asal fungsi lama tetap sama; bila perbaikan mengubah perilaku, umumkan di ringkasan sebelum kode.
 
 ## 6. Format jawaban
 Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke repo. Format yang salah membuat file tidak terbaca atau, lebih buruk, menimpa file asli dengan potongan. Patuhi semuanya.
@@ -72,14 +72,15 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 6. Perubahan satu atau dua baris di file yang TIDAK saya kirim: tulis di bagian tersendiri berjudul `## Edit manual` di akhir kode. Per file pakai judul biasa seperti `**Di file src/contoh.ts**` (bukan header file), lalu baris lama dan baris pengganti dalam dua blok berpagar tanpa header file. Utamakan meminta file lalu menulisnya utuh.
 
 ### 6b. Urutan jawaban (selalu urut)
-1. Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, minta lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada.
+1. Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, tulis SEMUA yang belum ada sebagai satu blok kode berlabel `minta-berkas` (satu path per baris, diawali `- `, tanpa teks lain di dalam blok; contoh isi: `- src/lib/contoh.ts`), lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada. Bila semua berkas sudah ada, blok itu tidak perlu ditulis. Blok ini dibaca halaman Salin berkas di bot.
 2. Ringkasan singkat: apa yang berubah, apa yang dipertahankan, dan dampak ke repo lain. Perubahan kontrak diumumkan di sini sebelum kode.
 3. Kode per file, sesuai 6a.
 4. Perintah dalam blok `powershell` (asumsi Windows), satu perintah per baris, tanpa header file. Seed: `npx tsx scripts/<nama>.ts`, pembersihannya `npx tsx scripts/<nama>.ts --hapus` (bot mengenali dua pola ini).
 5. Koleksi Postman siap import, ditulis seperti file biasa: header `### [POSTMAN] postman/nama.postman_collection.json` lalu blok `json`.
 6. Catatan uji sesuai 6c, semua `Lulus: [ ]` kosong.
 7. Hal yang perlu dicek dan asumsi (termasuk temuan bug atau risiko keamanan, ditulis terpisah dari fitur).
-8. Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).
+8. Bila saya meminta daftar tugas: tulis SEMUA tugas dalam satu blok kode berlabel `tugas`, satu tugas per baris, bentuk `- judul | prioritas | deskripsi singkat | catatan`. Prioritas hanya `rendah`, `sedang`, atau `tinggi` (boleh dikosongkan, deskripsi dan catatan boleh dihilangkan). Catatan diisi hal yang perlu saya siapkan untuk tugas itu, terutama berkas apa saja yang harus saya kirim (path dipisah koma). Tanpa teks lain di dalam blok, dan jangan memakai tanda `|` di dalam judul, deskripsi, atau catatan. Blok ini saya tempel di halaman Tugas di bot, jadi jangan dicampur dengan kode file.
+9. Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).
 
 ### 6c. Catatan uji (dibaca bot menjadi daftar uji)
 1. Catatan uji TIDAK boleh di dalam pagar kode. Tulis sebagai teks biasa.

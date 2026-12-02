@@ -524,3 +524,38 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: di halaman Prompt, buka kartu Sinkron untuk target BOT
   - Hasil benar: bagian 6b tampil berstatus beda dengan butir tugas berkolom catatan; setelah dicentang dan diterapkan, bagian 6b di prompt BOT memuat format empat kolom, cadangan dibuat, dan bagian 11 tidak berubah
   - Lulus: [x]
+
+
+### Uji: Salin tugas, sisi bot
+1.  Salin satu tugas
+    - Langkah: Buka http://localhost:4000/tasks, pilih project yang punya tugas lengkap (prioritas, deskripsi, catatan). Klik ikon salin di satu tugas, lalu tempel ke editor teks.
+    - Hasil benar: Ikon berubah menjadi centang sekitar 2 detik. Hasil tempel satu baris - judul | prioritas | deskripsi | catatan sesuai isi tugas.
+    - Lulus: [x]
+2.  Salin tugas tanpa deskripsi dan catatan
+    - Langkah: Tambah tugas hanya dengan judul, lalu salin tugas itu.
+    - Hasil benar: Hasil tempel - judul | sedang, tanpa tanda | berlebih di ujung.
+    - Lulus: [x]
+3.  Salin tugas dengan catatan saja
+    - Langkah: Tambah tugas dengan judul dan catatan tanpa deskripsi, lalu salin.
+    - Hasil benar: Hasil tempel - judul | sedang | | catatan. Bila ditempel ke kartu tempel, catatan masuk kolom catatan, bukan deskripsi.
+    - Lulus: [x]
+4.  Karakter khusus diamankan
+    - Langkah: Ubah catatan satu tugas menjadi dua baris dan berisi tanda |, lalu salin tugas itu.
+    - Hasil benar: Hasil tempel tetap satu baris, tanda | di isi catatan menjadi /, dan baris baru menjadi spasi.
+    - Lulus: [x]
+5.  Salin semua mengikuti filter
+    - Langkah: Pilih filter "Selesai", klik "Salin semua", lalu tempel. Ulangi dengan filter "Semua".
+    - Hasil benar: Tempelan pertama hanya berisi tugas berstatus selesai, tempelan kedua semua tugas. Keduanya dibungkus pagar berlabel tugas, dan angka di tombol sama dengan jumlah tugas yang tampil.
+    - Lulus: [x]
+6.  Tombol Salin semua nonaktif bila kosong
+    - Langkah: Pilih filter yang tidak punya tugas, atau buka project tanpa tugas.
+    - Hasil benar: Tombol "Salin semua (0)" nonaktif.
+    - Lulus: [x]
+7.  Hasil salinan bisa ditempel balik
+    - Langkah: Salin semua dari project A, buka tab project B yang kosong, tempel di kartu tempel lalu impor.
+    - Hasil benar: Semua tugas masuk dengan judul, prioritas, deskripsi, dan catatan yang sama. Status semuanya "Belum".
+    - Lulus: [x]
+8.  Gagal menyalin
+    - Langkah: Blokir izin clipboard untuk situs ini di pengaturan browser, lalu klik salah satu tombol salin.
+    - Hasil benar: Muncul tulisan "Gagal menyalin" sekitar 2 detik, tidak ada error yang merusak halaman.
+    - Lulus: [x]

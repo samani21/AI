@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Copy, Pencil, Trash2 } from 'lucide-react';
 import {
     isTaskPriority,
     isTaskStatus,
@@ -27,6 +27,24 @@ const PRIORITY_TEXT: Record<TaskPriority, string> = {
 };
 const SELECT =
     'h-8 rounded-lg border border-line bg-ink/70 px-2 text-xs focus:border-sun/60 focus:outline-none';
+const COPIED_MS = 1800;
+const ALL_KEY = 'semua';
+const FENCE = '`'.repeat(3);
+
+/** Satu kolom dibuat aman untuk format baris: tanda `|` jadi `/`, baris baru jadi spasi. */
+const cell = (value: string): string => value.replace(/\|/g, '/').replace(/\s*[\r\n]+\s*/g, ' ').trim();
+
+/** Satu tugas menjadi `- judul | prioritas | deskripsi | catatan`; kolom kosong di ujung dibuang. */
+function taskLine(task: TaskItem): string {
+    const cols = [cell(task.title), task.priority, cell(task.description), cell(task.note)];
+    while (cols.length > 2 && cols[cols.length - 1] === '') cols.pop();
+    return `- ${cols.join(' | ')}`;
+}
+
+/** Banyak tugas menjadi satu blok berlabel `tugas`, bisa ditempel balik ke halaman ini. */
+function tasksBlock(tasks: TaskItem[]): string {
+    return [`${FENCE}tugas`, ...tasks.map(taskLine), FENCE].join('\n');
+}
 
 interface Props {
     tasks: TaskItem[];
@@ -52,6 +70,16 @@ export function TaskListCard({
     const [filter, setFilter] = useState<Filter>('semua');
     const [editingId, setEditingId] = useState<string | null>(null);
     const [draft, setDraft] = useState('');
+    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+    const [copyFailed, setCopyFailed] = useState(false);
+    const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(
+        () => () => {
+            if (timer.current !== null) clearTimeout(timer.current);
+        },
+        [],
+    );
 
     const count = (f: Filter) => (f === 'semua' ? tasks.length : tasks.filter((t) => t.status === f).length);
     const done = count('selesai');
@@ -69,6 +97,23 @@ export function TaskListCard({
         if (await onNote(id, draft)) setEditingId(null);
     };
 
+    const copyText = async (key: string, text: string) => {
+        if (timer.current !== null) clearTimeout(timer.current);
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopyFailed(false);
+            setCopiedKey(key);
+        } catch (err: unknown) {
+            console.error('Gagal menyalin tugas:', err);
+            setCopiedKey(null);
+            setCopyFailed(true);
+        }
+        timer.current = setTimeout(() => {
+            setCopiedKey(null);
+            setCopyFailed(false);
+        }, COPIED_MS);
+    };
+
     return (
         <Card
             step={2}
@@ -84,18 +129,34 @@ export function TaskListCard({
                 </div>
             }
         >
-            <div className="mb-4 flex flex-wrap gap-1.5" role="group" aria-label="Saring tugas">
-                {FILTERS.map((f) => (
+            <div className="mb-4 flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="Saring tugas">
+                    {FILTERS.map((f) => (
+                        <Button
+                            key={f}
+                            size="sm"
+                            variant={filter === f ? 'primary' : 'ghost'}
+                            aria-pressed={filter === f}
+                            onClick={() => setFilter(f)}
+                        >
+                            {f === 'semua' ? 'Semua' : TASK_STATUS_LABEL[f]} ({count(f)})
+                        </Button>
+                    ))}
+                </div>
+                <div className="ml-auto flex items-center gap-2">
+                    {copyFailed && (
+                        <span role="status" className="text-xs text-fail">
+                            Gagal menyalin
+                        </span>
+                    )}
                     <Button
-                        key={f}
                         size="sm"
-                        variant={filter === f ? 'primary' : 'ghost'}
-                        aria-pressed={filter === f}
-                        onClick={() => setFilter(f)}
+                        disabled={visible.length === 0}
+                        onClick={() => void copyText(ALL_KEY, tasksBlock(visible))}
                     >
-                        {f === 'semua' ? 'Semua' : TASK_STATUS_LABEL[f]} ({count(f)})
+                        {copiedKey === ALL_KEY ? 'Tersalin' : `Salin semua (${visible.length})`}
                     </Button>
-                ))}
+                </div>
             </div>
 
             {loading ? (
@@ -158,6 +219,19 @@ export function TaskListCard({
                                     </option>
                                 ))}
                             </select>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Salin tugas ${task.title}`}
+                                icon={
+                                    copiedKey === task.id ? (
+                                        <Check className="size-3.5" aria-hidden />
+                                    ) : (
+                                        <Copy className="size-3.5" aria-hidden />
+                                    )
+                                }
+                                onClick={() => void copyText(task.id, taskLine(task))}
+                            />
                             <Button
                                 size="sm"
                                 variant="ghost"
