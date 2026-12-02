@@ -21,6 +21,10 @@ const BARE_STOP =
 /** Penutup eksplisit (opsional) yang bisa ditulis Claude setelah blok terakhir. */
 const BARE_END = /^\s*(?:akhir|selesai)-update\s*$/i;
 const FENCE_LINE = /^\s*`{3,}/;
+/** Baris butir daftar: "- ...", "* ...", atau "1. ...". */
+const BULLET_LINE = /^\s*(?:[-*]|\d+\.)\s/;
+/** Aksi yang isinya berupa butir; hanya untuk ini ekor kalimat biasa dipotong. */
+const BULLET_KINDS: readonly string[] = ['ganti-butir', 'sisip-awal', 'sisip-akhir', 'sisip-setelah-butir'];
 
 const CANON_KINDS: readonly OpKind[] = [
     'ganti-bagian',
@@ -106,6 +110,36 @@ function cleanBare(lines: string[]): string[] {
     const fences = out.filter((l) => FENCE_LINE.test(l)).length;
     if (fences % 2 === 1 && out.length && FENCE_LINE.test(out[out.length - 1])) out.pop();
     return trimBlank(out);
+}
+
+/**
+ * Blok tanpa pagar yang isinya daftar butir berhenti di baris kosong yang diikuti kalimat biasa
+ * tanpa indentasi (mis. "Dipertahankan: ..." dari ringkasan jawaban). Blok lain dibiarkan utuh.
+ */
+function cutBulletTail(lines: string[]): string[] {
+    const sep = lines.findIndex((l) => l.trim() === '---');
+    if (sep < 0) return lines;
+
+    let kind = '';
+    for (const l of lines.slice(0, sep)) {
+        const m = /^\s*aksi\s*:\s*(\S+)/i.exec(l);
+        if (m) kind = m[1].toLowerCase();
+    }
+    if (!BULLET_KINDS.includes(kind)) return lines;
+
+    const body = lines.slice(sep + 1);
+    const first = body.find((l) => !isBlank(l));
+    if (first === undefined || !BULLET_LINE.test(first)) return lines;
+
+    for (let k = 0; k < body.length; k++) {
+        if (!isBlank(body[k])) continue;
+        const next = nextNonBlank(body, k + 1);
+        const indent = next.length - next.trimStart().length;
+        if (next !== '' && !BULLET_LINE.test(next) && indent === 0) {
+            return [...lines.slice(0, sep + 1), ...body.slice(0, k)];
+        }
+    }
+    return lines;
 }
 
 /* ===== Perintah di dalam satu blok ===== */
@@ -254,7 +288,7 @@ export function parseUpdateResponse(text: string, targets: readonly PromptTarget
             const inner: string[] = [];
             i++;
             while (i < lines.length && !isBareBoundary(lines[i])) inner.push(lines[i++]);
-            const d = parseCanonical(cleanBare(inner), targets);
+            const d = parseCanonical(cutBulletTail(cleanBare(inner)), targets);
             if (d) drafts.push(d);
             // Baris penutup eksplisit dibuang; baris batas lain diproses lagi oleh putaran berikutnya.
             if (!(i < lines.length && BARE_END.test(lines[i]))) i--;
