@@ -2,57 +2,6 @@
   "activeId": "p-0c361d22",
   "projects": [
     {
-      "id": "p-bab38f86",
-      "config": {
-        "setupDone": true,
-        "project": "Usahaku Store",
-        "repos": [
-          {
-            "id": "be-usahaku",
-            "name": "BE-USAHAKU",
-            "path": "C:\\Server\\www\\be-usahaku-v2",
-            "role": "backend",
-            "stack": "laravel",
-            "prefixes": [
-              "app/",
-              "bootstrap/",
-              "config/",
-              "database/",
-              "public/",
-              "resources/",
-              "routes/",
-              "tests/",
-              "composer.json"
-            ],
-            "checkCommands": [
-              "php artisan test",
-              "php vendor/bin/pint --test",
-              "php vendor/bin/phpstan analyse",
-              "php artisan route:list",
-              "composer validate --strict",
-              "composer audit"
-            ],
-            "devUrl": "http://localhost:8000",
-            "testLogFile": "PENGUJIAN-BACKEND.md",
-            "auditRules": [
-              "rule-5",
-              "rule-6",
-              "rule-7"
-            ],
-            "focusFile": "",
-            "promptFile": "PROMPT-REPO-BACKEND-USAHAKU.md"
-          }
-        ],
-        "features": {
-          "postman": true,
-          "chrome": false
-        },
-        "tokenAdmin": "",
-        "tokenPlayer": "",
-        "tokenStorageKey": ""
-      }
-    },
-    {
       "id": "p-0c361d22",
       "config": {
         "setupDone": true,
@@ -92,6 +41,57 @@
         "features": {
           "postman": true,
           "chrome": false
+        },
+        "tokenAdmin": "",
+        "tokenPlayer": "",
+        "tokenStorageKey": ""
+      }
+    },
+    {
+      "id": "p-370269b5",
+      "config": {
+        "setupDone": true,
+        "project": "Usahaku Store",
+        "repos": [
+          {
+            "id": "be",
+            "name": "BE",
+            "path": "C:\\Server\\www\\be-usahaku-v2",
+            "role": "backend",
+            "stack": "laravel",
+            "prefixes": [
+              "app/",
+              "bootstrap/",
+              "config/",
+              "database/",
+              "public/",
+              "resources/",
+              "routes/",
+              "tests/",
+              "composer.json"
+            ],
+            "checkCommands": [
+              "php artisan test",
+              "php vendor/bin/pint --test",
+              "php vendor/bin/phpstan analyse",
+              "php artisan route:list",
+              "composer validate --strict",
+              "composer audit"
+            ],
+            "devUrl": "",
+            "testLogFile": "PENGUJIAN-BE-USAHAKU.md",
+            "auditRules": [
+              "rule-5",
+              "rule-6",
+              "rule-7"
+            ],
+            "focusFile": "",
+            "promptFile": "PROMPT-BE-USAHAKU.md"
+          }
+        ],
+        "features": {
+          "postman": true,
+          "chrome": true
         },
         "tokenAdmin": "",
         "tokenPlayer": "",

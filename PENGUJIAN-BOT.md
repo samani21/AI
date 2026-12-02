@@ -156,3 +156,33 @@
 
 ### Belum bisa diuji
 collection BE belum punya script yang mengubah variabel, jadi isi changedVars belum bisa dipastikan lewat Play.
+
+## Uji: <nama paket>, sisi ${repo.id}\`. Jangan menulis kata \`Uji:\` di tempat lain sebelum judul pertama
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Prompt baru repo BE memuat aturan dan penjelasan blok
+  - Langkah: di Pengaturan, buat pratinjau prompt untuk repo dengan id be yang belum punya file prompt
+  - Hasil benar: bagian 5 punya butir 10 tentang prompt-update, bagian 11 memuat contoh blok dengan target: BE, daftar aksi, dan aturan akhir-update
+  - Lulus: [x]
+3. Target mengikuti id repo
+  - Langkah: buat pratinjau prompt untuk repo dengan id bot
+  - Hasil benar: contoh blok di bagian 11 memakai target: BOT
+  - Lulus: [x]
+4. Contoh blok dikenali parser
+  - Langkah: impor prompt hasil setup di halaman Prompt, tempel blok prompt-update dengan bagian: changelog, aksi: sisip-awal, isi satu entri - v1.1 (...), lalu tutup dengan akhir-update
+  - Hasil benar: operasi berstatus Siap (bukan Manual) dan entri masuk paling atas CHANGELOG setelah diterapkan
+  - Lulus: [x]
+5. Bagian prompt baru tetap terbaca lengkap
+  - Langkah: impor prompt baru di halaman Prompt dan lihat daftar bagian
+  - Hasil benar: bagian 1 sampai 11 dan CHANGELOG semuanya muncul, tidak ada bagian yang terpotong oleh contoh blok di bagian 11
+  - Lulus: [x]
+6. Prompt lama tidak berubah selain bagian 8
+  - Langkah: jalankan buat ulang prompt pada repo yang file prompt-nya sudah ada
+  - Hasil benar: hanya bagian 8 dan tanggal Diperbarui yang berubah; bagian 5 dan 11 lama tetap sama
+  - Lulus: [x]
+
+### Belum bisa diuji
+...` (satu baris saja).',

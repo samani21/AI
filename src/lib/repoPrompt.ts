@@ -33,6 +33,7 @@ const COMMON_RULES = [
     'Jawaban pertama setiap paket berupa daftar periksa berkas (bagian 6b butir 1). Bila ada berkas yang belum ada di chat, minta lalu BERHENTI: jangan menulis kode dan jangan menebak nama ekspor, prop, tipe, atau bentuk respons.',
     'Prompt ini tidak diperbarui sebelum ada hasil uji. Setelah menulis kode, jangan mencentang apa pun. Setelah saya kirim hasil uji, hanya yang terbukti lulus yang dicentang; yang gagal tetap [ ] dan dicatat penyebabnya.',
     'Berkas bersama yang berubah saya kirim ulang lengkap sebelum paket berikutnya. Bila saya lupa, tanya; jangan memakai versi lama dari ingatan.',
+    'Prompt ini diperbarui hanya lewat blok `prompt-update` per bagian (format di bagian 11). Jangan pernah menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat.',
 ];
 
 const STACK_RULES: Record<RepoStack, string[]> = {
@@ -159,6 +160,33 @@ function sectionFormat(repo: RepoConfig): string {
     );
 }
 
+/** Bagian 11: alur kerja dan cara memperbarui prompt per bagian (blok prompt-update). */
+function sectionWaiting(repo: RepoConfig): string {
+    const target = repo.id.toUpperCase();
+    return lines(
+        '## 11. Menunggu dari saya',
+        'Belum ada.',
+        '- Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.',
+        `- Prompt ini diperbarui lewat blok \`prompt-update\` per bagian, dengan \`target: ${target}\` (id repo huruf besar). Jangan menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat. Bagian 8 tidak diupdate karena ditulis ulang oleh bot.`,
+        '- Bentuk satu blok (satu blok per perubahan):',
+        '',
+        '```prompt-update',
+        `target: ${target}`,
+        'bagian: 9b',
+        'aksi: ganti-butir',
+        'cari: awal teks butir yang diganti',
+        '---',
+        '- teks butir baru | Dikerjakan: [x] Diuji: [x]',
+        '```',
+        '',
+        '- Isi `aksi`: `ganti-bagian`, `ganti-butir`, `hapus-butir`, `sisip-awal`, `sisip-akhir`, `sisip-setelah-butir`, `ganti-teks`, `hapus-teks`.',
+        '- `cari:` diisi awal teks butir (untuk aksi butir) atau kalimat persis (untuk aksi teks). Baris `---` memisahkan kepala blok dari isi baru. Isi baru hanya teks penggantinya; untuk `hapus-butir` dan `hapus-teks` isinya kosong.',
+        '- Utang di bagian 9b tidak dihapus. Yang selesai diganti centangnya dengan `ganti-butir`, yang baru ditambah dengan `sisip-akhir`.',
+        '- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas).',
+        '- Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.',
+    );
+}
+
 export function buildRepoPrompt(ctx: PromptContext): string {
     const { project, repo, date } = ctx;
     const commands = repo.checkCommands.map((c) => c.trim()).filter(Boolean);
@@ -228,11 +256,7 @@ export function buildRepoPrompt(ctx: PromptContext): string {
                 : 'Urutan wajib: perintah cek kode (bagian 3), lalu uji fungsi.',
             'Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.',
         ),
-        lines(
-            '## 11. Menunggu dari saya',
-            'Belum ada.',
-            '- Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.',
-        ),
+        sectionWaiting(repo),
         lines('## CHANGELOG', `- v1.0 (${date}): prompt dibuat otomatis oleh my-ai-bots-ui.`),
     ];
     return parts.join('\n\n') + '\n';
