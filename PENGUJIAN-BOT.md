@@ -240,3 +240,95 @@ collection BE belum punya script yang mengubah variabel, jadi isi changedVars be
 
 ### Belum bisa diuji
 koneksi dengan kata sandi, menunggu server MySQL yang memakai kata sandi.
+
+## Uji: <nama paket>, sisi ${repo.id}\`. Jangan menulis kata \`Uji:\` di tempat lain sebelum judul pertama
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Menu Salin berkas tampil
+  - Langkah: jalankan npm run dev, buka http://localhost:4000, lihat menu di header
+  - Hasil benar: menu "Salin berkas" ada di semua halaman, dan membukanya menampilkan halaman dengan bilah tab project dan chip repo
+  - Lulus: [x]
+3. Daftar dari blok minta-berkas
+  - Langkah: di /salin pilih repo bot, tempel teks berisi blok berlabel minta-berkas dengan dua baris - src/lib/types.ts dan - src/lib/client.ts
+  - Hasil benar: tertulis "2 path dikenali, dari blok minta-berkas"
+  - Lulus: [x]
+4. Daftar dari format jawaban lama
+  - Langkah: tempel jawaban AI lama yang memuat baris seperti "- src/lib/client.ts, src/lib/response.ts, belum ada." dan baris lain bertanda "ada di chat"
+  - Hasil benar: hanya path pada baris "belum ada" yang dikenali, sumbernya "dari baris belum ada"
+  - Lulus: [ ]
+5. Ketik path manual
+  - Langkah: kosongkan kotak, ketik dua baris: src/lib/types.ts dan src/app/page.tsx
+  - Hasil benar: 2 path dikenali, sumbernya "dari baris berisi satu path"; kalimat biasa tidak ikut terbaca
+  - Lulus: [x]
+6. Baca dan salin satu berkas
+  - Langkah: tekan Baca berkas, tekan Salin pada satu berkas, tempel hasilnya ke editor teks
+  - Hasil benar: baris pertama ### [bot] src/lib/types.ts, baris kedua pagar tiga backtick dengan label bahasa, lalu isi lengkap berkas, lalu pagar penutup; tombol berubah jadi centang
+  - Lulus: [x]
+7. Salin semua
+  - Langkah: tekan "Salin semua", tempel ke editor teks
+  - Hasil benar: semua berkas berstatus Siap tersusun berurutan, dipisah satu baris kosong
+  - Lulus: [x]
+8. Berkas yang isinya memuat pagar tiga backtick
+  - Langkah: baca src/lib/repoPrompt.ts lalu salin, periksa pagar pembuka dan penutup hasil salinan
+  - Hasil benar: pagar pembuka dan penutup lebih panjang dari tiga backtick bila isi berkas memuat deretan tiga backtick
+  - Lulus: [x]
+9. Berkas rahasia diblokir
+  - Langkah: ketik .env dan bot-config.json lalu Baca berkas
+  - Hasil benar: keduanya berstatus Diblokir dan tidak ada isi yang tampil atau tersalin
+  - Lulus: [x]
+10. Path berbahaya dan berkas tidak ada
+  - Langkah: ketik ../../Windows/win.ini dan src/tidak-ada.ts lalu Baca berkas
+  - Hasil benar: path pertama tidak dikenali atau berstatus Gagal tanpa membaca isi apa pun; path kedua berstatus Tidak ada
+  - Lulus: [x]
+11. Pindah tab project
+  - Langkah: setelah ada hasil baca, buat atau pilih tab project lain di bilah tab
+  - Hasil benar: kotak daftar dan hasil baca kosong kembali, chip repo mengikuti project yang dipilih
+  - Lulus: [x]
+12. Template prompt baru
+  - Langkah: di Pengaturan pada repo bot, buat pratinjau prompt repo (tanpa menulis), cari bagian 6b butir 1
+  - Hasil benar: butir 1 menyebut blok berlabel minta-berkas dengan baris diawali -
+  - Lulus: [x]
+13. Parser Orkestrator tidak terganggu
+  - Langkah: di Orkestrator tempel jawaban AI yang memuat blok minta-berkas di daftar periksa lalu satu file berformat ### [bot] path
+  - Hasil benar: hanya file berformat header yang muncul di daftar Terapkan; isi blok minta-berkas tidak menjadi file
+  - Lulus: [x]
+
+### Belum bisa diuji
+...` (satu baris saja).',
+
+## Uji: Perbaikan baca daftar belum ada
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Salinan dari layar (tanpa poin dan backtick)
+  - Langkah: di /salin tempel tiga baris: src/app/prompt/page.tsx, belum ada. Tempat tombol Sinkron diletakkan., src/hooks/usePromptManager.ts, belum ada. Hook yang saya perluas., dan src/lib/types.ts, ada di chat. Tidak diubah.
+  - Hasil benar: tertulis "2 path dikenali, dari baris belum ada"; src/lib/types.ts tidak ikut
+  - Lulus: [x]
+3. Beberapa path dalam satu baris
+  - Langkah: tempel src/lib/client.ts, src/lib/response.ts, src/lib/errorMessage.ts, belum ada. Ketiganya pembungkus fetch.
+  - Hasil benar: 3 path dikenali, sumbernya "dari baris belum ada"
+  - Lulus: [x]
+4. Format dengan poin dan backtick tetap terbaca
+  - Langkah: tempel - `src/lib/client.ts`, `src/lib/response.ts`, belum ada.
+  - Hasil benar: 2 path dikenali, sumbernya "dari baris belum ada"
+  - Lulus: [x]
+5. Path di kalimat penjelasan tidak ikut
+  - Langkah: tempel src/a.ts, belum ada. Acuan untuk src/b.ts dan src/c.ts.
+  - Hasil benar: hanya src/a.ts dikenali
+  - Lulus: [x]
+6. Blok minta-berkas dan ketik manual tidak berubah
+  - Langkah: ulangi uji 3 dan uji 5 dari paket sebelumnya (blok minta-berkas dua baris, lalu dua baris path polos)
+  - Hasil benar: hasil sama seperti sebelumnya
+  - Lulus: [x]
+7. Baca berkas dari hasil tempel layar
+  - Langkah: dari uji 2, tekan Baca berkas
+  - Hasil benar: path yang ada di repo berstatus Siap, yang tidak ada berstatus Tidak ada
+  - Lulus: [x]
+
+### Belum bisa diuji
+mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari judul, atau utamakan baris berawalan ## Uji:. Berkasnya sudah ada di chat, jadi bisa dikerjakan bila kamu mau (ini mengubah perilaku parser, jadi saya tunggu konfirmasi).

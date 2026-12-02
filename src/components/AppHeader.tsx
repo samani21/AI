@@ -12,6 +12,7 @@ const NAV = [
     { href: '/', label: 'Orkestrator' },
     { href: '/postman', label: 'Postman' },
     { href: '/database', label: 'Database' },
+    { href: '/salin', label: 'Salin berkas' },
     { href: '/prompt', label: 'Prompt' },
 ] as const;
 

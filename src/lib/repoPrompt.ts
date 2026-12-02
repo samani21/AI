@@ -122,7 +122,7 @@ function sectionFormat(repo: RepoConfig): string {
         'Perubahan satu atau dua baris di file yang TIDAK saya kirim: tulis di bagian tersendiri berjudul `## Edit manual` di akhir kode. Per file pakai judul biasa seperti `**Di file src/contoh.ts**` (bukan header file), lalu baris lama dan baris pengganti dalam dua blok berpagar tanpa header file. Utamakan meminta file lalu menulisnya utuh.',
     ];
     const answerSteps = [
-        'Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, minta lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada.',
+        'Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, tulis SEMUA yang belum ada sebagai satu blok kode berlabel `minta-berkas` (satu path per baris, diawali `- `, tanpa teks lain di dalam blok; contoh isi: `- src/lib/contoh.ts`), lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada. Bila semua berkas sudah ada, blok itu tidak perlu ditulis. Blok ini dibaca halaman Salin berkas di bot.',
         'Ringkasan singkat: apa yang berubah, apa yang dipertahankan, dan dampak ke repo lain. Perubahan kontrak diumumkan di sini sebelum kode.',
         'Kode per file, sesuai 6a.',
         'Perintah dalam blok `powershell` (asumsi Windows), satu perintah per baris, tanpa header file. Seed: `npx tsx scripts/<nama>.ts`, pembersihannya `npx tsx scripts/<nama>.ts --hapus` (bot mengenali dua pola ini).',

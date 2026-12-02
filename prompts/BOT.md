@@ -25,6 +25,7 @@ Format yang disarankan, satu butir per baris:
 Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain), baru kodenya ditulis.
 
 - `POST /api/database`: body `{ action: 'list' | 'save' | 'delete' | 'schema', tabId, id?, connection? }`; respons `{ success, message?, connections?, connection?, schema? }`; kode error 400, 404, 502, 504. Hanya dipakai halaman Database repo ini, tidak dipakai repo lain. Kata sandi koneksi tidak pernah ada di respons (hanya `hasPassword`).
+- `POST /api/read-files`: body `{ repoId, tabId?, paths }`; respons `{ success, message?, repoId?, files? }`, tiap berkas `{ path, status, content?, message? }` dengan status `ok`, `tidak-ada`, `diblokir`, `terlalu-besar`, `bukan-teks`, atau `error`; kode error 400 dan 409. Hanya dipakai halaman Salin berkas repo ini, tidak dipakai repo lain. Berkas rahasia (`.env*`, kunci, `bot-config.json`, `bot-projects.json`, `bot-databases/`, `node_modules/`, `.git/`) diblokir dan isinya tidak pernah dikirim.
 
 ## 5. Aturan kerja
 1. Satu file per blok kode, path di atasnya, kode lengkap siap salin (tanpa "sisanya sama").
@@ -219,7 +220,8 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 4 selesai: `sisip-awal` dengan isi kosong tidak lagi berstatus Siap, sekarang Manual (`src/lib/promptApply.ts`).
 - Paket 5 selesai: template prompt repo hasil setup memuat aturan dan penjelasan blok `prompt-update` per bagian (aturan kerja butir 10 dan bagian 11, `target` otomatis memakai id repo huruf besar), jadi AI tidak lagi menulis ulang seluruh prompt (`src/lib/repoPrompt.ts`).
 - Paket 6 selesai: halaman Database (`/database`). Satu tab per database, daftar tabel, struktur kolom dan index, relasi keluar dan masuk, serta tombol salin per tabel dan semua tabel. Daftar koneksi disimpan per tab project di `bot-databases/<idTab>.json` (`src/app/api/database/route.ts`, `src/lib/dbConnections.ts`, `src/lib/dbSchema.ts`).
-- Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
+- Paket 7 selesai: halaman Salin berkas (`/salin`). Tempel jawaban AI atau ketik path, pilih repo, baca berkas, lalu salin per berkas atau semua dalam format `### [tag] path` dan blok kode berpagar (`src/lib/fileRequest.ts`, `src/app/api/read-files/route.ts`, `src/hooks/useFileCopy.ts`). Template prompt repo butir 6b-1 kini meminta blok `minta-berkas` (`src/lib/repoPrompt.ts`).
+- Paket berikutnya: Paket 8, tombol Sinkron di halaman Prompt (bagian 11 dilewati, tidak ikut disinkron). Lalu penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
 - Di repo BE: collection `be-usahaku-fondasi` belum punya `pm.test`.
@@ -249,6 +251,11 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 - Prompt repo yang sudah ada (mis. BE Usahaku Store) belum mendapat aturan `prompt-update` karena `mergeRepoPrompt` hanya mengganti bagian 8; perlu ditambahkan sekali lewat blok `prompt-update`, atau `mergeRepoPrompt` diubah | Dikerjakan: [ ] Diuji: [ ]
 - Halaman Database (koneksi tanpa kata sandi): tab per database, daftar tabel, struktur, relasi keluar dan masuk, salin struktur per tabel dan semua tabel, kata sandi tidak dikirim ke browser | Dikerjakan: [x] Diuji: [x]
 - `bot-databases/` menyimpan kata sandi koneksi sebagai teks biasa dan belum ada di `.gitignore` | Dikerjakan: [ ] Diuji: [ ]
+- Halaman Salin berkas (`/salin`): baca berkas repo dari daftar yang ditempel atau diketik, blokir berkas rahasia, salin per berkas atau semua dalam format `### [tag] path` | Dikerjakan: [x] Diuji: [x]
+- Pembaca daftar berkas membaca format "belum ada" dari salinan layar (tanpa poin dan backtick), path diambil hanya dari bagian sebelum kata "belum ada" | Dikerjakan: [x] Diuji: [x]
+- Template prompt repo meminta blok `minta-berkas` di daftar periksa berkas (butir 6b-1) | Dikerjakan: [x] Diuji: [x]
+- `extractMeta` di `src/lib/claudeParser.ts` memakai kemunculan pertama `Uji:` dan `Belum bisa diuji:` di seluruh teks, termasuk di dalam blok kode, sehingga judul paket dan catatan "Belum bisa diuji" bisa rusak bila kode yang memuat kata itu ikut tertempel | Dikerjakan: [ ] Diuji: [ ]
+- Prompt BOT yang sudah ada belum memuat aturan blok `minta-berkas` di bagian 6b butir 1; menunggu Paket 8 (Sinkron) atau perubahan lewat `ganti-butir` | Dikerjakan: [ ] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -270,6 +277,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 - Blok `prompt-update` yang ditulis Claude selalu ditutup dengan baris `akhir-update`, dan kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v2.1 (2026-12-02): halaman Salin berkas (`/salin`). Tempel jawaban AI (blok `minta-berkas`, baris "belum ada", atau salinan layar) atau ketik path, pilih repo, baca berkas, salin per berkas atau semua dalam format `### [tag] path` dan blok kode berpagar. Berkas rahasia diblokir. Template prompt repo kini meminta blok `minta-berkas`. Lulus uji 13 dari 13 (paket awal) dan 7 dari 7 (perbaikan pembaca "belum ada").
 - v2.0 (2026-12-02): halaman Database (`/database`). Satu tab per database, daftar tabel dengan tombol salin struktur dan relasi, detail kolom, index, relasi keluar dan masuk, daftar disimpan per tab project di `bot-databases/<idTab>.json`. Lulus uji 12 dari 12 (1 uji belum bisa diuji: koneksi dengan kata sandi; percobaan di server lokal ditolak MySQL dengan ERROR 1045, penyebabnya belum diperiksa).
 - v1.9 (2026-12-02): template prompt repo hasil setup kini memuat aturan dan penjelasan blok `prompt-update` per bagian (aturan kerja butir 10, bagian 11 dengan contoh blok, daftar `aksi`, dan penutup `akhir-update`), sehingga AI tidak menulis ulang seluruh prompt. Lulus uji 6 dari 6.
 - v1.8 (2026-12-02): `sisip-awal` dengan isi kosong kini berstatus Manual, jadi tempelan rusak tidak bisa diterapkan. Lulus uji 4 dari 4.
