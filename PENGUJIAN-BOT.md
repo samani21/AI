@@ -367,3 +367,54 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: tempel jawaban lengkap Paket 7 (header file, blok powershell, catatan uji dengan judul sisi bot)
   - Hasil benar: jumlah file di daftar Terapkan sama seperti sebelumnya, uji masuk ke tab repo bot, dan nama paket sesuai judul asli
   - Lulus: [x]
+
+## Uji: Sinkron aturan prompt
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Tombol Sinkron tampil
+  - Langkah: buka http://localhost:4000/prompt, lihat kartu "Prompt tersimpan"
+  - Hasil benar: tiap target punya tombol Sinkron di samping Salin dan Hapus; tombol Salin, Hapus, dan Salin semua tetap berfungsi
+  - Lulus: [x]
+3. Pratinjau tanpa menulis
+  - Langkah: catat tanggal ubah berkas prompts/BOT.md, tekan Sinkron pada target BOT (project aktif memuat repo bot), lalu lihat tanggal ubah lagi
+  - Hasil benar: kartu "Sinkron aturan: BOT" muncul dengan daftar bagian 5, 6, 6a, 6b, 6c, 7, dan 10 beserta status; tanggal ubah berkas tidak berubah; tidak ada checkbox yang tercentang
+  - Lulus: [x]
+4. Selisih bagian 6b
+  - Langkah: pada pratinjau BOT, buka "Lihat selisih" di bagian 6b
+  - Hasil benar: bagian 6b berstatus Beda, dan baris tambahan (+) memuat kata minta-berkas
+  - Lulus: [x]
+5. Menerapkan satu bagian
+  - Langkah: centang hanya bagian 6b, tekan Terapkan, lalu bandingkan prompts/BOT.md dengan berkas cadangan terbaru di prompt-backups/
+  - Hasil benar: muncul pesan sukses berisi nama cadangan; hanya bagian 6b yang berbeda antara berkas baru dan cadangan
+  - Lulus: [x]
+6. Bagian yang dilewati utuh
+  - Langkah: dari perbandingan uji 5, periksa bagian 11, 9a, 9b, CHANGELOG, dan 8
+  - Hasil benar: kelimanya persis sama dengan cadangan
+  - Lulus: [x]
+7. Sinkron ulang
+  - Langkah: tekan Sinkron pada BOT lagi
+  - Hasil benar: bagian 6b berstatus Sama dan checkbox-nya mati; bagian lain yang tidak dicentang di uji 5 tetap berstatus sebelumnya
+  - Lulus: [x]
+8. Pilih semua yang beda
+  - Langkah: pada pratinjau yang masih punya bagian Beda, tekan "Pilih semua yang beda", lalu Terapkan
+  - Hasil benar: semua bagian Beda tercentang, hanya bagian itu yang ditulis, dan setelah itu Sinkron ulang menampilkan semuanya Sama
+  - Lulus: [x]
+9. Target bukan repo di project aktif
+  - Langkah: pilih tab project Usahaku Store di halaman lain, buka /prompt, tekan Sinkron pada BOT
+  - Hasil benar: muncul pesan galat yang menyebut BOT bukan repo di project aktif dan menyuruh pindah tab; berkas prompt tidak berubah
+  - Lulus: [x]
+10. Tab berpindah antara pratinjau dan Terapkan
+  - Langkah: buka pratinjau BOT dan centang satu bagian, di jendela browser lain pindah tab project aktif, lalu tekan Terapkan di jendela pertama
+  - Hasil benar: muncul pesan bahwa tab aktif sudah berpindah, dan berkas prompt tidak berubah
+  - Lulus: [x]
+11. Bagian yang hilang ditambahkan di urutan yang benar
+  - Langkah: salin dulu prompts/BOT.md sebagai cadangan pribadi, hapus seluruh bagian 10 dari berkas itu, tekan Sinkron BOT, centang bagian 10, Terapkan
+  - Hasil benar: bagian 10 berstatus Belum ada sebelum diterapkan, lalu muncul kembali di antara bagian 9 dan bagian 11 (tidak di antara 7 dan 8)
+  - Lulus: [x]
+12. Fitur lain tidak terganggu
+  - Langkah: tempel satu blok prompt-update kecil di kartu Update lalu Periksa; tekan Salin BOT
+  - Hasil benar: Periksa menampilkan hasil seperti biasa, dan Salin BOT menyalin isi prompt terbaru
+  - Lulus: [x]

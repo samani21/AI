@@ -26,6 +26,7 @@ Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain)
 
 - `POST /api/database`: body `{ action: 'list' | 'save' | 'delete' | 'schema', tabId, id?, connection? }`; respons `{ success, message?, connections?, connection?, schema? }`; kode error 400, 404, 502, 504. Hanya dipakai halaman Database repo ini, tidak dipakai repo lain. Kata sandi koneksi tidak pernah ada di respons (hanya `hasPassword`).
 - `POST /api/read-files`: body `{ repoId, tabId?, paths }`; respons `{ success, message?, repoId?, files? }`, tiap berkas `{ path, status, content?, message? }` dengan status `ok`, `tidak-ada`, `diblokir`, `terlalu-besar`, `bukan-teks`, atau `error`; kode error 400 dan 409. Hanya dipakai halaman Salin berkas repo ini, tidak dipakai repo lain. Berkas rahasia (`.env*`, kunci, `bot-config.json`, `bot-projects.json`, `bot-databases/`, `node_modules/`, `.git/`) diblokir dan isinya tidak pernah dikirim.
+- `POST /api/prompt/sync`: body `{ target, apply?, tabId?, sections? }`; respons `{ success, message?, target?, repoId?, project?, tabId?, sections?, applied?, backupFile?, state? }`, tiap bagian `{ id, title, status, removed, added }` dengan status `sama`, `beda`, atau `belum-ada`; kode error 400 dan 409. Hanya dipakai halaman Prompt repo ini, tidak dipakai repo lain. Hanya bagian 5, 6, 6a, 6b, 6c, 7, dan 10 yang disinkron; bagian 11 dan bagian isian manual tidak pernah disentuh.
 
 ## 5. Aturan kerja
 1. Satu file per blok kode, path di atasnya, kode lengkap siap salin (tanpa "sisanya sama").
@@ -37,9 +38,10 @@ Perubahan kontrak diumumkan dulu di ringkasan (apa, kenapa, dampak ke repo lain)
 7. Jawaban pertama setiap paket berupa daftar periksa berkas (bagian 6b butir 1). Bila ada berkas yang belum ada di chat, minta lalu BERHENTI: jangan menulis kode dan jangan menebak nama ekspor, prop, tipe, atau bentuk respons.
 8. Prompt ini tidak diperbarui sebelum ada hasil uji. Setelah menulis kode, jangan mencentang apa pun. Setelah saya kirim hasil uji, hanya yang terbukti lulus yang dicentang; yang gagal tetap [ ] dan dicatat penyebabnya.
 9. Berkas bersama yang berubah saya kirim ulang lengkap sebelum paket berikutnya. Bila saya lupa, tanya; jangan memakai versi lama dari ingatan.
-10. TypeScript strict, tanpa `any`. Error ditangkap sebagai `unknown`.
-11. Ikuti gaya kode yang sudah ada (indentasi, kutip, titik koma).
-12. Dependensi baru disebut dulu, jangan dipasang diam-diam.
+10. Prompt ini diperbarui hanya lewat blok `prompt-update` per bagian (format di bagian 11). Jangan pernah menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat.
+11. TypeScript strict, tanpa `any`. Error ditangkap sebagai `unknown`.
+12. Ikuti gaya kode yang sudah ada (indentasi, kutip, titik koma).
+13. Dependensi baru disebut dulu, jangan dipasang diam-diam.
 
 ## 6. Format jawaban
 Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke repo. Format yang salah membuat file tidak terbaca atau, lebih buruk, menimpa file asli dengan potongan. Patuhi semuanya.
@@ -53,7 +55,7 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 6. Perubahan satu atau dua baris di file yang TIDAK saya kirim: tulis di bagian tersendiri berjudul `## Edit manual` di akhir kode. Per file pakai judul biasa seperti `**Di file src/contoh.ts**` (bukan header file), lalu baris lama dan baris pengganti dalam dua blok berpagar tanpa header file. Utamakan meminta file lalu menulisnya utuh.
 
 ### 6b. Urutan jawaban (selalu urut)
-1. Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, minta lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada.
+1. Daftar periksa berkas: tiap berkas yang akan diubah dan yang akan diimpor ditandai "ada di chat" atau "belum ada". Bila ada yang belum ada, tulis SEMUA yang belum ada sebagai satu blok kode berlabel `minta-berkas` (satu path per baris, diawali `- `, tanpa teks lain di dalam blok; contoh isi: `- src/lib/contoh.ts`), lalu BERHENTI; butir berikutnya baru dikerjakan setelah semuanya ada. Bila semua berkas sudah ada, blok itu tidak perlu ditulis. Blok ini dibaca halaman Salin berkas di bot.
 2. Ringkasan singkat: apa yang berubah, apa yang dipertahankan, dan dampak ke repo lain. Perubahan kontrak diumumkan di sini sebelum kode.
 3. Kode per file, sesuai 6a.
 4. Perintah dalam blok `powershell` (asumsi Windows), satu perintah per baris, tanpa header file. Seed: `npx tsx scripts/<nama>.ts`, pembersihannya `npx tsx scripts/<nama>.ts --hapus` (bot mengenali dua pola ini).
@@ -221,7 +223,8 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 5 selesai: template prompt repo hasil setup memuat aturan dan penjelasan blok `prompt-update` per bagian (aturan kerja butir 10 dan bagian 11, `target` otomatis memakai id repo huruf besar), jadi AI tidak lagi menulis ulang seluruh prompt (`src/lib/repoPrompt.ts`).
 - Paket 6 selesai: halaman Database (`/database`). Satu tab per database, daftar tabel, struktur kolom dan index, relasi keluar dan masuk, serta tombol salin per tabel dan semua tabel. Daftar koneksi disimpan per tab project di `bot-databases/<idTab>.json` (`src/app/api/database/route.ts`, `src/lib/dbConnections.ts`, `src/lib/dbSchema.ts`).
 - Paket 7 selesai: halaman Salin berkas (`/salin`). Tempel jawaban AI atau ketik path, pilih repo, baca berkas, lalu salin per berkas atau semua dalam format `### [tag] path` dan blok kode berpagar (`src/lib/fileRequest.ts`, `src/app/api/read-files/route.ts`, `src/hooks/useFileCopy.ts`). Template prompt repo butir 6b-1 kini meminta blok `minta-berkas` (`src/lib/repoPrompt.ts`). Perbaikan menyusul: pembaca "belum ada" menerima salinan layar, dan `extractMeta` tidak lagi membaca judul dari dalam kode (`src/lib/claudeParser.ts`).
-- Paket berikutnya: Paket 8, tombol Sinkron di halaman Prompt (bagian 11 dilewati, tidak ikut disinkron). Lalu penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
+- Paket 8 selesai: tombol Sinkron di halaman Prompt. Bagian aturan prompt tersimpan (5, 6, 6a, 6b, 6c, 7, 10) dibandingkan dengan template terbaru, selisih ditampilkan per bagian, dan hanya bagian yang dicentang yang ditulis dengan cadangan lebih dulu. Bagian 11 dilewati (`src/lib/promptSync.ts`, `src/app/api/prompt/sync/route.ts`, `src/components/PromptSyncCard.tsx`, `src/hooks/usePromptManager.ts`, `src/components/PromptOverviewCard.tsx`, `src/app/prompt/page.tsx`).
+- Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
 - Di repo BE: collection `be-usahaku-fondasi` belum punya `pm.test`.
@@ -248,15 +251,17 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 
 - Template prompt repo hasil setup memuat aturan dan penjelasan blok `prompt-update` per bagian, `target` mengikuti id repo | Dikerjakan: [x] Diuji: [x]
-- Prompt repo yang sudah ada (mis. BE Usahaku Store) belum mendapat aturan `prompt-update` karena `mergeRepoPrompt` hanya mengganti bagian 8; perlu ditambahkan sekali lewat blok `prompt-update`, atau `mergeRepoPrompt` diubah | Dikerjakan: [ ] Diuji: [ ]
+- Prompt repo yang sudah ada (mis. BE Usahaku Store) belum mendapat aturan `prompt-update` karena `mergeRepoPrompt` hanya mengganti bagian 8; kini bisa diselesaikan lewat tombol Sinkron di halaman Prompt (bagian 5, 6, 7, 10) | Dikerjakan: [x] Diuji: [x]
 - Halaman Database (koneksi tanpa kata sandi): tab per database, daftar tabel, struktur, relasi keluar dan masuk, salin struktur per tabel dan semua tabel, kata sandi tidak dikirim ke browser | Dikerjakan: [x] Diuji: [x]
 - `bot-databases/` menyimpan kata sandi koneksi sebagai teks biasa dan belum ada di `.gitignore` | Dikerjakan: [ ] Diuji: [ ]
 - Halaman Salin berkas (`/salin`): baca berkas repo dari daftar yang ditempel atau diketik, blokir berkas rahasia, salin per berkas atau semua dalam format `### [tag] path` | Dikerjakan: [x] Diuji: [x]
 - Pembaca daftar berkas membaca format "belum ada" dari salinan layar (tanpa poin dan backtick), path diambil hanya dari bagian sebelum kata "belum ada" | Dikerjakan: [x] Diuji: [x]
 - Template prompt repo meminta blok `minta-berkas` di daftar periksa berkas (butir 6b-1) | Dikerjakan: [x] Diuji: [x]
 - `extractMeta` di `src/lib/claudeParser.ts`: judul paket dan catatan belum bisa diuji kini hanya dibaca dari awal baris, baris di luar blok berpagar diutamakan, isi pagar hanya cadangan | Dikerjakan: [x] Diuji: [x]
-- Prompt BOT yang sudah ada belum memuat aturan blok `minta-berkas` di bagian 6b butir 1; menunggu Paket 8 (Sinkron) atau perubahan lewat `ganti-butir` | Dikerjakan: [ ] Diuji: [ ]
+- Prompt BOT yang sudah ada belum memuat aturan blok `minta-berkas` di bagian 6b butir 1; diselesaikan lewat tombol Sinkron | Dikerjakan: [x] Diuji: [x]
 - `extractTests` dan deteksi perintah seed di `src/lib/claudeParser.ts` masih membaca seluruh teks termasuk isi blok berpagar; belum ada gejala, diperbaiki bila muncul uji ganda dari kode yang tertempel | Dikerjakan: [ ] Diuji: [ ]
+- Tombol Sinkron di halaman Prompt: bandingkan bagian aturan dengan template terbaru, pilih per bagian, cadangan sebelum menulis, bagian 11 dilewati, penjaga tab aktif | Dikerjakan: [x] Diuji: [x]
+- Halaman `/prompt` belum punya bilah tab project, sehingga pindah project harus dari halaman lain; kartu Sinkron hanya menampilkan nama project yang dipakai | Dikerjakan: [ ] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -278,6 +283,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 - Blok `prompt-update` yang ditulis Claude selalu ditutup dengan baris `akhir-update`, dan kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v2.3 (2026-12-02): tombol Sinkron di halaman Prompt. Aturan prompt tersimpan (bagian 5, 6, 7, 10) dibandingkan dengan template terbaru, selisih dilihat per bagian, lalu hanya bagian yang dicentang yang diterapkan dengan cadangan lebih dulu. Bagian 11 dan bagian isian manual tidak disentuh. Penjaga tab aktif mencegah menulis ke project yang salah. Lulus uji 12 dari 12.
 - v2.2 (2026-12-02): `extractMeta` di parser jawaban hanya membaca judul paket dan catatan belum bisa diuji dari awal baris, mengutamakan baris di luar blok berpagar, sehingga kode yang tertempel tidak lagi merusak nama paket. Pembaca daftar "belum ada" di halaman Salin berkas menerima salinan layar tanpa poin dan backtick. Lulus uji 8 dari 8 dan 7 dari 7.
 - v2.1 (2026-12-02): halaman Salin berkas (`/salin`). Tempel jawaban AI (blok `minta-berkas`, baris "belum ada", atau salinan layar) atau ketik path, pilih repo, baca berkas, salin per berkas atau semua dalam format `### [tag] path` dan blok kode berpagar. Berkas rahasia diblokir. Template prompt repo kini meminta blok `minta-berkas`. Lulus uji 13 dari 13 (paket awal) dan 7 dari 7 (perbaikan pembaca "belum ada").
 - v2.0 (2026-12-02): halaman Database (`/database`). Satu tab per database, daftar tabel dengan tombol salin struktur dan relasi, detail kolom, index, relasi keluar dan masuk, daftar disimpan per tab project di `bot-databases/<idTab>.json`. Lulus uji 12 dari 12 (1 uji belum bisa diuji: koneksi dengan kata sandi; percobaan di server lokal ditolak MySQL dengan ERROR 1045, penyebabnya belum diperiksa).

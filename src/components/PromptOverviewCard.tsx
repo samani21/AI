@@ -1,4 +1,4 @@
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, RefreshCw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { CopyKind } from '@/hooks/usePromptManager';
 import type { PromptState, PromptTarget } from '@/lib/promptTypes';
@@ -11,12 +11,13 @@ interface Props {
     busy: string | null;
     onCopy: (kind: CopyKind) => void;
     onDelete: (target: PromptTarget) => void;
+    onSync: (target: PromptTarget) => void;
 }
 
 // Kelas Tailwind ditulis utuh supaya terdeteksi saat build.
 const COLORS = ['text-fe', 'text-be', 'text-sun', 'text-pm'];
 
-export function PromptOverviewCard({ state, loading, busy, onCopy, onDelete }: Props) {
+export function PromptOverviewCard({ state, loading, busy, onCopy, onDelete, onSync }: Props) {
     const [confirming, setConfirming] = useState<PromptTarget | null>(null);
     const targets = (state?.targets ?? []).filter((t) => (state?.docs[t] ?? '').trim() !== '');
     const locked = busy !== null;
@@ -65,6 +66,14 @@ export function PromptOverviewCard({ state, loading, busy, onCopy, onDelete }: P
                                             <>
                                                 <Button onClick={() => onCopy(t)} icon={<Copy className="size-3.5" aria-hidden />}>
                                                     Salin {t}
+                                                </Button>
+                                                <Button
+                                                    disabled={locked}
+                                                    loading={busy === `SYNC:${t}`}
+                                                    onClick={() => onSync(t)}
+                                                    icon={<RefreshCw className="size-3.5" aria-hidden />}
+                                                >
+                                                    Sinkron
                                                 </Button>
                                                 <Button
                                                     variant="ghost"

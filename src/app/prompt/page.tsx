@@ -3,6 +3,7 @@
 import { AppHeader } from '@/components/AppHeader';
 import { PromptImportCard } from '@/components/PromptImportCard';
 import { PromptOverviewCard } from '@/components/PromptOverviewCard';
+import { PromptSyncCard } from '@/components/PromptSyncCard';
 import { PromptUpdateCard } from '@/components/PromptUpdateCard';
 import { usePromptManager } from '@/hooks/usePromptManager';
 
@@ -37,7 +38,18 @@ export default function PromptPage() {
                             busy={p.busy}
                             onCopy={p.copyPrompt}
                             onDelete={p.deleteTarget}
+                            onSync={p.openSync}
                         />
+                        {p.sync && (
+                            <PromptSyncCard
+                                sync={p.sync}
+                                busy={p.busy}
+                                onToggle={p.toggleSync}
+                                onSelectAll={p.selectAllSync}
+                                onApply={p.runSync}
+                                onClose={p.closeSync}
+                            />
+                        )}
                         <PromptImportCard
                             targets={targets}
                             value={p.importText}

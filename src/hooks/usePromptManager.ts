@@ -9,6 +9,7 @@ import type {
     PromptTarget,
     PromptUpdateResponse,
 } from '@/lib/promptTypes';
+import type { PromptSyncResponse, SyncSection } from '@/lib/promptSync';
 
 export interface Notice {
     variant: 'success' | 'error';
@@ -16,6 +17,17 @@ export interface Notice {
 }
 
 export type CopyKind = PromptTarget | 'ALL';
+
+/** Pratinjau sinkron yang sedang dibuka untuk satu target. */
+export interface SyncView {
+    target: PromptTarget;
+    repoId: string;
+    project: string;
+    tabId: string;
+    sections: SyncSection[];
+    /** Id bagian yang dicentang untuk diterapkan. */
+    selected: string[];
+}
 
 interface PromptChangeResponse extends PromptStateResponse {
     backupFile?: string | null;
@@ -33,6 +45,7 @@ export function usePromptManager() {
     const [importText, setImportText] = useState('');
     const [updateText, setUpdateTextRaw] = useState('');
     const [preview, setPreview] = useState<PromptUpdateResponse | null>(null);
+    const [sync, setSync] = useState<SyncView | null>(null);
 
     useEffect(() => {
         let cancelled = false;
@@ -80,6 +93,7 @@ export function usePromptManager() {
             }
             setState(data.state);
             setImportText('');
+            setSync(null);
             const name = data.target ?? 'prompt';
             setNotice({
                 variant: 'success',
@@ -98,6 +112,7 @@ export function usePromptManager() {
             }
             setState(data.state);
             setPreview(null);
+            setSync(null);
             setNotice({
                 variant: 'success',
                 message: `Prompt ${target} dihapus.${data.backupFile ? ` Cadangan: ${data.backupFile}` : ''}`,
@@ -116,12 +131,73 @@ export function usePromptManager() {
             if (apply && data.state) {
                 setState(data.state);
                 setUpdateTextRaw('');
+                setSync(null);
                 setNotice({
                     variant: 'success',
                     message: `${data.appliedCount ?? 0} operasi diterapkan.${data.backupFile ? ` Cadangan: ${data.backupFile}` : ''}`,
                 });
             }
         });
+
+    /** Bandingkan bagian aturan prompt target dengan template terbaru; belum menulis apa pun. */
+    const openSync = (target: PromptTarget) =>
+        withBusy(`SYNC:${target}`, async () => {
+            const data = await postJson<PromptSyncResponse>('/api/prompt/sync', { target });
+            if (!data.success || !data.sections) {
+                setSync(null);
+                setNotice({ variant: 'error', message: data.message ?? 'Gagal memeriksa sinkron.' });
+                return;
+            }
+            setSync({
+                target,
+                repoId: data.repoId ?? '',
+                project: data.project ?? '',
+                tabId: data.tabId ?? '',
+                sections: data.sections,
+                selected: [],
+            });
+        });
+
+    const toggleSync = (id: string) =>
+        setSync((cur) =>
+            cur
+                ? {
+                      ...cur,
+                      selected: cur.selected.includes(id) ? cur.selected.filter((x) => x !== id) : [...cur.selected, id],
+                  }
+                : cur,
+        );
+
+    const selectAllSync = () =>
+        setSync((cur) =>
+            cur ? { ...cur, selected: cur.sections.filter((s) => s.status !== 'sama').map((s) => s.id) } : cur,
+        );
+
+    const closeSync = () => setSync(null);
+
+    const runSync = async () => {
+        if (!sync || sync.selected.length === 0) return;
+        const view = sync;
+        await withBusy('SYNC_APPLY', async () => {
+            const data = await postJson<PromptSyncResponse>('/api/prompt/sync', {
+                target: view.target,
+                apply: true,
+                tabId: view.tabId,
+                sections: view.selected,
+            });
+            if (!data.success || !data.state) {
+                setNotice({ variant: 'error', message: data.message ?? 'Sinkron gagal.' });
+                return;
+            }
+            setState(data.state);
+            setSync(null);
+            setPreview(null);
+            setNotice({
+                variant: 'success',
+                message: `Prompt ${view.target}: bagian ${(data.applied ?? []).join(', ')} disinkron.${data.backupFile ? ` Cadangan: ${data.backupFile}` : ''}`,
+            });
+        });
+    };
 
     const copyText = async (text: string, label: string) => {
         try {
@@ -153,12 +229,18 @@ export function usePromptManager() {
         importText,
         updateText,
         preview,
+        sync,
         setImportText,
         setUpdateText,
         importDocs,
         deleteTarget,
         checkUpdate: () => runUpdate(false),
         applyUpdate: () => runUpdate(true),
+        openSync,
+        toggleSync,
+        selectAllSync,
+        closeSync,
+        runSync,
         copyPrompt,
         copyText,
     };
