@@ -21,7 +21,8 @@ import type {
 type StatusMap = Record<string, boolean>;
 type StatusState = Record<TestSide, StatusMap>;
 
-export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig) {
+/** `tabId` = id tab project aktif; path koleksi hasil Terapkan disimpan untuk tab ini saja. */
+export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig, tabId: string) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [applyResults, setApplyResults] = useState<ApplyResultItem[]>([]);
   const [terminalLogs, setTerminalLogs] = useState('');
@@ -67,7 +68,7 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig)
       setApplyResults(results);
       // Halaman Postman baru terbuka setelah koleksi benar-benar tertulis ke repo.
       const applied = results.find((r) => r.target === 'POSTMAN' && r.status === 'ok');
-      if (applied) savePostmanPath(applied.path);
+      if (applied) savePostmanPath(tabId, applied.path);
     });
   };
 

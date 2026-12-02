@@ -113,3 +113,46 @@
   - Langkah: tempel hasil salin layar empat blok prompt-update target DEMO berurutan (bagian 0, 9b, 11, changelog) diikuti judul "Bagian prompt yang akan diupdate" dengan daftar. Klik Periksa.
   - Hasil benar: empat operasi terbaca, tidak ada tambahan operasi, dan teks daftar di bawahnya tidak muncul di ringkasan perubahan.
   - Lulus: [x]
+
+
+## Uji: Postman per project
+### BOT
+1. Typecheck lulus
+  - Langkah: jalankan npm run typecheck di folder repo.
+  - Hasil benar: selesai tanpa error. Bila ada pemanggil useOrchestrator atau usePostmanEditor di berkas lain yang belum saya lihat, error muncul di sini dan kirim ke saya.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: jalankan npm run lint.
+  - Hasil benar: selesai tanpa error baru.
+  - Lulus: [x]
+3. Tab utama mempertahankan data lama
+  - Langkah: pastikan folder postman-env belum ada dan postman-env.json lama masih berisi variabel. Jalankan npm run dev, buka http://localhost:4000/postman di tab project pertama (p-main).
+  - Hasil benar: bilah tab project tampil di atas. Variabel dari postman-env.json lama muncul di panel Env Postman. Path koleksi yang dibuka sebelumnya masih terbuka.
+  - Lulus: [x]
+4. Tab baru mulai kosong
+  - Langkah: di halaman Postman, tekan tombol + di bilah tab untuk membuat project baru, lalu buka panel Env Postman.
+  - Hasil benar: halaman dimuat ulang. Belum ada koleksi yang dibuka (muncul pesan "Belum ada koleksi yang dibuka") dan panel env menampilkan "Belum ada variabel".
+  - Lulus: [x]
+5. Path koleksi terpisah per tab
+  - Langkah: di tab baru, isi Pengaturan repo BE lewat halaman Orkestrator bila perlu, lalu di halaman Postman pilih atau buka satu collection. Pindah ke tab pertama, lalu kembali ke tab baru.
+  - Hasil benar: tab pertama tetap membuka koleksi lamanya, tab baru tetap membuka koleksi yang dipilih tadi. Membuka koleksi di satu tab tidak mengubah tab lain.
+  - Lulus: [x]
+6. Env terpisah per tab
+  - Langkah: di tab baru, tambah variabel coba_b bernilai 2, tekan "Simpan env". Pindah ke tab pertama, buka panel env. Lalu kembali ke tab baru.
+  - Hasil benar: tab pertama tidak punya coba_b. Tab baru masih punya coba_b. Perintah Get-ChildItem postman-env menampilkan berkas milik tab baru.
+  - Lulus: [x]
+7. Env lama tidak ditimpa
+  - Langkah: di tab pertama, ubah satu variabel lalu "Simpan env". Jalankan Get-ChildItem postman-env dan Get-Content postman-env.json.
+  - Hasil benar: berkas p-main.json muncul di folder postman-env dengan perubahan itu. Isi postman-env.json lama tidak berubah.
+  - Lulus: [x]
+8. Terapkan dari Orkestrator membuka koleksi di tab yang benar
+  - Langkah: di Orkestrator tab A, tempel jawaban Claude yang berisi satu berkas koleksi Postman, tekan "Terapkan". Buka halaman Postman di tab A, lalu pindah ke tab B.
+  - Hasil benar: tab A membuka koleksi hasil Terapkan, tab B tidak ikut terbuka.
+  - Lulus: [x]
+9. Ekspor env hanya memuat env tab aktif
+  - Langkah: di tab baru, tekan "Ekspor env" lalu buka berkas yang terunduh.
+  - Hasil benar: berkas memuat coba_b dan nilai bawaan Pengaturan tab itu, dan tidak memuat variabel tersimpan milik tab pertama.
+  - Lulus: [x]
+
+### Belum bisa diuji
+collection BE belum punya script yang mengubah variabel, jadi isi changedVars belum bisa dipastikan lewat Play.

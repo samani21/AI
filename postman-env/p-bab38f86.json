@@ -1,0 +1,8 @@
+[
+  {
+    "key": "baseUrl",
+    "value": "http://localhost:8000",
+    "secret": false,
+    "enabled": true
+  }
+]

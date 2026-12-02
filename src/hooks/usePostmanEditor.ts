@@ -76,8 +76,13 @@ function describeResult(label: string, summary: PostmanSummary): string {
     return `${label}: ${passed}/${summary.totalAssertions} assertion lulus${requestPart}.`;
 }
 
-export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
-    const postmanPath = useSyncExternalStore(subscribePostmanPath, readPostmanPath, serverSnapshot);
+/** `tabId` = id tab project aktif; path koleksi disimpan terpisah untuk tiap tab. */
+export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions = {}) {
+    const postmanPath = useSyncExternalStore(
+        subscribePostmanPath,
+        () => readPostmanPath(tabId),
+        serverSnapshot,
+    );
     const [reloadKey, setReloadKey] = useState(0);
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [draftBox, setDraftBox] = useState<Box<Draft>>({ path: null, map: EMPTY_DRAFTS });
@@ -120,7 +125,7 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [tabId]);
 
     const current = loaded && loaded.stamp === stamp ? loaded : null;
     const requests = current?.requests ?? EMPTY_REQUESTS;
@@ -178,6 +183,9 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
         setDraftBox({ path: postmanPath, map: EMPTY_DRAFTS });
         setReloadKey((n) => n + 1);
     };
+
+    /** Buka collection di tab project ini (path disimpan untuk tab ini saja). */
+    const openPath = (relPath: string) => savePostmanPath(tabId, relPath);
 
     const uploadFile = (req: PostmanRequestInfo, index: number, file: File) =>
         withBusy(`UPLOAD_${req.key}_${index}`, async () => {
@@ -267,7 +275,7 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
             });
             if (!data.success || !data.filePath) return data.message ?? 'Gagal mengimpor collection.';
             setCollections(data.collections ?? []);
-            savePostmanPath(data.filePath);
+            openPath(data.filePath);
             setLog(data.message ?? 'Collection diimpor.');
             return null;
         } catch (err: unknown) {
@@ -299,6 +307,7 @@ export function usePostmanEditor({ onEnvChanged }: EditorOptions = {}) {
         resetDraft,
         uploadFile,
         reload,
+        openPath,
         play,
         save,
         exportFile,

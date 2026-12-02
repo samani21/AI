@@ -1,14 +1,41 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { readProjects } from './config';
 import { HttpError } from './response';
 import type { BotConfig, PostmanEnvVar } from './types';
 
-// Berisi token: jangan di-commit (tambahkan ke .gitignore).
-const ENV_FILE = path.join(process.cwd(), 'postman-env.json');
+// Berisi token: jangan di-commit (masukkan folder postman-env/ dan postman-env.json ke .gitignore).
+const ENV_DIR = path.join(process.cwd(), 'postman-env');
+const LEGACY_ENV_FILE = path.join(process.cwd(), 'postman-env.json');
+const MAIN_TAB_ID = 'p-main';
+const TAB_ID_RE = /^p-[a-z0-9]{1,16}$/;
 const KEY_RE = /^[A-Za-z_][\w.-]{0,99}$/;
 const SECRET_KEY_RE = /token|password|secret|key/i;
 const MAX_VARS = 300;
 const MAX_VALUE = 8000;
+
+/** Id tab project yang sedang aktif di server. */
+export async function activeEnvTabId(): Promise<string> {
+    return (await readProjects()).activeTabId;
+}
+
+/** Tab yang diminta, atau tab aktif bila tidak disebut. Id divalidasi karena jadi nama file. */
+async function resolveTab(tabId?: string): Promise<string> {
+    const id = tabId ?? (await activeEnvTabId());
+    if (!TAB_ID_RE.test(id)) throw new HttpError(400, 'Id tab tidak valid.');
+    return id;
+}
+
+const envFileOf = (tabId: string): string => path.join(ENV_DIR, `${tabId}.json`);
+
+async function readFileOrNull(file: string): Promise<string | null> {
+    try {
+        return await fs.readFile(file, 'utf-8');
+    } catch (err: unknown) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw err;
+    }
+}
 
 export function sanitizeEnvVars(value: unknown): PostmanEnvVar[] {
     if (!Array.isArray(value)) throw new HttpError(400, 'Format variabel env tidak valid.');
@@ -25,31 +52,36 @@ export function sanitizeEnvVars(value: unknown): PostmanEnvVar[] {
     return [...map.values()];
 }
 
-export async function readEnvVars(): Promise<PostmanEnvVar[]> {
-    let text: string;
-    try {
-        text = await fs.readFile(ENV_FILE, 'utf-8');
-    } catch (err: unknown) {
-        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
-        throw err;
-    }
+/** Env milik satu tab project (bawaan: tab aktif). */
+export async function readEnvVars(tabId?: string): Promise<PostmanEnvVar[]> {
+    const id = await resolveTab(tabId);
+    let text = await readFileOrNull(envFileOf(id));
+    // Env lama (satu untuk semua project) hanya diwariskan ke tab utama, selama berkas barunya belum ada.
+    if (text === null && id === MAIN_TAB_ID) text = await readFileOrNull(LEGACY_ENV_FILE);
+    if (text === null) return [];
     try {
         return sanitizeEnvVars(JSON.parse(text));
     } catch {
-        throw new HttpError(500, 'postman-env.json rusak. Hapus file itu atau simpan ulang env dari halaman Postman.');
+        throw new HttpError(
+            500,
+            'Berkas env Postman tab ini rusak. Hapus berkasnya di folder postman-env atau simpan ulang env dari halaman Postman.',
+        );
     }
 }
 
-export async function writeEnvVars(vars: PostmanEnvVar[]): Promise<void> {
-    await fs.writeFile(ENV_FILE, `${JSON.stringify(vars, null, 2)}\n`, 'utf-8');
+export async function writeEnvVars(vars: PostmanEnvVar[], tabId?: string): Promise<void> {
+    const id = await resolveTab(tabId);
+    await fs.mkdir(ENV_DIR, { recursive: true });
+    await fs.writeFile(envFileOf(id), `${JSON.stringify(vars, null, 2)}\n`, 'utf-8');
 }
 
 /**
  * Perbarui/tambah variabel hasil script. Variabel baru ditaruh di atas.
  * Mengembalikan nama variabel yang diterima (nama tidak valid dilewati).
  */
-export async function upsertEnvVars(changes: Record<string, string>): Promise<string[]> {
-    const current = await readEnvVars();
+export async function upsertEnvVars(changes: Record<string, string>, tabId?: string): Promise<string[]> {
+    const id = await resolveTab(tabId);
+    const current = await readEnvVars(id);
     const index = new Map(current.map((v, i) => [v.key, i]));
     const fresh: PostmanEnvVar[] = [];
     const accepted: string[] = [];
@@ -62,7 +94,7 @@ export async function upsertEnvVars(changes: Record<string, string>): Promise<st
         else current[at] = { ...current[at], value, enabled: true };
     }
 
-    if (accepted.length > 0) await writeEnvVars([...fresh, ...current].slice(0, MAX_VARS));
+    if (accepted.length > 0) await writeEnvVars([...fresh, ...current].slice(0, MAX_VARS), id);
     return accepted;
 }
 

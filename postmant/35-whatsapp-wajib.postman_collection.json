@@ -1,0 +1,178 @@
+{
+  "info": {
+    "name": "35-whatsapp-wajib",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Batch 9 Paket A. Variabel: baseUrl, token (pemain), currentUsername (username pemain pemilik token), email, password."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "currentUsername", "value": "" },
+    { "key": "email", "value": "uji_wa@example.com" },
+    { "key": "password", "value": "Rahasia123" }
+  ],
+  "item": [
+    {
+      "name": "1.1 Register tanpa whatsapp (400, errors whatsapp)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const j = pm.response.json();",
+              "pm.test('VALIDATION_ERROR', () => pm.expect(j.error).to.eql('VALIDATION_ERROR'));",
+              "pm.test('ada error kolom whatsapp', () => pm.expect(j.errors.some(e => String(e.path).includes('whatsapp'))).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Uji WA\",\"username\":\"uji_wa_1\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/register", "host": ["{{baseUrl}}"], "path": ["api", "register"] }
+      },
+      "response": []
+    },
+    {
+      "name": "1.2 Register whatsapp string kosong (400, errors whatsapp)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const j = pm.response.json();",
+              "pm.test('ada error kolom whatsapp', () => pm.expect(j.errors.some(e => String(e.path).includes('whatsapp'))).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Uji WA\",\"username\":\"uji_wa_1\",\"email\":\"{{email}}\",\"password\":\"{{password}}\",\"whatsapp\":\"   \"}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/register", "host": ["{{baseUrl}}"], "path": ["api", "register"] }
+      },
+      "response": []
+    },
+    {
+      "name": "2.1 Profil tanpa field whatsapp (400, errors whatsapp)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const j = pm.response.json();",
+              "pm.test('VALIDATION_ERROR', () => pm.expect(j.error).to.eql('VALIDATION_ERROR'));",
+              "pm.test('ada error kolom whatsapp', () => pm.expect(j.errors.some(e => String(e.path).includes('whatsapp'))).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [{ "key": "username", "value": "{{currentUsername}}", "type": "text" }]
+        },
+        "url": { "raw": "{{baseUrl}}/api/player/profile/update", "host": ["{{baseUrl}}"], "path": ["api", "player", "profile", "update"] }
+      },
+      "response": []
+    },
+    {
+      "name": "2.2 Profil whatsapp kosong (400, errors whatsapp)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const j = pm.response.json();",
+              "pm.test('ada error kolom whatsapp', () => pm.expect(j.errors.some(e => String(e.path).includes('whatsapp'))).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "username", "value": "{{currentUsername}}", "type": "text" },
+            { "key": "whatsapp", "value": "", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/player/profile/update", "host": ["{{baseUrl}}"], "path": ["api", "player", "profile", "update"] }
+      },
+      "response": []
+    },
+    {
+      "name": "2.3 Profil whatsapp valid (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('success', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "username", "value": "{{currentUsername}}", "type": "text" },
+            { "key": "whatsapp", "value": "6281234567890", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/player/profile/update", "host": ["{{baseUrl}}"], "path": ["api", "player", "profile", "update"] }
+      },
+      "response": []
+    },
+    {
+      "name": "2.4 Profil tanpa token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('401', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            { "key": "username", "value": "{{currentUsername}}", "type": "text" },
+            { "key": "whatsapp", "value": "6281234567890", "type": "text" }
+          ]
+        },
+        "url": { "raw": "{{baseUrl}}/api/player/profile/update", "host": ["{{baseUrl}}"], "path": ["api", "player", "profile", "update"] }
+      },
+      "response": []
+    }
+  ]
+}

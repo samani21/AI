@@ -1,0 +1,299 @@
+{
+  "info": {
+    "name": "38-karakter-berbayar",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "token", "value": "" },
+    { "key": "tokenAdmin", "value": "" },
+    { "key": "charPrice", "value": "100" },
+    { "key": "charShopId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "38.1 Admin tambah item CHARACTER head_robot (201)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201', () => pm.response.to.have.status(201));",
+              "const j = pm.response.json();",
+              "pm.test('kategori CHARACTER', () => pm.expect(j.data.category).to.eql('CHARACTER'));",
+              "pm.collectionVariables.set('charShopId', String(j.data.id));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{tokenAdmin}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"category\":\"CHARACTER\",\"itemId\":\"head_robot\",\"name\":\"Kepala robot\",\"price\":{{charPrice}}}"
+        },
+        "url": "{{baseUrl}}/api/admin/shop-items"
+      },
+      "response": []
+    },
+    {
+      "name": "38.2 Katalog publik kategori CHARACTER (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.test('memuat head_robot', () => pm.expect(d.some(i => i.itemId === 'head_robot' && i.category === 'CHARACTER')).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/shop/items?category=CHARACTER"
+      },
+      "response": []
+    },
+    {
+      "name": "38.3 Simpan karakter dengan gaya berbayar belum dibeli (403 ITEM_NOT_OWNED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('403', () => pm.response.to.have.status(403));",
+              "pm.test('ITEM_NOT_OWNED', () => pm.expect(pm.response.json().error).to.eql('ITEM_NOT_OWNED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"hairType\":\"none\",\"headType\":\"robot\",\"bodyType\":\"default\",\"armType\":\"default\",\"legType\":\"default\",\"skinColor\":\"#fcd34d\",\"hairColor\":\"#1f2937\",\"shirtColor\":\"#3b82f6\",\"pantsColor\":\"#1e3a8a\",\"heldItem\":\"pedang\",\"heldSide\":\"right\",\"isHolding\":true}"
+        },
+        "url": "{{baseUrl}}/api/player/character"
+      },
+      "response": []
+    },
+    {
+      "name": "38.4 Beli head_robot (200, butuh Koin cukup)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('success', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"category\":\"CHARACTER\",\"item_id\":\"head_robot\"}"
+        },
+        "url": "{{baseUrl}}/api/player/inventory"
+      },
+      "response": []
+    },
+    {
+      "name": "38.5 Simpan karakter setelah beli (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('headType robot', () => pm.expect(pm.response.json().data.headType).to.eql('robot'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"hairType\":\"none\",\"headType\":\"robot\",\"bodyType\":\"default\",\"armType\":\"default\",\"legType\":\"default\",\"skinColor\":\"#fcd34d\",\"hairColor\":\"#1f2937\",\"shirtColor\":\"#3b82f6\",\"pantsColor\":\"#1e3a8a\",\"heldItem\":\"pedang\",\"heldSide\":\"right\",\"isHolding\":true}"
+        },
+        "url": "{{baseUrl}}/api/player/character"
+      },
+      "response": []
+    },
+    {
+      "name": "38.6 Inventory kategori CHARACTER memuat head_robot (200)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "const d = pm.response.json().data;",
+              "pm.test('memuat head_robot', () => pm.expect(d.some(i => i.itemId === 'head_robot')).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+        "url": "{{baseUrl}}/api/player/inventory?category=CHARACTER"
+      },
+      "response": []
+    },
+    {
+      "name": "38.7 Beli ulang head_robot (400 ITEM_ALREADY_OWNED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "pm.test('ITEM_ALREADY_OWNED', () => pm.expect(pm.response.json().error).to.eql('ITEM_ALREADY_OWNED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"category\":\"CHARACTER\",\"item_id\":\"head_robot\"}"
+        },
+        "url": "{{baseUrl}}/api/player/inventory"
+      },
+      "response": []
+    },
+    {
+      "name": "38.8 Simpan karakter hanya gaya gratis tetap 200 (regresi)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('headType default', () => pm.expect(pm.response.json().data.headType).to.eql('default'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"hairType\":\"spiky\",\"headType\":\"default\",\"bodyType\":\"default\",\"armType\":\"default\",\"legType\":\"default\",\"skinColor\":\"#fcd34d\",\"hairColor\":\"#1f2937\",\"shirtColor\":\"#3b82f6\",\"pantsColor\":\"#1e3a8a\",\"heldItem\":\"pedang\",\"heldSide\":\"right\",\"isHolding\":true}"
+        },
+        "url": "{{baseUrl}}/api/player/character"
+      },
+      "response": []
+    },
+    {
+      "name": "38.9 Beli item yang tidak ada di katalog (400 ITEM_NOT_IN_CATALOG)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "pm.test('ITEM_NOT_IN_CATALOG', () => pm.expect(pm.response.json().error).to.eql('ITEM_NOT_IN_CATALOG'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"category\":\"CHARACTER\",\"item_id\":\"head_tidak_ada\"}"
+        },
+        "url": "{{baseUrl}}/api/player/inventory"
+      },
+      "response": []
+    },
+    {
+      "name": "38.10 Katalog publik kategori LAND ditolak (400 VALIDATION_ERROR)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "pm.test('VALIDATION_ERROR', () => pm.expect(pm.response.json().error).to.eql('VALIDATION_ERROR'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/shop/items?category=LAND"
+      },
+      "response": []
+    },
+    {
+      "name": "38.11 Admin hapus item CHARACTER ditolak (409 SHOP_ITEM_PROTECTED)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('409', () => pm.response.to.have.status(409));",
+              "pm.test('SHOP_ITEM_PROTECTED', () => pm.expect(pm.response.json().error).to.eql('SHOP_ITEM_PROTECTED'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+        "url": "{{baseUrl}}/api/admin/shop-items/{{charShopId}}"
+      },
+      "response": []
+    }
+  ]
+}

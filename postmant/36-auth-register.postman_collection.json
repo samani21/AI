@@ -1,0 +1,77 @@
+{
+  "info": {
+    "name": "36-auth-register",
+    "description": "Pengganti B2 di 03-auth (Batch 10 Paket A). Isi variabel koleksi: baseUrl, username (valid, belum dipakai), email (asli, bisa menerima OTP), password. Register dibatasi 5 permintaan per 10 menit.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "username", "value": "" },
+    { "key": "email", "value": "" },
+    { "key": "password", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "B2 Register valid (200, email OTP masuk)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('200', () => pm.response.to.have.status(200));",
+              "pm.test('success true', () => pm.expect(pm.response.json().success).to.eql(true));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Uji\",\"username\":\"{{username}}\",\"email\":\"{{email}}\",\"whatsapp\":\"6281234567890\",\"password\":\"{{password}}\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "register"]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "B2b Register tanpa WhatsApp (400 VALIDATION_ERROR)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('400', () => pm.response.to.have.status(400));",
+              "const j = pm.response.json();",
+              "pm.test('kode VALIDATION_ERROR', () => pm.expect(j.error).to.eql('VALIDATION_ERROR'));",
+              "pm.test('errors memuat whatsapp', () => pm.expect(j.errors.map((e) => String(e.path))).to.include('whatsapp'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Uji\",\"username\":\"{{username}}\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/register",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "register"]
+        }
+      },
+      "response": []
+    }
+  ]
+}

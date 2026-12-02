@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
@@ -9,10 +9,11 @@ import { PostmanPlayButton } from '@/components/PostmanPlayButton';
 import { PostmanRequestCard } from '@/components/PostmanRequestCard';
 import { PostmanResults } from '@/components/PostmanResults';
 import { PostmanToolbar } from '@/components/PostmanToolbar';
+import { ProjectTabs } from '@/components/ProjectTabs';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { usePostmanEditor } from '@/hooks/usePostmanEditor';
 import { usePostmanEnv } from '@/hooks/usePostmanEnv';
-import type { PostmanRequestInfo } from '@/lib/types';
+import type { BotConfig, PostmanRequestInfo } from '@/lib/types';
 
 const DANGER = /HATI-HATI/i;
 
@@ -26,6 +27,12 @@ interface Section {
     key: string;
     items: PostmanRequestInfo[];
     groups: Group[];
+}
+interface WorkspaceProps {
+    config: BotConfig;
+    /** Id tab project aktif: path koleksi dan env Postman terpisah untuk tiap tab. */
+    tabId: string;
+    tabsBar: ReactNode;
 }
 
 /** Folder level atas (01, 03, ... 35, urut numerik) berisi sub-folder. */
@@ -66,10 +73,9 @@ function confirmPlay(label: string, items: PostmanRequestInfo[]): boolean {
     return window.confirm(lines.join('\n'));
 }
 
-export default function PostmanPage() {
-    const { config } = useBotConfig();
+function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const env = usePostmanEnv();
-    const ed = usePostmanEditor({
+    const ed = usePostmanEditor(tabId, {
         onEnvChanged: (note) => {
             void env.reload(note);
         },
@@ -117,10 +123,15 @@ export default function PostmanPage() {
 
     return (
         <div className="min-h-screen">
-            <AppHeader config={config} />
+            <AppHeader config={config} tabs={tabsBar} />
 
             <main className="mx-auto max-w-5xl space-y-5 p-6">
-                <PostmanPathForm currentPath={ed.postmanPath} collections={ed.collections} onImport={ed.importCollection} />
+                <PostmanPathForm
+                    currentPath={ed.postmanPath}
+                    collections={ed.collections}
+                    onOpen={ed.openPath}
+                    onImport={ed.importCollection}
+                />
 
                 <PostmanEnvPanel
                     vars={env.vars}
@@ -229,4 +240,27 @@ export default function PostmanPage() {
             </main>
         </div>
     );
+}
+
+export default function PostmanPage() {
+    const { config, loaded, tabs, activeTabId, tabBusy, addTab, switchTab, renameTab, closeTab } = useBotConfig();
+
+    if (!loaded) {
+        return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+    }
+
+    const tabsBar = (
+        <ProjectTabs
+            tabs={tabs}
+            activeId={activeTabId}
+            busy={tabBusy}
+            onSelect={switchTab}
+            onAdd={addTab}
+            onRename={renameTab}
+            onClose={closeTab}
+        />
+    );
+
+    // key = tab aktif: pindah tab memuat ulang path, env, dan daftar koleksi project yang dipilih.
+    return <PostmanWorkspace key={activeTabId} config={config} tabId={activeTabId} tabsBar={tabsBar} />;
 }

@@ -21,16 +21,18 @@ interface WorkspaceProps {
   saving: boolean;
   save: (next?: BotConfig) => Promise<boolean>;
   tabsBar: ReactNode;
+  /** Id tab project aktif (dipakai untuk menyimpan path koleksi Postman per project). */
+  tabId: string;
 }
 
-function Workspace({ config, setConfig, saving, save, tabsBar }: WorkspaceProps) {
+function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: WorkspaceProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [rawClaudeText, setRawClaudeText] = useState('');
   const [chosenTab, setChosenTab] = useState('');
 
   const parsed = useMemo(() => parseClaudeOutput(rawClaudeText, config.repos), [rawClaudeText, config.repos]);
-  const bot = useOrchestrator(parsed, config);
+  const bot = useOrchestrator(parsed, config, tabId);
   const report = useMemo(() => buildReport(parsed, bot.statuses), [parsed, bot.statuses]);
 
   // Tab aktif: pilihan pengguna bila masih valid, kalau tidak repo pertama yang punya uji.
@@ -160,5 +162,15 @@ export default function BotCommandCenter() {
   );
 
   // key = tab aktif: pindah tab membuat ulang seluruh state area kerja (konteks bersih).
-  return <Workspace key={activeTabId} config={config} setConfig={setConfig} saving={saving} save={save} tabsBar={tabsBar} />;
+  return (
+    <Workspace
+      key={activeTabId}
+      config={config}
+      setConfig={setConfig}
+      saving={saving}
+      save={save}
+      tabsBar={tabsBar}
+      tabId={activeTabId}
+    />
+  );
 }

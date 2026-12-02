@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { FolderOpen, Upload } from 'lucide-react';
-import { savePostmanPath } from '@/lib/postmanStorage';
 import { Button } from './ui/Button';
 
 const DEFAULT_PATH = 'postman/Media Pixel.postman_collection.json';
@@ -12,10 +11,12 @@ const INPUT =
 interface Props {
     currentPath: string | null;
     collections: string[];
+    /** Buka collection di tab project aktif (path disimpan per tab). */
+    onOpen: (path: string) => void;
     onImport: (text: string, fileName: string, overwrite: boolean) => Promise<string | null>;
 }
 
-export function PostmanPathForm({ currentPath, collections, onImport }: Props) {
+export function PostmanPathForm({ currentPath, collections, onOpen, onImport }: Props) {
     const [text, setText] = useState('');
     const [fileName, setFileName] = useState('');
     const [file, setFile] = useState<File | null>(null);
@@ -27,7 +28,7 @@ export function PostmanPathForm({ currentPath, collections, onImport }: Props) {
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const value = String(new FormData(e.currentTarget).get('path') ?? '').trim();
-        if (value) savePostmanPath(value);
+        if (value) onOpen(value);
     };
 
     const handleImport = async () => {
@@ -62,7 +63,7 @@ export function PostmanPathForm({ currentPath, collections, onImport }: Props) {
                             className={INPUT}
                             value={currentPath !== null && collections.includes(currentPath) ? currentPath : ''}
                             onChange={(e) => {
-                                if (e.target.value) savePostmanPath(e.target.value);
+                                if (e.target.value) onOpen(e.target.value);
                             }}
                         >
                             <option value="">(pilih collection)</option>

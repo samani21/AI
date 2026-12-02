@@ -1,50 +1,6 @@
 {
-  "activeId": "p-68a5bcaa",
+  "activeId": "p-0c361d22",
   "projects": [
-    {
-      "id": "p-68a5bcaa",
-      "config": {
-        "setupDone": true,
-        "project": "BOT",
-        "repos": [
-          {
-            "id": "bot",
-            "name": "BOT",
-            "path": "D:\\Project\\my-ai-bots-ui",
-            "role": "frontend",
-            "stack": "node",
-            "prefixes": [
-              "src/app/",
-              "src/components/",
-              "src/hooks/",
-              "src/lib/",
-              "chrome-fe-session/",
-              "chrome-main-profile/",
-              "prompt-backups/",
-              "public/"
-            ],
-            "checkCommands": [
-              "npm run typecheck",
-              "npm run lint"
-            ],
-            "devUrl": "http://localhost:4000",
-            "testLogFile": "PENGUJIAN-BOT.md",
-            "auditRules": [
-              "rule-4"
-            ],
-            "focusFile": "",
-            "promptFile": "PROMPT-BOT.md"
-          }
-        ],
-        "features": {
-          "postman": false,
-          "chrome": false
-        },
-        "tokenAdmin": "",
-        "tokenPlayer": "",
-        "tokenStorageKey": ""
-      }
-    },
     {
       "id": "p-bab38f86",
       "config": {
@@ -85,6 +41,52 @@
             ],
             "focusFile": "",
             "promptFile": "PROMPT-REPO-BACKEND-USAHAKU.md"
+          }
+        ],
+        "features": {
+          "postman": true,
+          "chrome": false
+        },
+        "tokenAdmin": "",
+        "tokenPlayer": "",
+        "tokenStorageKey": ""
+      }
+    },
+    {
+      "id": "p-0c361d22",
+      "config": {
+        "setupDone": true,
+        "project": "BOT",
+        "repos": [
+          {
+            "id": "bot",
+            "name": "BOT",
+            "path": "D:\\Project\\my-ai-bots-ui",
+            "role": "frontend",
+            "stack": "node",
+            "prefixes": [
+              "src/app/",
+              "src/components/",
+              "src/hooks/",
+              "src/lib/",
+              "chrome-fe-session/",
+              "chrome-main-profile/",
+              "postman-env/",
+              "prompt-backups/",
+              "prompts/",
+              "public/"
+            ],
+            "checkCommands": [
+              "npm run typecheck",
+              "npm run lint"
+            ],
+            "devUrl": "",
+            "testLogFile": "PENGUJIAN-BOT.md",
+            "auditRules": [
+              "rule-4"
+            ],
+            "focusFile": "",
+            "promptFile": "PROMPT-BOT.md"
           }
         ],
         "features": {

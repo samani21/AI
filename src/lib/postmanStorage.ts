@@ -1,16 +1,24 @@
 export const POSTMAN_PATH_KEY = 'bot.postmanPath';
+const MAIN_TAB_ID = 'p-main';
 
-export function readPostmanPath(): string | null {
+const keyFor = (tabId: string): string => `${POSTMAN_PATH_KEY}.${tabId}`;
+
+export function readPostmanPath(tabId: string): string | null {
+    if (!tabId) return null;
     try {
-        return window.localStorage.getItem(POSTMAN_PATH_KEY);
+        const own = window.localStorage.getItem(keyFor(tabId));
+        if (own !== null) return own;
+        // Path lama (satu untuk semua project) hanya diwariskan ke tab utama.
+        return tabId === MAIN_TAB_ID ? window.localStorage.getItem(POSTMAN_PATH_KEY) : null;
     } catch {
         return null;
     }
 }
 
-export function savePostmanPath(relPath: string): void {
+export function savePostmanPath(tabId: string, relPath: string): void {
+    if (!tabId) return;
     try {
-        window.localStorage.setItem(POSTMAN_PATH_KEY, relPath);
+        window.localStorage.setItem(keyFor(tabId), relPath);
         // Event 'storage' hanya muncul di tab lain, jadi picu manual untuk tab ini.
         window.dispatchEvent(new Event('storage'));
     } catch {
