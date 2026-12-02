@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
 const BASE =
-    'w-full rounded-lg border border-line bg-ink/70 px-3 text-sm text-fg placeholder:text-muted/50 transition-colors focus:border-sun/60 focus:outline-none';
+    'w-full rounded-lg border border-line bg-ink/60 px-3 text-sm text-fg placeholder:text-muted/60 transition-all hover:border-muted/50 focus:border-sun/60 focus:ring-4 focus:ring-sun/15 focus:outline-none';
 
 interface FieldProps {
     label: string;

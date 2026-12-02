@@ -9,45 +9,85 @@
   --font-pixel: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
-/* Palet "obsidian": hitam kebiruan, satu aksen indigo-violet (sun) untuk aksi utama,
-   hijau/merah hanya untuk lulus/gagal, teal/biru/amber untuk peran repo. */
-@theme {
-  --color-ink: #07080d;
-  --color-panel: #0e1018;
-  --color-raised: #161926;
-  --color-line: #232739;
-  --color-fg: #eceef7;
-  --color-muted: #8b90a8;
-  --color-sun: #9a9bff;
-  --color-pass: #4ade80;
-  --color-fail: #fb7185;
-  --color-be: #5eead4;
-  --color-fe: #60a5fa;
-  --color-pm: #fbbf24;
+/* Nama warna lama dipertahankan. Nilainya diambil dari variabel --c-* yang berganti per tema
+   (lihat :root dan :root[data-theme='light'] di bawah), jadi semua komponen ikut berganti tema. */
+@theme static {
+  --color-ink: var(--c-ink);
+  --color-panel: var(--c-panel);
+  --color-raised: var(--c-raised);
+  --color-line: var(--c-line);
+  --color-fg: var(--c-fg);
+  --color-muted: var(--c-muted);
+  --color-sun: var(--c-sun);
+  --color-pass: var(--c-pass);
+  --color-fail: var(--c-fail);
+  --color-be: var(--c-be);
+  --color-fe: var(--c-fe);
+  --color-pm: var(--c-pm);
 }
 
 @layer base {
-  html {
+  /* Gelap "obsidian": hitam kebiruan, satu aksen indigo-violet untuk aksi utama. */
+  :root {
     color-scheme: dark;
+    --c-ink: #07080d;
+    --c-panel: #0e1018;
+    --c-raised: #161926;
+    --c-line: #232739;
+    --c-fg: #eceef7;
+    --c-muted: #8b90a8;
+    --c-sun: #9a9bff;
+    --c-pass: #4ade80;
+    --c-fail: #fb7185;
+    --c-be: #5eead4;
+    --c-fe: #60a5fa;
+    --c-pm: #fbbf24;
+    --glow-sun: rgba(154, 155, 255, 0.6);
+    --grid-line: rgba(255, 255, 255, 0.035);
+    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Terang: putih bersih, aksen indigo lebih tua, warna status lebih pekat agar terbaca di latar putih. */
+  :root[data-theme='light'] {
+    color-scheme: light;
+    --c-ink: #f4f5fb;
+    --c-panel: #ffffff;
+    --c-raised: #eceef8;
+    --c-line: #d9dcea;
+    --c-fg: #15172b;
+    --c-muted: #5a5f7a;
+    --c-sun: #5456e8;
+    --c-pass: #15803d;
+    --c-fail: #e11d48;
+    --c-be: #0f766e;
+    --c-fe: #1d4ed8;
+    --c-pm: #b45309;
+    --glow-sun: rgba(84, 86, 232, 0.4);
+    --grid-line: rgba(20, 22, 60, 0.05);
+    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(20, 22, 50, 0.05),
+      0 14px 32px -18px rgba(40, 44, 120, 0.28);
   }
 
   body {
-    background-color: var(--color-ink);
+    background-color: var(--c-ink);
     background-image:
-      radial-gradient(60rem 34rem at 10% -12%, rgba(154, 155, 255, 0.16), transparent 62%),
-      radial-gradient(46rem 28rem at 100% 0%, rgba(94, 234, 212, 0.07), transparent 60%);
+      radial-gradient(60rem 34rem at 10% -12%, color-mix(in srgb, var(--c-sun) 18%, transparent), transparent 62%),
+      radial-gradient(46rem 28rem at 100% 0%, color-mix(in srgb, var(--c-be) 10%, transparent), transparent 60%),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: auto, auto, 32px 32px, 32px 32px;
     background-attachment: fixed;
-    color: var(--color-fg);
+    color: var(--c-fg);
     font-family: var(--font-sans);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-sun);
+    outline: 2px solid var(--c-sun);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: rgba(154, 155, 255, 0.35);
+    background: color-mix(in srgb, var(--c-sun) 35%, transparent);
   }
 
   ::-webkit-scrollbar {
@@ -56,7 +96,7 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: var(--color-line);
+    background: var(--c-line);
     border-radius: 999px;
     border: 2px solid transparent;
     background-clip: content-box;
@@ -64,6 +104,34 @@
 
   ::-webkit-scrollbar-track {
     background: transparent;
+  }
+}
+
+@layer components {
+  .card-surface {
+    background-color: color-mix(in srgb, var(--c-panel) 88%, transparent);
+    box-shadow: var(--card-shadow);
+    backdrop-filter: blur(8px);
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .card-surface:hover {
+    border-color: color-mix(in srgb, var(--c-sun) 35%, var(--c-line));
+  }
+
+  .btn-primary {
+    background-image: linear-gradient(135deg, var(--c-sun), var(--c-fe));
+    box-shadow: 0 8px 22px -10px var(--glow-sun);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.07);
+    transform: translateY(-1px);
+    box-shadow: 0 12px 28px -8px var(--glow-sun);
+  }
+
+  .logo-glow {
+    box-shadow: 0 8px 24px -8px var(--glow-sun);
   }
 }
 

@@ -53,10 +53,16 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                     return (
                         <div
                             key={tab.id}
-                            className={`flex max-w-56 min-w-28 items-center gap-1 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs transition-colors ${
+                            className={`relative flex max-w-56 min-w-28 items-center gap-1 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs transition-colors ${
                                 active ? 'border-line bg-ink text-fg' : 'border-transparent text-muted hover:bg-panel hover:text-fg'
                             }`}
                         >
+                            {active && (
+                                <span
+                                    aria-hidden
+                                    className="pointer-events-none absolute inset-x-2 top-0 h-0.5 rounded-full bg-linear-to-r from-sun to-fe"
+                                />
+                            )}
                             {editingId === tab.id ? (
                                 <input
                                     autoFocus

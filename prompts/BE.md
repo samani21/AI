@@ -34,6 +34,7 @@ Format respons seragam untuk semua rute `/api/*` (pembantu: `App\Support\ApiResp
 - Gagal: `{ "success": false, "message": "...", "code": "...", "errors": {...} }` (`errors` hanya untuk validasi).
 - Kode error: `VALIDATION_ERROR` (422), `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `TOKEN_INVALID`, `TOKEN_REVOKED`, `TOKEN_ERROR` (semuanya 401), `FORBIDDEN` (403), `NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), `TOO_MANY_REQUESTS` (429, ada header `Retry-After`), `BAD_REQUEST` (400), `HTTP_ERROR`, `SERVER_ERROR` (500, detail hanya bila `APP_DEBUG=true`).
 - Rate limit: limiter `api` 60 per menit (per user atau IP) untuk semua rute API. Limiter `auth` 5 per menit per email dan IP, sudah didefinisikan, dipasang ke login nanti.
+- Daftar data (semua endpoint daftar): query string `page` (bawaan 1), `per_page` (1 sampai 100, bawaan 15), `search` (maks 100 karakter), `sort` (hanya kolom daftar putih per fitur, bila tidak valid ditolak 422), `direction` (`asc` atau `desc`, bawaan `desc`). Respons memakai `ApiResponse::paginatedResource($paginator, XResource::class)`, `meta` berisi `current_page`, `per_page`, `total`, `last_page`. Pembantu: `App\Support\ListQuery` dan `App\Http\Requests\Api\V1\ListRequest`.
 - CORS: hanya `/api/*`, origin dari `CORS_ALLOWED_ORIGINS` di `.env`, tanpa cookie.
 - Endpoint sementara (akan dihapus, lihat 9b):
   - `GET /api/v1/ping`: publik, respons `data.app` dan `data.time`. Pemakai: uji fondasi.
@@ -81,6 +82,7 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 7. Hal yang perlu dicek dan asumsi (termasuk temuan bug atau risiko keamanan, ditulis terpisah dari fitur).
 8. Bila saya meminta daftar tugas: tulis SEMUA tugas dalam satu blok kode berlabel `tugas`, satu tugas per baris, bentuk `- judul | prioritas | deskripsi singkat | catatan`. Prioritas hanya `rendah`, `sedang`, atau `tinggi` (boleh dikosongkan, deskripsi dan catatan boleh dihilangkan). Catatan diisi hal yang perlu saya siapkan untuk tugas itu, terutama berkas apa saja yang harus saya kirim (path dipisah koma). Tanpa teks lain di dalam blok, dan jangan memakai tanda `|` di dalam judul, deskripsi, atau catatan. Blok ini saya tempel di halaman Tugas di bot, jadi jangan dicampur dengan kode file.
 9. Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).
+10. Status tugas: setiap jawaban yang berisi blok `prompt-update` ditutup dengan satu baris status tugas (selesai, belum selesai, atau menunggu saya) beserta alasannya. Tugas dinyatakan selesai hanya bila semua blok sudah ditempel dan semua uji yang berlaku sudah lulus (aturan 8).
 
 ### 6c. Catatan uji (dibaca bot menjadi daftar uji)
 1. Catatan uji TIDAK boleh di dalam pagar kode. Tulis sebagai teks biasa.
@@ -98,6 +100,18 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 - Perubahan skema = migrasi BARU. Jangan mengedit migrasi lama yang sudah dijalankan.
 - Nilai dari `.env` dibaca lewat `config()`, bukan `env()` di luar folder config.
 - Jangan meninggalkan `dd()`, `dump()`, atau `var_dump()` di kode.
+- Konvensi arsitektur, berlaku untuk SEMUA fitur tanpa pengecualian (termasuk CRUD sederhana). Alur satu permintaan: Route, Form Request, Controller, Service, Model, Resource, `ApiResponse`.
+- Controller: `app/Http/Controllers/Api/V1/{Fitur}Controller.php`. Tipis: menerima Form Request, memanggil Service, mengembalikan `ApiResponse` dengan Resource. Dilarang ada validasi, query, atau logika bisnis. Method baku: `index`, `show`, `store`, `update`, `destroy`; aksi tambahan memakai kata kerja jelas (mis. `restore`, `toggleActive`).
+- Form Request: `app/Http/Requests/Api/V1/{Fitur}/{Aksi}{Fitur}Request.php` (mis. `StoreProductRequest`). Berisi `rules()` dan `messages()` berbahasa Indonesia. `authorize()` mengembalikan `true`, otorisasi dipegang Policy.
+- Service WAJIB untuk semua fitur: `app/Services/{Fitur}Service.php`. Berisi logika bisnis, query, dan `DB::transaction`. Tidak boleh tahu soal Request atau respons HTTP; menerima array dari `validated()` atau parameter biasa, mengembalikan Model atau paginator, melempar exception bila gagal. Dipasang lewat constructor.
+- API Resource: `app/Http/Resources/Api/V1/{Fitur}Resource.php`. Model tidak pernah dikirim mentah. Daftar berhalaman: `ApiResponse::paginated($paginator, XResource::collection($paginator->getCollection())->resolve())`.
+- Policy: `app/Policies/{Model}Policy.php`, dipanggil dari controller lewat `Gate::authorize('aksi', $model)` (bukan `$this->authorize()`, karena `Controller` abstract kosong). Role dan `is_active` dibaca dari database, bukan dari token.
+- Penamaan: Model tunggal baku (`Business`, bukan `Businesse`), tabel jamak snake_case, kolom snake_case. Fitur baru memakai migrasi baru (aturan 14 dan 17).
+- Rute: `routes/api.php` dalam grup `v1`, satu grup per fitur, URL kebab-case jamak (mis. `product-categories`).
+- Tes: `tests/Feature/Api/V1/{Fitur}Test.php`. Minimal menguji sukses, validasi 422, tanpa token 401, dan role salah 403.
+- Daftar data: Form Request fitur menurunkan `ListRequest`, mengisi `sortableColumns()` dan, bila perlu, `filterRules()` dan `filterMessages()`. Controller memanggil `$this->service->paginate($request->listQuery())` lalu `ApiResponse::paginatedResource($paginator, XResource::class)`. Service memakai `$listQuery->apply($query, searchable: [...], sortable: [...])`, `$listQuery->paginate($query)`, dan membaca filter lewat `$listQuery->filter('nama')`. Daftar putih kolom urutan diisi sama di Form Request dan Service (mis. lewat konstanta di Service). Pencarian memakai `LIKE` dengan binding dan karakter `%`, `_`, `\` di-escape.
+- Role: pakai Enum `App\Enums\Role` (`Superadmin`, `Client`, `Employee`, `Customer`, nilai teks sama dengan kolom `users.role`, ada `Role::values()`). Dilarang menulis teks role mentah di kode; `User::$role` di-cast ke Enum.
+- Tes per role: pakai trait `Tests\Concerns\CreatesUsers` (sudah dipasang di `Tests\TestCase`) dengan `makeUserWithRole()` (di memori), `createUserWithRole()` (ke database, kelas tes wajib `RefreshDatabase`), dan `actingAsRole()` (login di guard `api`). Jangan memakai `UserFactory` sampai diperbaiki di paket auth.
 
 ## 8. Lokasi file (target struktur)
 Dibuat otomatis oleh bot pada 2026-12-02: 16 file. Path relatif terhadap akar repo. Bagian 8 ini ditulis ulang saat prompt dibuat ulang, bagian lain tidak disentuh.
@@ -143,6 +157,9 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 ### 9a. Urutan
 - Selesai: fondasi REST API (JWT guard `api`, format respons, penanganan error JSON, rate limit, CORS, header keamanan). 12 dari 12 uji lulus pada 2026-12-01.
 - Selesai: pemasangan larastan dan PHPStan (`phpstan.neon` level 5, cakupan app, database, routes). 7 dari 7 uji lulus pada 2026-12-02.
+- Ditetapkan (2026-12-02, tanpa uji fungsi karena hanya aturan): konvensi arsitektur untuk semua fitur, tercatat di bagian 7. Service wajib untuk semua fitur, termasuk CRUD sederhana. Pola ini baru terbukti saat fitur pertama dibuat.
+- Selesai: konvensi pagination, filter, dan API Resource (`ListQuery`, `ListRequest`, `ApiResponse::paginatedResource`). 5 dari 5 uji lulus pada 2026-12-02. Pemakaian nyata lewat endpoint daftar baru terbukti saat fitur pertama yang berisi daftar dibuat.
+- Selesai: Enum `Role` dan pola uji per role (`CreatesUsers`, `UserRoleTest`, `RoleTest`). 7 dari 7 uji lulus pada 2026-12-03. Tes role sudah terbukti di SQLite memori dan di MySQL lokal lewat tinker.
 - Berikutnya: paket auth (register, login, refresh, logout, me) dengan Form Request, Policy untuk role, dan pengecekan `is_active`. Menunggu persetujuan saya.
 - Ditahan: keputusan cara mengisi `is_active` (isi eksplisit atau migrasi baru) diambil saat paket auth.
 
@@ -158,8 +175,11 @@ Satu butir per baris, jangan dihapus, hanya dicentang. Format: `- <butir> | Dike
 - Blacklist token memakai `CACHE_STORE=database`: pastikan migrasi tabel cache sudah jalan, dan pertimbangkan Redis di produksi | Dikerjakan: [ ] Diuji: [ ]
 - `JWT_SECRET` dan isi `.env` tidak boleh ditempel ke chat; bila pernah tertempel, rotasi dengan `php artisan jwt:secret --force` (semua token lama tidak berlaku) | Dikerjakan: [ ] Diuji: [ ]
 - Hapus endpoint sementara: `PingController`, rute `ping` dan `ping/auth` di `routes/api.php`, tes `ApiFoundationTest`, dan koleksi Postman fondasi, setelah endpoint asli ada | Dikerjakan: [ ] Diuji: [ ]
-- `UserFactory` belum mengisi `whatsapp`, `role`, dan `is_active` (ketiganya wajib di migrasi `users`), jadi `User::factory()->create()` gagal di MySQL. Perbaiki bersama keputusan `is_active` di paket auth | Dikerjakan: [ ] Diuji: [ ]
+- `UserFactory` belum mengisi `whatsapp`, `role`, dan `is_active` (ketiganya wajib di migrasi `users`), jadi `User::factory()->create()` gagal di MySQL. Sementara tes memakai trait `CreatesUsers`, bukan factory. Perbaiki bersama keputusan `is_active` di paket auth | Dikerjakan: [ ] Diuji: [ ]
 - `composer.json` memakai `minimum-stability: dev` dengan `prefer-stable: true`. Aman selama `prefer-stable` menyala; pertimbangkan `stable` sebelum produksi | Dikerjakan: [ ] Diuji: [ ]
+- Bagian 5 (butir 11 sampai 16) dan bagian 7 memuat enam aturan yang sama persis. Satukan agar prompt lebih ringkas, hanya setelah saya setuju | Dikerjakan: [ ] Diuji: [ ]
+- Pola daftar data (`ListQuery`, `ListRequest`, `paginatedResource`) belum dipakai endpoint nyata. Buktikan saat fitur pertama yang berisi daftar dibuat. `simplePaginate` dan filter rentang tanggal atau status belum didukung, dibuat saat ada fitur yang butuh | Dikerjakan: [x] Diuji: [ ]
+- Escape `LIKE` dengan backslash benar untuk MySQL tetapi belum diuji karakter khususnya (`%`, `_`) karena tes memakai koneksi lain. Uji lewat endpoint nyata di MySQL | Dikerjakan: [x] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -177,7 +197,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 
 ## 11. Menunggu dari saya
 - Kirim struktur tabel dari `db_usahaku` untuk paket auth: `users` dan tabel yang berhubungan dengannya (cara ambilnya ada di jawaban chat, hanya struktur tanpa isi data).
-- Konfirmasi lanjut ke paket auth.
+- Konfirmasi lanjut ke paket auth. (Tugas setup pagination, filter, dan API Resource sudah selesai.)
 - Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.
 - Prompt ini diperbarui lewat blok `prompt-update` per bagian, dengan `target: BE` (id repo huruf besar). Jangan menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat. Bagian 8 tidak diupdate karena ditulis ulang oleh bot.
 - Bentuk satu blok (satu blok per perubahan):
@@ -198,6 +218,10 @@ cari: awal teks butir yang diganti
 - Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v1.6 (2026-12-03): paket Enum `Role` dan pola uji per role selesai (7 dari 7 uji lulus). Bagian 7 memuat konvensi Enum dan trait `CreatesUsers`, bagian 9a diperbarui, butir utang `UserFactory` di 9b diberi catatan.
+- v1.5 (2026-12-02): paket konvensi pagination, filter, dan API Resource selesai (5 dari 5 uji lulus). Bagian 4 memuat parameter daftar dan `paginatedResource`, bagian 7 memuat pola `ListRequest` dan `ListQuery`, bagian 9a dan 11 diperbarui, dua utang baru di 9b.
+- v1.4 (2026-12-02): bagian 6b butir 10 (status tugas di akhir jawaban yang berisi `prompt-update`).
+- v1.3 (2026-12-02): konvensi arsitektur ditetapkan di bagian 7 (Controller tipis, Form Request, Service wajib untuk semua fitur, API Resource, Policy, penamaan, rute, tes). Satu utang baru dicatat (butir ganda bagian 5 dan 7).
 - v1.2 (2026-12-02): aturan 17 (refactor dari repo lama, cek struktur `db_usahaku` dulu, perbaikan struktur boleh asal fungsi sama). Bagian 2 dan 11 disesuaikan.
 - v1.1 (2026-12-02): bagian 2, 3, 4, 9a, 9b, dan 11 diisi. Paket Fondasi REST API (12 dari 12 uji lulus) dan paket Larastan (7 dari 7 uji lulus) dicatat. Dua utang baru dicatat (UserFactory, minimum-stability).
 - v1.0 (2026-12-02): prompt dibuat otomatis oleh my-ai-bots-ui.

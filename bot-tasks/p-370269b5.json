@@ -4,7 +4,7 @@
     "title": "Setup: tetapkan konvensi arsitektur",
     "description": "Tulis pola tetap untuk semua fitur: Controller tipis, Form Request, Service, API Resource, Policy, dan penamaan file. Hasilnya masuk ke bagian 5 atau 7 prompt supaya semua fitur seragam",
     "note": "app/Http/Controllers/Controller.php, app/Http/Controllers/Api/V1/PingController.php, app/Support/ApiResponse.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -13,7 +13,7 @@
     "title": "Setup: konvensi pagination, filter, dan API Resource",
     "description": "Satu pola daftar data (halaman, pencarian, urutan) memakai ApiResponse paginated yang sudah ada, supaya tiap fitur tidak membuat format sendiri",
     "note": "app/Support/ApiResponse.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -22,7 +22,7 @@
     "title": "Setup: Enum Role dan pola uji per role",
     "description": "Ganti teks role mentah (superadmin, client, employee, customer) dengan Enum, dan siapkan struktur tests beserta helper pembuat user per role. Perbaikan UserFactory ikut tugas auth, bukan di sini",
     "note": "app/Models/User.php, phpunit.xml, phpstan.neon, tests/Feature/ApiFoundationTest.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -40,7 +40,7 @@
     "title": "Keamanan: pengerasan konfigurasi produksi",
     "description": "Daftar periksa APP_DEBUG false, APP_ENV production, minimum-stability stable, composer audit bersih, dan CACHE_STORE untuk blacklist token (database atau Redis)",
     "note": "composer.json, .env.example, config/cache.php",
-    "status": "belum",
+    "status": "dikerjakan",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },

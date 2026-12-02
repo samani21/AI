@@ -559,3 +559,95 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
     - Langkah: Blokir izin clipboard untuk situs ini di pengaturan browser, lalu klik salah satu tombol salin.
     - Hasil benar: Muncul tulisan "Gagal menyalin" sekitar 2 detik, tidak ada error yang merusak halaman.
     - Lulus: [x]
+## Uji: Tema gelap dan terang
+### BOT
+1. Tema gelap tetap default
+  - Langkah: Hapus kunci bot-theme di localStorage (DevTools, Application), muat ulang http://localhost:4000.
+  - Hasil benar: Halaman tampil gelap dengan warna dasar sama seperti sebelumnya, ada kisi tipis dan cahaya di latar, tombol matahari muncul di header sebelah Pengaturan.
+  - Lulus: [x]
+2. Tombol ganti tema
+  - Langkah: Klik tombol matahari, lalu klik lagi.
+  - Hasil benar: Klik pertama mengubah seluruh halaman jadi terang (tombol berganti jadi bulan), klik kedua kembali gelap. Tidak ada teks yang hilang atau tak terbaca di header, kartu, dan kolom isian.
+  - Lulus: [x]
+3. Pilihan tema tersimpan tanpa kedipan
+  - Langkah: Pilih tema terang, muat ulang halaman beberapa kali, lalu buka halaman lain lewat menu.
+  - Hasil benar: Tema terang langsung tampil sejak awal tanpa kedip gelap lebih dulu, dan tetap terang di semua halaman. Nilai bot-theme di localStorage adalah light.
+  - Lulus: [x]
+4. Semua halaman terbaca di tema terang
+  - Langkah: Dalam tema terang, buka Orkestrator, Postman, Database, Salin berkas, Tugas, dan Prompt. Perhatikan lencana, status lulus/gagal, teks abu, dan blok kode.
+  - Hasil benar: Semua teks terbaca jelas, tidak ada kotak hitam atau putih yang janggal, dan warna lulus (hijau), gagal (merah), serta peran repo tetap bisa dibedakan.
+  - Lulus: [x]
+5. Tampilan komponen dasar
+  - Langkah: Di kedua tema, arahkan kursor ke tombol utama, kartu, dan tab project, lalu klik kolom isian.
+  - Hasil benar: Tombol utama bergradasi dan sedikit terangkat saat disorot, kartu berbingkai aksen saat disorot, tab aktif punya garis gradasi di atas, kolom isian punya cincin fokus lembut.
+  - Lulus: [x]
+6. Perilaku lama tidak berubah
+  - Langkah: Klik Pengaturan, tambah tab project, klik dua kali untuk ganti nama, lalu tutup tab itu. Pindah antar tab.
+  - Hasil benar: Semuanya berjalan seperti sebelumnya (laci pengaturan terbuka, ganti nama dengan Enter/Escape, konfirmasi saat menutup).
+  - Lulus: [x]
+7. Tombol tema bisa lewat keyboard
+  - Langkah: Tekan Tab sampai tombol tema terfokus, lalu tekan Enter atau Spasi.
+  - Hasil benar: Tombol punya cincin fokus yang jelas, tema berganti, dan nama tombol (hover atau pembaca layar) berbunyi "Ganti ke tema terang" atau "Ganti ke tema gelap" sesuai keadaan.
+  - Lulus: [x]
+
+## Uji: Halaman Buat prompt
+### BOT
+1. Menu Buat prompt tampil
+  - Langkah: Jalankan npm run dev, buka http://localhost:4000, lihat menu di header.
+  - Hasil benar: Ada menu "Buat prompt" setelah "Prompt". Bila diklik, halaman /buat-prompt terbuka dan menu itu tersorot.
+  - Lulus: [x]
+2. Tombol prompt sama dengan halaman Prompt
+  - Langkah: Buka halaman Prompt dan catat target yang sudah diimpor (misalnya BE, BE-OLD). Lalu buka /buat-prompt.
+  - Hasil benar: Kartu "Salin prompt" menampilkan tombol untuk target yang sama, yaitu hanya yang isinya tidak kosong. Bila targetnya lebih dari satu, ada tombol "Semua".
+  - Lulus: [x]
+3. Klik tombol menyalin isi prompt
+  - Langkah: Klik tombol BE, lalu tempel (Ctrl+V) di editor teks. Ulangi dengan tombol "Semua".
+  - Hasil benar: Muncul pesan hijau "Prompt BE disalin." dan isi yang tertempel sama dengan prompt BE di halaman Prompt. Tombol "Semua" menyalin semua prompt, dipisah garis ====.
+  - Lulus: [x]
+4. Salin berkas di halaman yang sama
+  - Langkah: Di kartu Salin berkas, ketik satu path berkas yang ada di repo, pilih repo, klik baca, lalu salin.
+  - Hasil benar: Berkas terbaca di daftar kanan, dan hasil salinannya berformat ### [tag] path diikuti blok kode. Hasilnya sama dengan halaman /salin.
+  - Lulus: [x]
+5. Daftar tugas yang belum dikerjakan
+  - Langkah: Siapkan tugas berstatus belum, dikerjakan, dan selesai di halaman Tugas, lalu buka /buat-prompt.
+  - Hasil benar: Hanya tugas berstatus "belum" yang tampil, dengan prioritas tinggi di atas. Catatan tugas ikut tampil.
+  - Lulus: [x]
+6. Tombol Mulai dan Selesai
+  - Langkah: Klik "Mulai" pada satu tugas, lalu klik "Selesai" pada tugas lain. Buka halaman Tugas untuk memeriksa.
+  - Hasil benar: Kedua tugas hilang dari daftar di /buat-prompt. Di halaman Tugas, statusnya masing-masing "Dikerjakan" dan "Selesai".
+  - Lulus: [x]
+7. Pindah tab project
+  - Langkah: Buat atau pilih tab project lain di bilah tab pada /buat-prompt.
+  - Hasil benar: Tugas dan hasil baca berkas diganti sesuai project yang dipilih, tanpa sisa data project sebelumnya.
+  - Lulus: [x]
+8. Prompt kosong
+  - Langkah: Gunakan project yang belum punya prompt yang diimpor, lalu buka /buat-prompt.
+  - Hasil benar: Muncul teks "Belum ada prompt yang diimpor" dengan tautan ke halaman Prompt, tanpa tombol salin.
+  - Lulus: [x]
+
+## Uji: Perbaikan susunan Buat prompt
+### BOT
+1. Kartu Salin berkas di atas daftar tugas
+  - Langkah: Buka /buat-prompt pada project yang daftar tugas belum-nya panjang.
+  - Hasil benar: Kartu Salin berkas muncul tepat di bawah kartu Salin prompt, di atas "Tugas belum dikerjakan", tanpa perlu scroll melewati daftar tugas.
+  - Lulus: [x]
+2. Tugas pindah ke kartu dikerjakan
+  - Langkah: Klik "Mulai" pada satu tugas di kartu "Tugas belum dikerjakan".
+  - Hasil benar: Tugas hilang dari kartu belum dikerjakan dan muncul di kartu "Tugas dikerjakan" (kolom kanan atas) dengan deskripsi dan catatannya. Di halaman Tugas statusnya "Dikerjakan".
+  - Lulus: [x]
+3. Selesai dari kartu dikerjakan
+  - Langkah: Klik "Selesai" pada satu tugas di kartu "Tugas dikerjakan".
+  - Hasil benar: Tugas hilang dari kartu itu. Di halaman Tugas statusnya "Selesai".
+  - Lulus: [x]
+4. Kembalikan ke belum
+  - Langkah: Klik "Kembalikan" pada satu tugas di kartu "Tugas dikerjakan".
+  - Hasil benar: Tugas pindah lagi ke kartu "Tugas belum dikerjakan". Di halaman Tugas statusnya "Belum".
+  - Lulus: [x]
+5. Kartu dikerjakan kosong
+  - Langkah: Gunakan project yang tidak punya tugas berstatus dikerjakan.
+  - Hasil benar: Kartu "Tugas dikerjakan" menampilkan "Belum ada tugas yang sedang dikerjakan." dan penghitung "0 tugas".
+  - Lulus: [x]
+6. Salin berkas dan pindah tab masih jalan
+  - Langkah: Baca dan salin satu berkas lewat kartu Salin berkas yang baru dipindah, lalu pindah ke tab project lain.
+  - Hasil benar: Salinan berformat ### [tag] path diikuti blok kode. Setelah pindah tab, tugas dan hasil baca berkas diganti sesuai project yang dipilih.
+  - Lulus: [x]

@@ -9,7 +9,10 @@
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-
+/bot-databases
+/prompt-backups
+/postmant
+/postmant-env
 # testing
 /coverage
 

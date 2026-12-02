@@ -24,9 +24,20 @@ export const metadata: Metadata = {
   description: 'Terapkan jawaban Claude ke repo project apa pun, jalankan pengujian, dan catat hasilnya.',
 };
 
+/** Dijalankan sebelum halaman tergambar agar tema tersimpan langsung terpasang (tanpa kedipan). Default gelap. */
+const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('bot-theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${inter.variable} ${jetbrains.variable} ${grotesk.variable}`}>
+    <html
+      lang="id"
+      data-theme="dark"
+      suppressHydrationWarning
+      className={`${inter.variable} ${jetbrains.variable} ${grotesk.variable}`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
