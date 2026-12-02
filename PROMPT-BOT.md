@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 1.7 | Diperbarui: 2026-12-02
+Versi: 1.8 | Diperbarui: 2026-12-02
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -214,7 +214,8 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 1 selesai: parser teks tanpa pagar tidak lagi memotong berkas atau menelan baris perintah, dan hitungan request Postman tampil di Orkestrator dan halaman Postman.
 - Paket 2 selesai: Postman per project. Path koleksi (localStorage) dan env (`postman-env/<idTab>.json`) dipisah per tab project, dan halaman Postman menampilkan bilah tab. Tab `p-main` mewarisi data lama.
 - Paket 3 selesai: parser `prompt-update` tanpa pagar tidak lagi menelan kalimat penutup jawaban setelah blok berisi butir (`src/lib/promptUpdateParser.ts`).
-- Paket berikutnya: utang 9b dikerjakan berurutan, A1 (hapus env dan kunci path tab yang ditutup), lalu A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
+- Paket 4 selesai: `sisip-awal` dengan isi kosong tidak lagi berstatus Siap, sekarang Manual (`src/lib/promptApply.ts`).
+- Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
 - Di repo BE: collection `be-usahaku-fondasi` belum punya `pm.test`.
@@ -234,7 +235,8 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Env dan kunci path milik tab yang ditutup belum ikut terhapus (`closeProject` di `src/lib/config.ts`) | Dikerjakan: [ ] Diuji: [ ]
 - Route Postman belum punya penjaga tab aktif seperti `expectedTabId` di `updateActiveProject` | Dikerjakan: [ ] Diuji: [ ]
 - Nama berkas ekspor env masih `media-pixel.postman_environment.json` untuk semua project | Dikerjakan: [ ] Diuji: [ ]
-- `sisip-awal` dengan isi kosong lolos berstatus Siap di `src/lib/promptApply.ts`, seharusnya ditolak | Dikerjakan: [ ] Diuji: [ ]
+- `sisip-awal` dengan isi kosong berstatus Manual di `src/lib/promptApply.ts`, tidak lagi lolos sebagai Siap | Dikerjakan: [x] Diuji: [x]
+- Jenis operasi lain dengan isi kosong masih lolos di `src/lib/promptApply.ts`: `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian` (yang terakhir bisa mengosongkan isi bagian, belum terbukti) | Dikerjakan: [ ] Diuji: [ ]
 - Blok `ganti-bagian` terakhir tanpa baris `akhir-update` masih bisa menelan kalimat penutup jawaban | Dikerjakan: [ ] Diuji: [ ]
 
 Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
@@ -259,6 +261,7 @@ Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 - Blok `prompt-update` yang ditulis Claude selalu ditutup dengan baris `akhir-update`, dan kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v1.8 (2026-12-02): `sisip-awal` dengan isi kosong kini berstatus Manual, jadi tempelan rusak tidak bisa diterapkan. Lulus uji 4 dari 4.
 - v1.7 (2026-12-02): parser `prompt-update` tanpa pagar tidak lagi menelan kalimat penutup jawaban setelah blok berisi butir. Lulus uji 5 dari 5.
 - v1.6 (2026-12-02): Postman per project. Path koleksi dan env dipisah per tab project, tab `p-main` mewarisi data lama, dan halaman Postman menampilkan bilah tab. Lulus uji 9 dari 9 (1 uji belum bisa diuji).
 - v1.5 (2026-12-02): parser teks tanpa pagar tidak lagi memotong berkas di baris berawalan kata Postman dan membuang ekor perintah terminal; ringkasan Postman memuat hitungan request di Orkestrator dan halaman Postman. Lulus uji 15 dari 15.

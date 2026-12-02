@@ -201,6 +201,12 @@ function applyOne(chunk: Chunk, op: PromptOp): Outcome {
         case 'ganti-bagian':
             return replaceSection(chunk, lines, op);
         case 'sisip-awal': {
+            if (isBlankLine(op.replacement)) {
+                return {
+                    status: 'manual',
+                    detail: 'Isi yang disisipkan kosong, jadi tidak ada yang diterapkan. Periksa tempelan: baris --- atau isi butirnya mungkin hilang.',
+                };
+            }
             if (alreadyHas(chunk.text, op.replacement)) return { status: 'sudah-ada', detail: 'Isi sudah ada.' };
             lines.splice(chunk.id === '0' ? 0 : 1, 0, ...op.replacement.split('\n'));
             return done(lines, 'Disisipkan tepat setelah judul bagian.');
