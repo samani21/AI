@@ -21,11 +21,14 @@ export const TASK_PRIORITY_LABEL: Record<TaskPriority, string> = {
 export const MAX_TASKS = 500;
 export const MAX_TITLE = 200;
 export const MAX_DESCRIPTION = 1000;
+export const MAX_NOTE = 1000;
 
 export interface TaskItem {
     id: string;
     title: string;
     description: string;
+    /** Catatan bebas, misalnya berkas yang perlu dikirim. Boleh kosong. */
+    note: string;
     status: TaskStatus;
     priority: TaskPriority;
     /** Waktu dibuat, format ISO. */
@@ -36,6 +39,7 @@ export interface TaskItem {
 export interface TaskDraft {
     title: string;
     description: string;
+    note: string;
     priority: TaskPriority;
 }
 

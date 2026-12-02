@@ -51,11 +51,13 @@ export function useTasks(tabId: string) {
     };
 
     const importText = (text: string) => call({ action: 'import', text });
-    const add = (title: string, priority: TaskPriority) => call({ action: 'add', title, priority });
+    const add = (title: string, priority: TaskPriority, note: string) =>
+        call({ action: 'add', title, priority, note });
     const setStatus = (id: string, status: TaskStatus) => call({ action: 'update', id, status });
     const setPriority = (id: string, priority: TaskPriority) => call({ action: 'update', id, priority });
+    const setNote = (id: string, note: string) => call({ action: 'update', id, note });
     const remove = (id: string) => call({ action: 'delete', id });
     const clearDone = () => call({ action: 'clear-done' });
 
-    return { tasks, loading, busy, notice, importText, add, setStatus, setPriority, remove, clearDone };
+    return { tasks, loading, busy, notice, importText, add, setStatus, setPriority, setNote, remove, clearDone };
 }

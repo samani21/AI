@@ -31,6 +31,7 @@ function TasksWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                     busy={t.busy}
                     onStatus={t.setStatus}
                     onPriority={t.setPriority}
+                    onNote={t.setNote}
                     onRemove={t.remove}
                     onClearDone={t.clearDone}
                 />

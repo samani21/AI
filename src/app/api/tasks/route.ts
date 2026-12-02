@@ -6,6 +6,7 @@ import {
     isTaskPriority,
     isTaskStatus,
     MAX_DESCRIPTION,
+    MAX_NOTE,
     MAX_TITLE,
     type TaskDraft,
     type TaskItem,
@@ -33,6 +34,7 @@ function manualDraft(body: Record<string, unknown>): TaskDraft[] {
         {
             title,
             description: str(body.description).trim().slice(0, MAX_DESCRIPTION),
+            note: str(body.note).trim().slice(0, MAX_NOTE),
             priority: isTaskPriority(body.priority) ? body.priority : 'sedang',
         },
     ];
@@ -45,6 +47,7 @@ function patchTask(task: TaskItem, body: Record<string, unknown>): TaskItem {
         title: title || task.title,
         description:
             typeof body.description === 'string' ? body.description.trim().slice(0, MAX_DESCRIPTION) : task.description,
+        note: typeof body.note === 'string' ? body.note.trim().slice(0, MAX_NOTE) : task.note,
         status: isTaskStatus(body.status) ? body.status : task.status,
         priority: isTaskPriority(body.priority) ? body.priority : task.priority,
     };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import {
     isTaskPriority,
     isTaskStatus,
@@ -15,6 +15,7 @@ import {
 } from '@/lib/taskTypes';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
+import { TextArea } from './ui/Field';
 
 type Filter = 'semua' | TaskStatus;
 
@@ -33,12 +34,24 @@ interface Props {
     busy: boolean;
     onStatus: (id: string, status: TaskStatus) => unknown;
     onPriority: (id: string, priority: TaskPriority) => unknown;
+    onNote: (id: string, note: string) => Promise<boolean>;
     onRemove: (id: string) => unknown;
     onClearDone: () => unknown;
 }
 
-export function TaskListCard({ tasks, loading, busy, onStatus, onPriority, onRemove, onClearDone }: Props) {
+export function TaskListCard({
+    tasks,
+    loading,
+    busy,
+    onStatus,
+    onPriority,
+    onNote,
+    onRemove,
+    onClearDone,
+}: Props) {
     const [filter, setFilter] = useState<Filter>('semua');
+    const [editingId, setEditingId] = useState<string | null>(null);
+    const [draft, setDraft] = useState('');
 
     const count = (f: Filter) => (f === 'semua' ? tasks.length : tasks.filter((t) => t.status === f).length);
     const done = count('selesai');
@@ -46,6 +59,14 @@ export function TaskListCard({ tasks, loading, busy, onStatus, onPriority, onRem
 
     const clearDone = () => {
         if (window.confirm(`Hapus ${done} tugas yang sudah selesai? Ini tidak bisa dikembalikan.`)) onClearDone();
+    };
+
+    const startEdit = (task: TaskItem) => {
+        setEditingId(task.id);
+        setDraft(task.note);
+    };
+    const saveNote = async (id: string) => {
+        if (await onNote(id, draft)) setEditingId(null);
     };
 
     return (
@@ -101,6 +122,11 @@ export function TaskListCard({ tasks, loading, busy, onStatus, onPriority, onRem
                                 {task.description && (
                                     <p className="mt-1 text-xs break-words text-muted">{task.description}</p>
                                 )}
+                                {task.note && editingId !== task.id && (
+                                    <p className="mt-1 text-xs break-words whitespace-pre-wrap text-muted">
+                                        <span className="font-medium text-fg">Catatan:</span> {task.note}
+                                    </p>
+                                )}
                             </div>
                             <select
                                 aria-label={`Prioritas: ${task.title}`}
@@ -135,11 +161,44 @@ export function TaskListCard({ tasks, loading, busy, onStatus, onPriority, onRem
                             <Button
                                 size="sm"
                                 variant="ghost"
+                                aria-label={`Ubah catatan ${task.title}`}
+                                disabled={busy}
+                                icon={<Pencil className="size-3.5" aria-hidden />}
+                                onClick={() => startEdit(task)}
+                            />
+                            <Button
+                                size="sm"
+                                variant="ghost"
                                 aria-label={`Hapus tugas ${task.title}`}
                                 disabled={busy}
                                 icon={<Trash2 className="size-3.5" aria-hidden />}
                                 onClick={() => onRemove(task.id)}
                             />
+                            {editingId === task.id && (
+                                <div className="w-full space-y-2">
+                                    <TextArea
+                                        aria-label={`Catatan: ${task.title}`}
+                                        rows={3}
+                                        value={draft}
+                                        maxLength={1000}
+                                        placeholder="Catatan, misalnya berkas yang perlu dikirim"
+                                        onChange={(e) => setDraft(e.target.value)}
+                                    />
+                                    <div className="flex gap-2">
+                                        <Button
+                                            size="sm"
+                                            variant="primary"
+                                            loading={busy}
+                                            onClick={() => void saveNote(task.id)}
+                                        >
+                                            Simpan
+                                        </Button>
+                                        <Button size="sm" disabled={busy} onClick={() => setEditingId(null)}>
+                                            Batal
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
                         </li>
                     ))}
                 </ul>

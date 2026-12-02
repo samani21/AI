@@ -477,3 +477,50 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: buat prompt repo baru lewat Pengaturan, lihat bagian 6b
   - Hasil benar: ada butir "Bila saya meminta daftar tugas..." tepat sebelum butir daftar bagian prompt yang akan diupdate
   - Lulus: [x]
+
+## Uji: Catatan tugas
+### BOT
+1. Typecheck dan lint bersih
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Tempel blok empat kolom
+  - Langkah: di halaman Tugas, tempel blok berlabel tugas berisi - Buat login | tinggi | form email | kirim: src/lib/auth.ts, src/app/login/page.tsx, lalu klik Tambah dari tempelan
+  - Hasil benar: tugas masuk dengan prioritas Tinggi, deskripsi "form email", dan baris "Catatan: kirim: src/lib/auth.ts, src/app/login/page.tsx" tampil di bawahnya
+  - Lulus: [x]
+3. Blok tiga kolom lama tetap terbaca
+  - Langkah: tempel - Rapikan tabel | rendah | ganti warna header lalu tambahkan
+  - Hasil benar: tugas masuk, prioritas Rendah, deskripsi terisi, tidak ada baris Catatan
+  - Lulus: [x]
+4. Prioritas dikosongkan tetapi catatan diisi
+  - Langkah: tempel - Cek log | | baca error terakhir | kirim: logs/app.log lalu tambahkan
+  - Hasil benar: prioritas Sedang, deskripsi "baca error terakhir", catatan "kirim: logs/app.log"
+  - Lulus: [x]
+5. Ketik satu tugas dengan catatan
+  - Langkah: isi judul "Uji manual", isi catatan "kirim src/a.ts", klik Tambah
+  - Hasil benar: tugas masuk dengan catatan tadi, lalu isian judul dan catatan kosong kembali
+  - Lulus: [x]
+6. Ubah catatan di daftar
+  - Langkah: klik ikon pensil pada satu tugas, ubah teks, klik Simpan, lalu muat ulang halaman
+  - Hasil benar: editor tertutup, catatan baru tampil, dan tetap ada setelah dimuat ulang
+  - Lulus: [x]
+7. Batal mengubah catatan
+  - Langkah: klik ikon pensil, ketik sesuatu, klik Batal
+  - Hasil benar: editor tertutup dan catatan lama tidak berubah
+  - Lulus: [x]
+8. Kosongkan catatan
+  - Langkah: klik pensil, hapus seluruh teks, klik Simpan
+  - Hasil benar: baris Catatan hilang dari tugas itu
+  - Lulus: [x]
+9. Berkas tugas lama tanpa catatan
+  - Langkah: pakai tab yang bot-tasks/<idTab>.json-nya dibuat sebelum paket ini, lalu buka halaman Tugas
+  - Hasil benar: semua tugas lama tampil normal tanpa catatan, tanpa error
+  - Lulus: [x]
+10. Fitur lama tidak rusak
+  - Langkah: ubah status dan prioritas, hapus satu tugas, tambahkan tugas berjudul sama, klik Bersihkan yang selesai
+  - Hasil benar: semuanya berjalan seperti sebelumnya, judul sama dilewati, catatan tugas lain tidak ikut berubah
+  - Lulus: [x]
+11. Sinkron membawa format baru ke prompt tersimpan
+  - Langkah: di halaman Prompt, buka kartu Sinkron untuk target BOT
+  - Hasil benar: bagian 6b tampil berstatus beda dengan butir tugas berkolom catatan; setelah dicentang dan diterapkan, bagian 6b di prompt BOT memuat format empat kolom, cadangan dibuat, dan bagian 11 tidak berubah
+  - Lulus: [x]

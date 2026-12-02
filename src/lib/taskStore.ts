@@ -7,6 +7,7 @@ import {
     isTaskPriority,
     isTaskStatus,
     MAX_DESCRIPTION,
+    MAX_NOTE,
     MAX_TASKS,
     MAX_TITLE,
     type TaskItem,
@@ -37,7 +38,7 @@ function sanitize(raw: unknown): TaskItem[] {
     const ids = new Set<string>();
     for (const item of raw.slice(0, MAX_TASKS)) {
         if (!isRecord(item)) continue;
-        const { id, title, description, status, priority, createdAt } = item;
+        const { id, title, description, note, status, priority, createdAt } = item;
         if (typeof id !== 'string' || !TASK_ID_REGEX.test(id) || ids.has(id)) continue;
         if (typeof title !== 'string' || !title.trim()) continue;
         ids.add(id);
@@ -45,6 +46,7 @@ function sanitize(raw: unknown): TaskItem[] {
             id,
             title: title.trim().slice(0, MAX_TITLE),
             description: typeof description === 'string' ? description.slice(0, MAX_DESCRIPTION) : '',
+            note: typeof note === 'string' ? note.slice(0, MAX_NOTE) : '',
             status: isTaskStatus(status) ? status : 'belum',
             priority: isTaskPriority(priority) ? priority : 'sedang',
             createdAt: typeof createdAt === 'string' ? createdAt : '',

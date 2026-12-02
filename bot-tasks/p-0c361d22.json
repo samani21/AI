@@ -3,6 +3,7 @@
     "id": "t-422e383f",
     "title": "Buat halaman login",
     "description": "form email dan kata sandi,",
+    "note": "",
     "status": "belum",
     "priority": "tinggi",
     "createdAt": "2026-12-02T06:51:17.389Z"
@@ -11,6 +12,7 @@
     "id": "t-a900f37e",
     "title": "Tulis dokumentasi",
     "description": "",
+    "note": "",
     "status": "belum",
     "priority": "rendah",
     "createdAt": "2026-12-02T06:51:17.389Z"
@@ -19,6 +21,7 @@
     "id": "t-95140e7c",
     "title": "Tambah filter tanggal",
     "description": "",
+    "note": "",
     "status": "belum",
     "priority": "tinggi",
     "createdAt": "2026-12-02T06:52:19.372Z"
@@ -27,8 +30,45 @@
     "id": "t-4bf94d5a",
     "title": "Perbaiki warna tombol",
     "description": "",
+    "note": "",
     "status": "belum",
     "priority": "sedang",
     "createdAt": "2026-12-02T06:52:19.372Z"
+  },
+  {
+    "id": "t-4a6fd66d",
+    "title": "Buat login",
+    "description": "form email",
+    "note": "kirim: src/lib/auth.ts, src/app/login/page.tsx",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-02T12:20:50.432Z"
+  },
+  {
+    "id": "t-7711fcd4",
+    "title": "Rapikan tabel",
+    "description": "ganti warna header lalu tambahkan",
+    "note": "",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-02T12:21:26.121Z"
+  },
+  {
+    "id": "t-549db097",
+    "title": "Cek log",
+    "description": "baca error terakhir",
+    "note": "kirim: logs/app.log",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:22:12.143Z"
+  },
+  {
+    "id": "t-f5c92f2c",
+    "title": "Uji manua",
+    "description": "",
+    "note": "",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-02T12:22:43.360Z"
   }
 ]

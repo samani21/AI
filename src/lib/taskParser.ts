@@ -2,6 +2,7 @@
 import {
     isTaskPriority,
     MAX_DESCRIPTION,
+    MAX_NOTE,
     MAX_TASKS,
     MAX_TITLE,
     type TaskDraft,
@@ -53,7 +54,10 @@ function candidateLines(text: string): string[] {
     return outside.some((l) => ITEM_REGEX.test(l)) ? outside : inside;
 }
 
-/** Bentuk satu baris: `- judul | prioritas | deskripsi` (prioritas dan deskripsi boleh dihilangkan). */
+/**
+ * Bentuk satu baris: `- judul | prioritas | deskripsi | catatan`.
+ * Prioritas, deskripsi, dan catatan boleh dihilangkan. Kolom setelah deskripsi dianggap catatan.
+ */
 function parseLine(line: string): TaskDraft | null {
     const m = line.match(ITEM_REGEX);
     if (!m) return null;
@@ -72,8 +76,9 @@ function parseLine(line: string): TaskDraft | null {
             parts.shift();
         }
     }
-    const description = parts.join(' | ').trim().slice(0, MAX_DESCRIPTION);
-    return { title, description, priority };
+    const description = (parts.shift() ?? '').slice(0, MAX_DESCRIPTION);
+    const note = parts.join(' | ').trim().slice(0, MAX_NOTE);
+    return { title, description, note, priority };
 }
 
 export function parseTasks(text: string): TaskDraft[] {
@@ -112,6 +117,7 @@ export function addDrafts(
             id,
             title: draft.title,
             description: draft.description,
+            note: draft.note,
             status: 'belum',
             priority: draft.priority,
             createdAt: now,

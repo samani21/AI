@@ -11,19 +11,23 @@ interface Props {
     busy: boolean;
     notice: TaskNotice | null;
     onImport: (text: string) => Promise<boolean>;
-    onAdd: (title: string, priority: TaskPriority) => Promise<boolean>;
+    onAdd: (title: string, priority: TaskPriority, note: string) => Promise<boolean>;
 }
 
 export function TaskPasteCard({ busy, notice, onImport, onAdd }: Props) {
     const [text, setText] = useState('');
     const [title, setTitle] = useState('');
+    const [note, setNote] = useState('');
     const [priority, setPriority] = useState<TaskPriority>('sedang');
 
     const submitImport = async () => {
         if (await onImport(text)) setText('');
     };
     const submitAdd = async () => {
-        if (await onAdd(title, priority)) setTitle('');
+        if (await onAdd(title, priority, note)) {
+            setTitle('');
+            setNote('');
+        }
     };
 
     return (
@@ -32,13 +36,15 @@ export function TaskPasteCard({ busy, notice, onImport, onAdd }: Props) {
                 <Field
                     label="Tempel tugas dari Claude"
                     htmlFor="task-paste"
-                    hint="Salin blok kode berlabel tugas, atau daftar baris yang diawali tanda minus. Bentuk baris: - judul | prioritas | deskripsi"
+                    hint="Salin blok kode berlabel tugas, atau daftar baris yang diawali tanda minus. Bentuk baris: - judul | prioritas | deskripsi | catatan (catatan boleh dihilangkan)"
                 >
                     <TextArea
                         id="task-paste"
                         rows={6}
                         value={text}
-                        placeholder={'- Buat halaman login | tinggi | form email dan kata sandi\n- Rapikan tampilan tabel'}
+                        placeholder={
+                            '- Buat halaman login | tinggi | form email dan kata sandi | kirim: src/app/login/page.tsx, src/lib/auth.ts\n- Rapikan tampilan tabel'
+                        }
                         onChange={(e) => setText(e.target.value)}
                     />
                 </Field>
@@ -46,7 +52,7 @@ export function TaskPasteCard({ busy, notice, onImport, onAdd }: Props) {
                     Tambah dari tempelan
                 </Button>
 
-                <div className="border-t border-line pt-4">
+                <div className="space-y-3 border-t border-line pt-4">
                     <Field label="Atau ketik satu tugas" htmlFor="task-title">
                         <div className="flex flex-wrap items-center gap-2">
                             <TextInput
@@ -78,6 +84,20 @@ export function TaskPasteCard({ busy, notice, onImport, onAdd }: Props) {
                                 Tambah
                             </Button>
                         </div>
+                    </Field>
+                    <Field
+                        label="Catatan (opsional)"
+                        htmlFor="task-note"
+                        hint="Misalnya berkas apa saja yang perlu dikirim ke Claude untuk tugas ini."
+                    >
+                        <TextArea
+                            id="task-note"
+                            rows={2}
+                            value={note}
+                            maxLength={1000}
+                            placeholder="Contoh: kirim src/lib/taskStore.ts dan src/app/api/tasks/route.ts"
+                            onChange={(e) => setNote(e.target.value)}
+                        />
                     </Field>
                 </div>
 

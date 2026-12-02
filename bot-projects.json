@@ -87,6 +87,37 @@
             ],
             "focusFile": "",
             "promptFile": "PROMPT-BE-USAHAKU.md"
+          },
+          {
+            "id": "be-old",
+            "name": "BE-OLD",
+            "path": "C:\\Server\\www\\be-usahaku-old",
+            "role": "backend",
+            "stack": "laravel",
+            "prefixes": [
+              "app/",
+              "bootstrap/",
+              "config/",
+              "database/",
+              "public/",
+              "resources/",
+              "routes/",
+              "tests/",
+              "composer.json"
+            ],
+            "checkCommands": [
+              "php artisan test",
+              "php vendor/bin/pint --test"
+            ],
+            "devUrl": "",
+            "testLogFile": "PENGUJIAN-BE-OLD.md",
+            "auditRules": [
+              "rule-5",
+              "rule-6",
+              "rule-7"
+            ],
+            "focusFile": "",
+            "promptFile": "PROMPT-BE-OLD.md"
           }
         ],
         "features": {
