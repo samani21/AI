@@ -332,3 +332,38 @@ koneksi dengan kata sandi, menunggu server MySQL yang memakai kata sandi.
 
 ### Belum bisa diuji
 mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari judul, atau utamakan baris berawalan ## Uji:. Berkasnya sudah ada di chat, jadi bisa dikerjakan bila kamu mau (ini mengubah perilaku parser, jadi saya tunggu konfirmasi).
+
+## Uji: Perbaikan judul paket di extractMeta
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint
+  - Hasil benar: keduanya selesai tanpa error
+  - Lulus: [x]
+2. Kata judul uji di tengah baris kode tidak jadi judul
+  - Langkah: di Orkestrator tempel jawaban buatan: satu header ### [bot] src/lib/contoh.ts, pagar kode berisi satu baris const a = "Satu judul: ## Uji: palsu, sisi bot";, pagar penutup, lalu baris ## Uji: Paket asli, sisi bot, lalu satu uji lengkap (judul, Langkah, Hasil benar, Lulus kosong)
+  - Hasil benar: nama paket yang dipakai Orkestrator adalah "Paket asli", bukan potongan dengan kata "palsu"
+  - Lulus: [x]
+3. Baris di awal baris di dalam pagar kalah dari judul di luar pagar
+  - Langkah: tempel jawaban buatan dengan blok kode berisi satu baris rata kiri Uji: palsu (tanpa awalan lain), lalu di luar pagar baris ## Uji: Paket asli, sisi bot dan satu uji lengkap
+  - Hasil benar: nama paket "Paket asli"
+  - Lulus: [x]
+4. Catatan belum bisa diuji dari kode tidak ikut
+  - Langkah: tempel jawaban buatan dengan blok kode yang memuat teks "belum bisa diuji" diikuti titik dua dan kata palsu di tengah baris kode, lalu di luar pagar satu baris catatan berawalan kata belum bisa diuji dan titik dua, isinya "koneksi asli"
+  - Hasil benar: catatan belum bisa diuji yang terbaca adalah "koneksi asli"
+  - Lulus: [x]
+5. Tanpa catatan belum bisa diuji
+  - Langkah: tempel jawaban buatan yang tidak punya baris catatan itu di luar pagar, dengan kode yang memuat kata itu di tengah baris
+  - Hasil benar: catatan belum bisa diuji kosong
+  - Lulus: [x]
+6. Format lama tanpa kode tetap terbaca
+  - Langkah: tempel jawaban sederhana tanpa blok kode: ## Uji: Paket sederhana, sisi bot lalu dua uji lengkap
+  - Hasil benar: nama paket "Paket sederhana", jumlah uji 2, nomor dan judul uji sama seperti sebelum perubahan
+  - Lulus: [x]
+7. Tanpa judul sama sekali
+  - Langkah: tempel jawaban yang hanya berisi satu blok file berheader tanpa catatan uji
+  - Hasil benar: nama paket kembali ke "Batch Uji Terbaru", file tetap terdeteksi di daftar Terapkan
+  - Lulus: [x]
+8. Deteksi file, seed, dan sisi tidak berubah
+  - Langkah: tempel jawaban lengkap Paket 7 (header file, blok powershell, catatan uji dengan judul sisi bot)
+  - Hasil benar: jumlah file di daftar Terapkan sama seperti sebelumnya, uji masuk ke tab repo bot, dan nama paket sesuai judul asli
+  - Lulus: [x]
