@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Pencil, Trash2 } from 'lucide-react';
+import { taskLine, tasksBlock } from '@/lib/taskCopy';
 import {
     isTaskPriority,
     isTaskStatus,
@@ -29,22 +30,6 @@ const SELECT =
     'h-8 rounded-lg border border-line bg-ink/70 px-2 text-xs focus:border-sun/60 focus:outline-none';
 const COPIED_MS = 1800;
 const ALL_KEY = 'semua';
-const FENCE = '`'.repeat(3);
-
-/** Satu kolom dibuat aman untuk format baris: tanda `|` jadi `/`, baris baru jadi spasi. */
-const cell = (value: string): string => value.replace(/\|/g, '/').replace(/\s*[\r\n]+\s*/g, ' ').trim();
-
-/** Satu tugas menjadi `- judul | prioritas | deskripsi | catatan`; kolom kosong di ujung dibuang. */
-function taskLine(task: TaskItem): string {
-    const cols = [cell(task.title), task.priority, cell(task.description), cell(task.note)];
-    while (cols.length > 2 && cols[cols.length - 1] === '') cols.pop();
-    return `- ${cols.join(' | ')}`;
-}
-
-/** Banyak tugas menjadi satu blok berlabel `tugas`, bisa ditempel balik ke halaman ini. */
-function tasksBlock(tasks: TaskItem[]): string {
-    return [`${FENCE}tugas`, ...tasks.map(taskLine), FENCE].join('\n');
-}
 
 interface Props {
     tasks: TaskItem[];

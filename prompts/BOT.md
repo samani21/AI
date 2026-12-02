@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 2.0 | Diperbarui: 2026-12-02
+Versi: 2.8 | Diperbarui: 2026-12-03
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -230,6 +230,8 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 10 selesai: catatan per tugas di halaman Tugas. Tiap tugas punya kolom `note` (misalnya berkas yang perlu dikirim). Blok `tugas` boleh empat kolom `- judul | prioritas | deskripsi | catatan`, blok tiga kolom lama tetap terbaca. Form ketik satu tugas punya isian catatan, dan catatan di daftar bisa diubah lewat ikon pensil (`src/lib/taskTypes.ts`, `src/lib/taskParser.ts`, `src/lib/taskStore.ts`, `src/app/api/tasks/route.ts`, `src/hooks/useTasks.ts`, `src/components/TaskPasteCard.tsx`, `src/components/TaskListCard.tsx`, `src/app/tasks/page.tsx`). Template prompt repo butir 6b-7 kini memuat format empat kolom (`src/lib/repoPrompt.ts`).
 - Paket 11 selesai: salin tugas di halaman Tugas. Tiap tugas punya ikon salin yang menghasilkan satu baris `- judul | prioritas | deskripsi | catatan`, dan tombol "Salin semua" mengikuti filter status yang aktif serta membungkus hasilnya dalam blok berlabel `tugas`. Tanda `|` di isi diganti `/` dan baris baru diganti spasi, jadi hasil salinan bisa ditempel balik ke halaman Tugas. Status tidak ikut tersalin (`src/components/TaskListCard.tsx`).
 - Paket 12 selesai: halaman Buat prompt (`/buat-prompt`). Satu halaman per project berisi tombol salin prompt per target (sama dengan target yang sudah diimpor di halaman Prompt, plus tombol Semua bila lebih dari satu), kartu Salin berkas, kartu tugas belum dikerjakan, dan kartu tugas dikerjakan, supaya tidak bolak-balik antar halaman. Tugas bisa dipindah lewat tombol Mulai, Selesai, dan Kembalikan. Bilah tab project dipakai, dan pindah tab memuat ulang semuanya (`src/app/buat-prompt/page.tsx`, `src/components/PromptCopyCard.tsx`, `src/components/PendingTasksCard.tsx`, `src/components/DoingTasksCard.tsx`, `src/components/AppHeader.tsx`).
+- Paket 13 selesai: tombol salin di kartu Tugas dikerjakan pada halaman Buat prompt. Tiap tugas punya ikon salin (satu baris `- judul | prioritas | deskripsi | catatan`), dan tombol "Salin semua" membungkus tugas dikerjakan dalam blok berlabel `tugas`. Logika format dipindah ke berkas bersama supaya halaman Tugas dan Buat prompt memakai kode yang sama, dan perilaku salin di halaman Tugas tidak berubah (`src/lib/taskCopy.ts`, `src/components/DoingTasksCard.tsx`, `src/components/TaskListCard.tsx`).
+akhir-update
 - Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
@@ -276,6 +278,8 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 - Template prompt repo butir 6b-7 memuat format blok `tugas` empat kolom dengan catatan berisi berkas yang perlu dikirim; prompt BOT yang sudah ada mendapatkannya lewat tombol Sinkron | Dikerjakan: [x] Diuji: [x]
 - Halaman Tugas: salin satu tugas dan salin semua sesuai filter, format sama dengan blok `tugas` empat kolom, karakter `|` dan baris baru diamankan, tombol nonaktif bila kosong, pesan "Gagal menyalin" bila clipboard ditolak | Dikerjakan: [x] Diuji: [x]
 - Halaman Buat prompt (`/buat-prompt`): tombol salin prompt per target, panel Salin berkas di atas daftar tugas, kartu tugas belum dan dikerjakan dengan tombol Mulai, Selesai, dan Kembalikan, bilah tab project | Dikerjakan: [x] Diuji: [x]
+- Halaman Buat prompt: kartu Tugas dikerjakan punya ikon salin per tugas dan tombol "Salin semua", format sama dengan blok `tugas` empat kolom, fungsi `taskLine` dan `tasksBlock` dipindah ke `src/lib/taskCopy.ts` dan dipakai bersama `TaskListCard.tsx`, pesan "Gagal menyalin" bila clipboard ditolak | Dikerjakan: [x] Diuji: [x]
+akhir-update
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -292,11 +296,29 @@ Urutan wajib: `npm run typecheck`, `npm run lint`, lalu uji fungsi.
 Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 
 ## 11. Menunggu dari saya
-- Blok `prompt-update` untuk repo ini memakai `target: BOT` (sama dengan baris `target:` saat prompt diimpor). Format `PROMPT BOT` + `GANTI BAGIAN n` memakai nilai yang sama, jadi nama repo tidak perlu dicari lagi. Target baru dibuat lewat impor dengan baris `target: NAMA`.
-- Alur kerja: Claude menulis kode dan catatan uji (semua `Lulus: [ ]` kosong). Saya terapkan dan uji kode, lalu kirim hasil uji per nomor. Setelah itu baru `prompt-update` ditulis, dan hanya uji yang lulus yang dicentang.
-- Blok `prompt-update` yang ditulis Claude selalu ditutup dengan baris `akhir-update`, dan kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
+- Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.
+- Prompt ini diperbarui lewat blok `prompt-update` per bagian, dengan `target: BOT` (id repo huruf besar). Jangan menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat. Bagian 8 tidak diupdate karena ditulis ulang oleh bot.
+- Bentuk satu blok (satu blok per perubahan):
+
+```prompt-update
+target: BOT
+bagian: 9b
+aksi: ganti-butir
+cari: awal teks butir yang diganti
+---
+- teks butir baru | Dikerjakan: [x] Diuji: [x]
+```
+
+- Isi `aksi`: `ganti-bagian`, `ganti-butir`, `hapus-butir`, `sisip-awal`, `sisip-akhir`, `sisip-setelah-butir`, `ganti-teks`, `hapus-teks`.
+- `cari:` diisi awal teks butir (untuk aksi butir) atau kalimat persis (untuk aksi teks). Baris `---` memisahkan kepala blok dari isi baru. Isi baru hanya teks penggantinya; untuk `hapus-butir` dan `hapus-teks` isinya kosong.
+- Utang di bagian 9b tidak dihapus. Yang selesai diganti centangnya dengan `ganti-butir`, yang baru ditambah dengan `sisip-akhir`.
+- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas).
+- Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
+akhir-update
 
 ## CHANGELOG
+- v2.8 (2026-12-03): salin tugas di kartu Tugas dikerjakan pada halaman Buat prompt. Tiap tugas punya ikon salin, dan tombol "Salin semua" membungkus tugas dikerjakan dalam blok `tugas`. Format salinan sama dengan halaman Tugas, jadi bisa ditempel balik. Logika format dipindah ke `src/lib/taskCopy.ts` dan dipakai bersama kartu daftar tugas. Lulus uji 8 dari 8.
+akhir-update
 - v2.7 (2026-12-03): halaman Buat prompt (`/buat-prompt`). Satu halaman per project berisi tombol salin prompt per target, panel Salin berkas, daftar tugas belum dikerjakan, dan daftar tugas dikerjakan (Mulai, Selesai, Kembalikan). Susunan diperbaiki supaya Salin berkas tidak tertutup daftar tugas yang panjang. Lulus uji 8 dari 8 dan 6 dari 6.
 - v2.6 (2026-12-02): salin tugas di halaman Tugas. Tiap tugas punya ikon salin, dan tombol "Salin semua" mengikuti filter status. Format salinan `- judul | prioritas | deskripsi | catatan` sama dengan blok `tugas`, jadi bisa ditempel balik. Tanda `|` dan baris baru di isi diamankan. Lulus uji 8 dari 8.
 - v2.5 (2026-12-02): catatan per tugas di halaman Tugas. Tiap tugas punya kolom `note` (misalnya berkas yang perlu dikirim), blok `tugas` boleh empat kolom `- judul | prioritas | deskripsi | catatan`, dan blok tiga kolom lama tetap terbaca. Catatan bisa diisi saat tambah dan diubah di daftar. Template prompt repo butir 6b-7 memuat format baru, dibawa ke prompt yang sudah ada lewat tombol Sinkron. Lulus uji 11 dari 11.

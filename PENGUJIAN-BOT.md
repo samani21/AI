@@ -651,3 +651,38 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: Baca dan salin satu berkas lewat kartu Salin berkas yang baru dipindah, lalu pindah ke tab project lain.
   - Hasil benar: Salinan berformat ### [tag] path diikuti blok kode. Setelah pindah tab, tugas dan hasil baca berkas diganti sesuai project yang dipilih.
   - Lulus: [x]
+
+## Uji: salin tugas di kartu Tugas dikerjakan
+### BOT
+1. Typecheck dan lint
+  - Langkah: jalankan npm run typecheck, lalu npm run lint.
+  - Hasil benar: keduanya selesai tanpa error. Tidak ada impor yang hilang di TaskListCard.tsx setelah fungsi salin dipindah.
+  - Lulus: [x]
+2. Tombol Salin semua di kartu Tugas dikerjakan
+  - Langkah: buka http://localhost:4000/buat-prompt, pastikan ada dua tugas atau lebih berstatus Dikerjakan (satu punya deskripsi dan catatan), klik "Salin semua", lalu tempel di editor teks.
+  - Hasil benar: isinya satu blok berlabel tugas, satu baris per tugas berbentuk - judul | prioritas | deskripsi | catatan, urutannya mengikuti kartu (tinggi, sedang, rendah). Tombol berubah jadi "Tersalin" sekitar 2 detik. Tugas berstatus Belum atau Selesai tidak ikut.
+  - Lulus: [x]
+3. Ikon salin per tugas
+  - Langkah: klik ikon salin di satu tugas dikerjakan, lalu tempel di editor teks.
+  - Hasil benar: isinya satu baris - judul | prioritas | deskripsi | catatan tanpa pagar. Kolom kosong di ujung dibuang. Ikon berubah jadi centang sekitar 2 detik.
+  - Lulus: [x]
+4. Karakter khusus diamankan
+  - Langkah: ubah satu tugas dikerjakan di halaman Tugas supaya catatannya berisi tanda | dan dua baris, lalu salin dari kartu Tugas dikerjakan.
+  - Hasil benar: tanda | di isi menjadi /, baris baru menjadi spasi, dan hasilnya tetap satu baris.
+  - Lulus: [x]
+5. Ditempel balik ke halaman Tugas
+  - Langkah: salin semua dari kartu Tugas dikerjakan, buka /tasks, tempel di kartu tempel, lalu proses.
+  - Hasil benar: dibaca tanpa error. Judul yang sudah ada dilewati, jadi tidak ada tugas ganda.
+  - Lulus: [x]
+6. Kartu kosong
+  - Langkah: pindahkan semua tugas dikerjakan ke Selesai atau Kembalikan.
+  - Hasil benar: tombol "Salin semua (0)" nonaktif dan pesan "Belum ada tugas yang sedang dikerjakan." tampil.
+  - Lulus: [x]
+7. Clipboard ditolak
+  - Langkah: di DevTools, blokir izin clipboard untuk halaman ini, lalu klik "Salin semua".
+  - Hasil benar: muncul pesan "Gagal menyalin" yang hilang sendiri, dan tombol tidak berubah jadi "Tersalin".
+  - Lulus: [x]
+8. Salin di halaman Tugas tetap sama
+  - Langkah: buka /tasks, klik "Salin semua" dengan filter Dikerjakan, lalu klik ikon salin di satu tugas.
+  - Hasil benar: hasilnya sama persis seperti sebelum perubahan (blok tugas empat kolom, dan satu baris untuk ikon per tugas).
+  - Lulus: [x]
