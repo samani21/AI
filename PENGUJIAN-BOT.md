@@ -418,3 +418,62 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: tempel satu blok prompt-update kecil di kartu Update lalu Periksa; tekan Salin BOT
   - Hasil benar: Periksa menampilkan hasil seperti biasa, dan Salin BOT menyalin isi prompt terbaru
   - Lulus: [x]
+
+## Uji: Tugas per project
+### BOT
+1. Typecheck lulus
+  - Langkah: jalankan npm run typecheck di folder D:\Project\my-ai-bots-ui
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: jalankan npm run lint
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+3. Halaman Tugas terbuka dan kosong
+  - Langkah: buka http://localhost:4000/tasks pada project yang belum punya tugas
+  - Hasil benar: menu "Tugas" tampil dan aktif di header, bilah tab project tampil, daftar menampilkan "Belum ada tugas di project ini."
+  - Lulus: [x]
+4. Tempel blok berlabel tugas
+  - Langkah: tempel teks berikut (termasuk pagar) lalu klik "Tambah dari tempelan". Isinya blok berlabel tugas dengan tiga baris: - Buat halaman login | tinggi | form email dan kata sandi, - Rapikan tabel, - Tulis dokumentasi | rendah
+  - Hasil benar: pesan "3 tugas ditambahkan.", tiga tugas tampil dengan prioritas Tinggi, Sedang, Rendah, deskripsi hanya di tugas pertama, kolom tempel dikosongkan, dan berkas bot-tasks/<idTab>.json terbentuk
+  - Lulus: [x]
+5. Tempel ulang tidak membuat tugas ganda
+  - Langkah: tempel lagi teks yang sama persis
+  - Hasil benar: pesan "Tidak ada tugas baru: 3 dilewati", daftar tetap 3 tugas
+  - Lulus: [x]
+6. Tempel salinan layar tanpa pagar
+  - Langkah: tempel dua baris biasa tanpa pagar: - Tambah filter tanggal | tinggi dan - Perbaiki warna tombol
+  - Hasil benar: kedua tugas ditambahkan, prioritas Tinggi dan Sedang
+  - Lulus: [x]
+7. Teks tanpa butir ditolak
+  - Langkah: tempel kalimat biasa tanpa tanda minus lalu klik "Tambah dari tempelan"
+  - Hasil benar: pesan merah "Tidak ada tugas terbaca...", daftar tidak berubah
+  - Lulus: [x]
+8. Ubah status dan prioritas bertahan setelah muat ulang
+  - Langkah: ubah status satu tugas ke Selesai dan prioritas tugas lain ke Tinggi, lalu muat ulang halaman
+  - Hasil benar: tugas selesai bercoret dan abu-abu, pencacah "1 dari 6 selesai", prioritas tetap Tinggi setelah muat ulang
+  - Lulus: [x]
+9. Tambah satu tugas manual
+  - Langkah: ketik judul di kolom "Atau ketik satu tugas", pilih prioritas, tekan Enter
+  - Hasil benar: tugas muncul di daftar, kolom judul dikosongkan
+  - Lulus: [x]
+10. Saring, hapus, dan bersihkan yang selesai
+  - Langkah: klik filter "Selesai", hapus satu tugas dengan ikon tempat sampah, lalu klik "Bersihkan yang selesai" dan setujui konfirmasi
+  - Hasil benar: filter hanya menampilkan yang selesai, tugas terhapus, dan setelah dibersihkan tidak ada lagi tugas berstatus Selesai
+  - Lulus: [x]
+11. Daftar tugas terpisah per tab project
+  - Langkah: tekan tombol tambah tab project, buka /tasks pada tab baru, lalu kembali ke tab lama
+  - Hasil benar: tab baru kosong, tab lama tetap berisi tugasnya, dan ada berkas bot-tasks/<idTab>.json terpisah
+  - Lulus: [x]
+12. Penjaga di API
+  - Langkah: di PowerShell kirim Invoke-RestMethod -Method Post -Uri http://localhost:4000/api/tasks -ContentType 'application/json' -Body '{"action":"list","tabId":"../x"}', lalu ulangi dengan tabId p-zzzzzzzz
+  - Hasil benar: yang pertama dijawab 400 "Id tab tidak valid", yang kedua 404 "Tab tidak ditemukan", tidak ada berkas baru di bot-tasks/
+  - Lulus: [x]
+13. Sinkron membawa aturan tugas ke prompt yang sudah ada
+  - Langkah: buka halaman Prompt, tekan Sinkron untuk target BOT, centang bagian 6b, terapkan
+  - Hasil benar: bagian 6b tampil "beda" dengan satu butir baru soal blok tugas, setelah diterapkan ada cadangan dan bagian 11 tidak berubah
+  - Lulus: [x]
+14. Template prompt repo baru memuat aturan tugas
+  - Langkah: buat prompt repo baru lewat Pengaturan, lihat bagian 6b
+  - Hasil benar: ada butir "Bila saya meminta daftar tugas..." tepat sebelum butir daftar bagian prompt yang akan diupdate
+  - Lulus: [x]

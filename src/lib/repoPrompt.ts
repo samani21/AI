@@ -133,6 +133,7 @@ function sectionFormat(repo: RepoConfig): string {
             : []),
         'Catatan uji sesuai 6c, semua `Lulus: [ ]` kosong.',
         'Hal yang perlu dicek dan asumsi (termasuk temuan bug atau risiko keamanan, ditulis terpisah dari fitur).',
+        'Bila saya meminta daftar tugas: tulis SEMUA tugas dalam satu blok kode berlabel `tugas`, satu tugas per baris, bentuk `- judul | prioritas | deskripsi singkat`. Prioritas hanya `rendah`, `sedang`, atau `tinggi` (boleh dikosongkan, deskripsi boleh dihilangkan). Tanpa teks lain di dalam blok, dan jangan memakai tanda `|` di dalam judul. Blok ini saya tempel di halaman Tugas di bot, jadi jangan dicampur dengan kode file.',
         'Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).',
     ];
     const testRules = [
