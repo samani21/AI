@@ -36,8 +36,9 @@ export function PromptSyncCard({ sync, busy, onToggle, onSelectAll, onApply, onC
         >
             <p className="text-xs text-muted">
                 Dibandingkan dengan template terbaru memakai pengaturan repo <span className="font-mono text-fg">{sync.repoId}</span>{' '}
-                dari project <span className="text-fg">{sync.project || '(tanpa nama)'}</span>. Bagian 11 (catatan), 8, dan bagian isian
-                manual tidak ikut disinkron. Cadangan dibuat sebelum menulis.
+                dari project <span className="text-fg">{sync.project || '(tanpa nama)'}</span>. Bagian 11 hanya diganti mulai dari butir
+                &quot;Alur kerja&quot; ke bawah (format update prompt); catatan Anda di atasnya tetap. Bagian 8 dan bagian isian manual
+                tidak ikut disinkron. Tanggal Diperbarui di header ikut diganti, versi tidak. Cadangan dibuat sebelum menulis.
             </p>
 
             {changeable.length === 0 ? (

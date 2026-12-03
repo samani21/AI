@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
 import { savePostmanPath } from '@/lib/postmanStorage';
+import { planStepCommands, type TestRunResponse } from '@/lib/testCommand';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import type {
   ApiResponse,
@@ -148,6 +149,29 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
       setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
     });
 
+  /** Tombol Play: jalankan perintah di baris Langkah; berhasil = Lulus, gagal = Gagal. */
+  const runTest = (repoId: string, item: ParsedTestItem) =>
+    withBusy(`TEST:${repoId}:${item.number}`, async () => {
+      const plan = planStepCommands(item.raw);
+      if (plan.commands.length === 0) {
+        setTerminalLogs(plan.blocked ?? `Uji #${item.number} bukan perintah terminal, jadi tidak bisa dijalankan dengan Play.`);
+        return;
+      }
+      setTerminalLogs(`Menjalankan uji #${item.number}: ${item.title}\n${plan.commands.map((c) => `> ${c}`).join('\n')}\n`);
+      const data = await postJson<TestRunResponse>('/api/test-runner', {
+        mode: 'TEST',
+        repoId,
+        commands: plan.commands,
+      });
+      const passed = data.passed;
+      if (!data.success || passed === undefined) {
+        setTerminalLogs(`[ERROR uji #${item.number}]\n${data.message ?? 'Perintah tidak bisa dijalankan.'}`);
+        return;
+      }
+      setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: passed }));
+      setTerminalLogs(`[Uji #${item.number} - ${passed ? 'LULUS' : 'GAGAL'}]\n${data.log ?? ''}`);
+    });
+
   const setStatus = (side: TestSide, number: string, value: boolean) =>
     setSideStatuses(side, (prev) => ({ ...prev, [number]: value }));
 
@@ -189,6 +213,7 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     runPostman,
     runAudit,
     runBrowser,
+    runTest,
     setStatus,
     markAll,
     saveToDocs,

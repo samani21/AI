@@ -60,6 +60,16 @@ function trimBlank(lines: string[]): string[] {
     return lines.slice(a, b);
 }
 
+/** Buang baris penutup "akhir-update" (atau "selesai-update") di ujung isi blok, di dalam maupun tanpa pagar. */
+function dropEndMarker(lines: string[]): string[] {
+    const out = trimBlank(lines);
+    while (out.length > 0 && BARE_END.test(out[out.length - 1])) {
+        out.pop();
+        while (out.length > 0 && isBlank(out[out.length - 1])) out.pop();
+    }
+    return out;
+}
+
 export function dedent(lines: string[]): string[] {
     const indents = lines.filter((l) => !isBlank(l)).map((l) => l.length - l.trimStart().length);
     const min = indents.length ? Math.min(...indents) : 0;
@@ -259,7 +269,7 @@ function parseCanonical(blockLines: string[], targets: readonly PromptTarget[]):
             raw,
         };
     }
-    const replacement = trimBlank(bodyLines).join('\n');
+    const replacement = trimBlank(dropEndMarker(bodyLines)).join('\n');
     return { target: targetText, section, kind, key: head.cari || undefined, replacement, raw };
 }
 

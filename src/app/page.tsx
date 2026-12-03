@@ -117,6 +117,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
               report={report}
               onTabChange={setChosenTab}
               onRunBrowser={bot.runBrowser}
+              onRunTest={bot.runTest}
               onSetStatus={bot.setStatus}
               onMarkAll={bot.markAll}
               onSaveDocs={bot.saveToDocs}

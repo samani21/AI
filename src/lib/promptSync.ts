@@ -5,10 +5,11 @@ import { buildRepoPrompt, type PromptContext } from './repoPrompt';
 import type { ApiResponse } from './types';
 
 /**
- * Bagian aturan yang ikut disinkron. Bagian 11 sengaja tidak ada (isinya catatan pengguna),
- * bagian 8 ditulis ulang bot lewat jalur lain, bagian 1 sampai 4, 9, dan CHANGELOG berisi isian manual.
+ * Bagian aturan yang ikut disinkron. Bagian 11 disinkron sebagian: hanya mulai dari butir "- Alur kerja:"
+ * ke bawah (format prompt-update); catatan pengguna di atas butir itu dipertahankan.
+ * Bagian 8 ditulis ulang bot lewat jalur lain, bagian 1 sampai 4, 9, dan CHANGELOG berisi isian manual.
  */
-export const SYNC_SECTIONS: readonly string[] = ['5', '6', '6a', '6b', '6c', '7', '10'];
+export const SYNC_SECTIONS: readonly string[] = ['5', '6', '6a', '6b', '6c', '7', '10', '11'];
 
 export type SyncStatus = 'sama' | 'beda' | 'belum-ada';
 
@@ -32,7 +33,27 @@ export interface PromptSyncResponse extends ApiResponse {
     state?: PromptState;
 }
 
+/** Awal bagian bawaan template di bagian 11; yang di atasnya adalah catatan pengguna. */
+const WAITING_MARKER = /^- Alur kerja:/;
+
 const clean = (s: string): string => normalizeEol(s).trimEnd();
+
+/** Bagian 11: catatan pengguna (sebelum penanda) dipertahankan, sisanya diganti dengan versi template. */
+function mergeWaiting(current: string, template: string): string {
+    const tpl = clean(template).split('\n');
+    const t = tpl.findIndex((l) => WAITING_MARKER.test(l));
+    if (t < 0) return current;
+
+    const cur = clean(current).split('\n');
+    const c = cur.findIndex((l) => WAITING_MARKER.test(l));
+    const head = c >= 0 ? cur.slice(0, c) : cur;
+    const blanks = current.slice(current.trimEnd().length);
+    return [...head, ...tpl.slice(t)].join('\n') + blanks;
+}
+
+/** Teks yang seharusnya dimiliki bagian `id`, mengingat isi bagian saat ini. */
+const wanted = (id: string, current: string, template: string): string =>
+    id === '11' ? mergeWaiting(current, template) : template;
 
 /** Awalan dan akhiran yang sama dibuang; sisanya dianggap selisih. */
 function lineDiff(before: string, after: string): { removed: string[]; added: string[] } {
@@ -76,10 +97,13 @@ export function planSync(existing: string, ctx: PromptContext): SyncSection[] {
         const cur = have.get(id);
         if (!cur) {
             out.push({ id, title, status: 'belum-ada', removed: [], added: clean(t.text).split('\n') });
-        } else if (clean(cur.text) === clean(t.text)) {
+            continue;
+        }
+        const want = clean(wanted(id, cur.text, t.text));
+        if (clean(cur.text) === want) {
             out.push({ id, title, status: 'sama', removed: [], added: [] });
         } else {
-            out.push({ id, title, status: 'beda', ...lineDiff(clean(cur.text), clean(t.text)) });
+            out.push({ id, title, status: 'beda', ...lineDiff(clean(cur.text), want) });
         }
     }
     return out;
@@ -103,9 +127,10 @@ export function applySync(
         const idx = chunks.findIndex((c) => c.id === id);
         if (idx >= 0) {
             const cur = chunks[idx];
-            if (clean(cur.text) === clean(t.text)) continue;
+            const want = clean(wanted(id, cur.text, t.text));
+            if (clean(cur.text) === want) continue;
             const tail = cur.text.slice(cur.text.trimEnd().length);
-            chunks[idx] = { ...cur, text: clean(t.text) + tail };
+            chunks[idx] = { ...cur, text: want + tail };
         } else {
             let at = chunks.findIndex((c, i) => i > 0 && orderKey(c.id) > orderKey(id));
             if (at < 0) at = chunks.length;

@@ -1,5 +1,6 @@
 import { readProjects } from '@/lib/config';
 import { hasMarker } from '@/lib/promptDoc';
+import { localDate, refreshHeader } from '@/lib/promptHeader';
 import { applySync, planSync } from '@/lib/promptSync';
 import { buildState, listTargets, readDocs, writeDoc } from '@/lib/promptStore';
 import { isTargetName, toTarget } from '@/lib/promptTypes';
@@ -11,9 +12,6 @@ interface SyncRequest {
     tabId?: unknown;
     sections?: unknown;
 }
-
-const pad = (n: number) => String(n).padStart(2, '0');
-const localDate = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
 export async function POST(req: Request) {
     try {
@@ -51,9 +49,11 @@ export async function POST(req: Request) {
         if (chosen.length === 0) throw new HttpError(400, 'Tidak ada bagian berbeda yang dipilih.');
 
         const { text: next, applied } = applySync(text, ctx, chosen);
-        if (hasMarker(next)) throw new HttpError(400, 'Hasil sinkron memuat penanda PROMPPANEL; dibatalkan.');
+        // Tanggal "Diperbarui" ikut hari ini; versi tidak diubah karena sinkron tidak menulis entri CHANGELOG.
+        const stamped = refreshHeader(next, ctx.date, false);
+        if (hasMarker(stamped)) throw new HttpError(400, 'Hasil sinkron memuat penanda PROMPPANEL; dibatalkan.');
 
-        const backupFile = await writeDoc(target, next);
+        const backupFile = await writeDoc(target, stamped);
         const after = await readDocs();
         return ok({ target, applied, backupFile, state: buildState(after, listTargets(after)) });
     } catch (err: unknown) {

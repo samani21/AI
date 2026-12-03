@@ -135,6 +135,7 @@ function sectionFormat(repo: RepoConfig): string {
         'Hal yang perlu dicek dan asumsi (termasuk temuan bug atau risiko keamanan, ditulis terpisah dari fitur).',
         'Bila saya meminta daftar tugas: tulis SEMUA tugas dalam satu blok kode berlabel `tugas`, satu tugas per baris, bentuk `- judul | prioritas | deskripsi singkat | catatan`. Prioritas hanya `rendah`, `sedang`, atau `tinggi` (boleh dikosongkan, deskripsi dan catatan boleh dihilangkan). Catatan diisi hal yang perlu saya siapkan untuk tugas itu, terutama berkas apa saja yang harus saya kirim (path dipisah koma). Tanpa teks lain di dalam blok, dan jangan memakai tanda `|` di dalam judul, deskripsi, atau catatan. Blok ini saya tempel di halaman Tugas di bot, jadi jangan dicampur dengan kode file.',
         'Daftar bagian prompt yang akan diupdate setelah hasil uji masuk (hanya daftar, isinya belum ditulis).',
+        'Status tugas: setiap jawaban yang berisi blok `prompt-update` ditutup dengan satu baris status tugas (selesai, belum selesai, atau menunggu saya) beserta alasannya. Tugas dinyatakan selesai hanya bila semua blok sudah ditempel dan semua uji yang berlaku sudah lulus (aturan 8).',
     ];
     const testRules = [
         'Catatan uji TIDAK boleh di dalam pagar kode. Tulis sebagai teks biasa.',
@@ -142,6 +143,8 @@ function sectionFormat(repo: RepoConfig): string {
         'Setiap uji punya tiga bagian: judul uji tepat SATU baris di atas `Langkah:` (tanpa baris lain di antaranya), lalu `Hasil benar:`, lalu `Lulus: [ ]`.',
         'Nomor MULAI DARI 1. Kotak `Lulus` selalu kosong.',
         'Langkah dan Hasil benar boleh beberapa baris, tetapi jangan menyisipkan baris yang diawali `Langkah:`, `Hasil benar:`, atau `Lulus:` di dalamnya.',
+        'Langkah berupa perintah terminal ditulis dalam backtick, satu perintah per pasang backtick (beberapa perintah boleh dipisah koma atau kata "lalu"), tanpa `&&`, `;`, atau `|`, dan tanpa tindakan manual di baris yang sama. Bot punya tombol Play yang menjalankan perintah itu di folder repo dan menandai Lulus otomatis bila perintah berhasil (kode keluar 0). Karena itu pilih perintah yang gagal bila hasilnya salah, misalnya tes, lint, atau typecheck.',
+        'Dilarang menulis perintah yang berjalan terus atau mengubah dependensi sebagai Langkah: `npm run dev`, `npm start`, `php artisan serve`, `php artisan queue:work`, `npm install`, `composer require`. Pemeriksaan yang harus dilihat mata (halaman, respons, tampilan) ditulis sebagai kalimat tindakan biasa tanpa backtick perintah, supaya tidak bisa lulus otomatis.',
         'Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).',
         'Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.',
     ];
@@ -183,7 +186,7 @@ function sectionWaiting(repo: RepoConfig): string {
         '- Isi `aksi`: `ganti-bagian`, `ganti-butir`, `hapus-butir`, `sisip-awal`, `sisip-akhir`, `sisip-setelah-butir`, `ganti-teks`, `hapus-teks`.',
         '- `cari:` diisi awal teks butir (untuk aksi butir) atau kalimat persis (untuk aksi teks). Baris `---` memisahkan kepala blok dari isi baru. Isi baru hanya teks penggantinya; untuk `hapus-butir` dan `hapus-teks` isinya kosong.',
         '- Utang di bagian 9b tidak dihapus. Yang selesai diganti centangnya dengan `ganti-butir`, yang baru ditambah dengan `sisip-akhir`.',
-        '- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas).',
+        '- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas). Baris `Versi` dan tanggal `Diperbarui` di header diperbarui otomatis oleh bot dari entri teratas itu, jadi tidak perlu diubah lewat blok.',
         '- Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.',
     );
 }
@@ -247,11 +250,14 @@ export function buildRepoPrompt(ctx: PromptContext): string {
             '```markdown',
             `## Uji: <nama paket>, sisi ${repo.id}`,
             '1. <judul uji>',
-            '    - Langkah: <perintah atau tindakan>',
+            '    - Langkah: <perintah dalam backtick, atau kalimat tindakan manual>',
             '    - Hasil benar: <yang diharapkan>',
             '    - Lulus: [ ]',
             '```',
             '',
+            commands.length > 0
+                ? `Langkah berupa perintah ditulis dalam backtick supaya bisa dijalankan tombol Play di bot (contoh isi: \`${commands[0]}\`); Lulus ditandai otomatis bila perintah berhasil. Server yang jalan terus (dev, serve) dan perubahan dependensi tidak boleh jadi Langkah.`
+                : 'Langkah berupa perintah ditulis dalam backtick supaya bisa dijalankan tombol Play di bot; Lulus ditandai otomatis bila perintah berhasil. Server yang jalan terus (dev, serve) dan perubahan dependensi tidak boleh jadi Langkah.',
             commands.length > 0
                 ? `Urutan wajib: ${commands.map((c) => `\`${c}\``).join(', ')}, lalu uji fungsi.`
                 : 'Urutan wajib: perintah cek kode (bagian 3), lalu uji fungsi.',

@@ -686,3 +686,64 @@ mengalami hal yang sama. Perbaikannya: abaikan isi blok berpagar saat mencari ju
   - Langkah: buka /tasks, klik "Salin semua" dengan filter Dikerjakan, lalu klik ikon salin di satu tugas.
   - Hasil benar: hasilnya sama persis seperti sebelum perubahan (blok tugas empat kolom, dan satu baris untuk ikon per tugas).
   - Lulus: [x]
+
+## Uji: Tombol Play dan sinkron prompt
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error TypeScript
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error ESLint
+  - Lulus: [x]
+3. Play pada perintah yang berhasil menandai Lulus
+  - Langkah: Di Orkestrator, tempel catatan uji yang satu uji-nya punya baris Langkah berisi hanya perintah npm run typecheck dalam tanda backtick. Pilih tab repo bot, klik Play pada uji itu.
+  - Hasil benar: Tombol Play muncul. Terminal menampilkan "[Uji #1 - LULUS]" beserta log perintah, dan kotak Lulus pada uji itu menyala.
+  - Lulus: [x]
+4. Play pada perintah yang gagal menandai Gagal
+  - Langkah: Tempel catatan uji yang baris Langkah-nya berisi hanya perintah npm run skrip-yang-tidak-ada dalam tanda backtick, lalu klik Play.
+  - Hasil benar: Terminal menampilkan "[Uji #1 - GAGAL]" dengan pesan npm bahwa skrip tidak ada, dan kotak Gagal menyala.
+  - Lulus: [x]
+5. Perintah server dan Langkah campuran tidak bisa di-Play
+  - Langkah: Tempel tiga uji: Langkah pertama perintah npm run dev dalam backtick, Langkah kedua perintah php artisan serve dalam backtick, Langkah ketiga kalimat "Buka halaman lalu jalankan perintah npm run lint dalam backtick dan cek hasilnya".
+  - Hasil benar: Ketiga uji menampilkan pesan merah alasan penolakan, tombol Play nonaktif, dan tidak ada proses baru yang berjalan.
+  - Lulus: [x]
+6. Server menolak perintah terlarang yang dikirim langsung
+  - Langkah: Di PowerShell jalankan Invoke-RestMethod -Method Post -Uri http://localhost:4000/api/test-runner -ContentType 'application/json' -Body '{"mode":"TEST","repoId":"bot","commands":["npm run dev"]}', lalu ulangi dengan commands berisi "npm install".
+  - Hasil benar: Kedua panggilan ditolak dengan kode 400 dan pesan alasan; tidak ada proses yang dijalankan.
+  - Lulus: [x]
+7. Sinkron bagian 11 prompt BOT hanya mengganti format update prompt
+  - Langkah: Buka http://localhost:4000/prompt, pilih tab project BOT, tekan Sinkron pada target BOT, lihat selisih bagian 11, pilih bagian 11 dan 6c, lalu Terapkan.
+  - Hasil benar: Bagian 11 berstatus Beda dan selisihnya hanya baris dari "- Alur kerja:" ke bawah. Setelah Terapkan, butir "Blok prompt-update untuk repo ini memakai target: BOT" masih ada di atas, bagian 11 di bawahnya sama dengan prompt BE, dan bagian 6c memuat butir tentang tombol Play.
+  - Lulus: [x]
+8. Sinkron prompt BE: bagian 11 sama dan versi tidak berubah
+  - Langkah: Pindah ke tab project Usahaku Store, buka /prompt, tekan Sinkron pada target BE, lalu pilih hanya bagian 6c dan Terapkan.
+  - Hasil benar: Bagian 11 dan 6b berstatus Sama. Setelah Terapkan, catatan "Kirim struktur tabel dari db_usahaku..." di bagian 11 masih utuh, dan header menjadi "Versi: 1.6 | Diperbarui: 2026-12-03" (tanggal berubah dari 2026-12-02, versi tetap).
+  - Lulus: [x]
+
+### Belum bisa diuji
+pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti saat entri v2.9 ditempel setelah hasil uji paket ini masuk.
+
+## Uji: Perbaikan akhir-update bocor
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error TypeScript
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error ESLint
+  - Lulus: [x]
+3. Blok berpagar tidak lagi membawa akhir-update
+  - Langkah: Di halaman Prompt, tempel blok prompt-update berpagar dengan target BOT, bagian 9b, aksi sisip-akhir, isi satu butir "- uji akhir-update | Dikerjakan: [ ] Diuji: [ ]", dan baris akhir-update sebelum pagar penutup. Tekan Periksa saja, jangan Terapkan.
+  - Hasil benar: Selisih hanya menampilkan satu baris "+ - uji akhir-update ..." tanpa baris "+ akhir-update".
+  - Lulus: [x]
+4. Jalur salinan layar tanpa pagar tetap bersih
+  - Langkah: Tempel blok yang sama tanpa pagar (baris prompt-update, lalu target dan seterusnya, lalu baris akhir-update sendirian). Tekan Periksa.
+  - Hasil benar: Hasil sama dengan uji 3, tanpa baris "+ akhir-update".
+  - Lulus: [x]
+5. Tiga baris nyasar terhapus
+  - Langkah: Tempel tiga blok hapus-butir di bawah (bagian 9a, 9b, changelog), tekan Periksa lalu Terapkan, lalu buka prompts/BOT.md dan cari baris yang hanya berisi akhir-update.
+  - Hasil benar: Ketiganya berstatus Siap. Setelah Terapkan tidak ada baris yang hanya berisi akhir-update di 9a, 9b, dan CHANGELOG. Kalimat "penutup `akhir-update`" di entri v1.9 dan butir di bagian 11 tetap ada.
+  - Lulus: [x]

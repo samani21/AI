@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Check, ClipboardCopy, FileCheck2, ListChecks, X } from 'lucide-react';
+import { Check, ClipboardCopy, FileCheck2, ListChecks, Play, X } from 'lucide-react';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import { ROLE_BADGE } from '@/lib/repoDefaults';
+import { planStepCommands } from '@/lib/testCommand';
 import type { RepoConfig, TestSide } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
@@ -38,13 +39,17 @@ interface ItemProps {
     canChrome: boolean;
     status: boolean | undefined;
     running: boolean;
+    runningTest: boolean;
     busy: boolean;
     onRunBrowser: (item: ParsedTestItem) => void;
+    onRunTest: (item: ParsedTestItem) => void;
     onSetStatus: (number: string, value: boolean) => void;
 }
 
-function TestItemCard({ item, canChrome, status, running, busy, onRunBrowser, onSetStatus }: ItemProps) {
+function TestItemCard({ item, canChrome, status, running, runningTest, busy, onRunBrowser, onRunTest, onSetStatus }: ItemProps) {
     const details = parseDetails(item.raw);
+    const plan = planStepCommands(item.raw);
+    const showPlay = plan.commands.length > 0 || plan.blocked !== null;
     const segment = (active: boolean, tone: string) =>
         `flex h-7 items-center gap-1 px-2.5 text-xs font-medium transition-colors ${active ? tone : 'text-muted hover:text-fg'}`;
 
@@ -66,9 +71,20 @@ function TestItemCard({ item, canChrome, status, running, busy, onRunBrowser, on
                             ))}
                         </dl>
                     )}
+                    {plan.blocked && <p className="mt-2 text-xs text-fail">{plan.blocked}</p>}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
+                    {showPlay && (
+                        <Button
+                            loading={runningTest}
+                            disabled={busy || plan.commands.length === 0}
+                            icon={<Play className="size-3.5" aria-hidden />}
+                            onClick={() => onRunTest(item)}
+                        >
+                            Play
+                        </Button>
+                    )}
                     {canChrome && (
                         <Button loading={running} disabled={busy} onClick={() => onRunBrowser(item)}>
                             Tes di Chrome
@@ -108,6 +124,7 @@ interface Props {
     report: string;
     onTabChange: (tab: TestSide) => void;
     onRunBrowser: (repoId: string, item: ParsedTestItem) => void;
+    onRunTest: (repoId: string, item: ParsedTestItem) => void;
     onSetStatus: (side: TestSide, number: string, value: boolean) => void;
     onMarkAll: (side: TestSide, value: boolean) => void;
     onSaveDocs: () => void;
@@ -123,6 +140,7 @@ export function TestListCard({
     report,
     onTabChange,
     onRunBrowser,
+    onRunTest,
     onSetStatus,
     onMarkAll,
     onSaveDocs,
@@ -209,8 +227,10 @@ export function TestListCard({
                             canChrome={canChrome}
                             status={sideStatuses[item.number]}
                             running={busyAction === `CHROME:${activeTab}:${item.number}`}
+                            runningTest={busyAction === `TEST:${activeTab}:${item.number}`}
                             busy={busy}
                             onRunBrowser={(it) => onRunBrowser(activeTab, it)}
+                            onRunTest={(it) => onRunTest(activeTab, it)}
                             onSetStatus={(n, v) => onSetStatus(activeTab, n, v)}
                         />
                     ))}
