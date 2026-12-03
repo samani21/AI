@@ -145,11 +145,12 @@ export function TestListCard({
     onMarkAll,
     onSaveDocs,
 }: Props) {
-    const [copied, setCopied] = useState(false);
+    const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
     const activeRepo = repos.find((r) => r.id === activeTab);
     const tests = parsed.tests[activeTab] ?? [];
     const sideStatuses = statuses[activeTab] ?? {};
     const hasAnyTest = Object.values(parsed.tests).some((list) => list.length > 0);
+    const hasAnyStatus = Object.values(statuses).some((side) => Object.keys(side ?? {}).length > 0);
     const busy = busyAction !== null;
     const canChrome = chromeEnabled && activeRepo?.role === 'frontend';
     const logFiles = repos.map((r) => r.testLogFile).filter(Boolean);
@@ -165,12 +166,14 @@ export function TestListCard({
     const handleCopy = async () => {
         try {
             await navigator.clipboard.writeText(report);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            setCopyState('ok');
         } catch {
-            /* clipboard tidak tersedia */
+            setCopyState('error');
         }
+        setTimeout(() => setCopyState('idle'), 2000);
     };
+
+    const copyLabel = copyState === 'ok' ? 'Tersalin' : copyState === 'error' ? 'Gagal menyalin' : 'Salin hasil uji';
 
     return (
         <Card
@@ -256,11 +259,20 @@ export function TestListCard({
                 </p>
                 <div className="flex items-center gap-2">
                     <Button
-                        icon={copied ? <Check className="size-3.5 text-pass" /> : <ClipboardCopy className="size-3.5" />}
-                        disabled={!hasAnyTest}
+                        icon={
+                            copyState === 'ok' ? (
+                                <Check className="size-3.5 text-pass" aria-hidden />
+                            ) : copyState === 'error' ? (
+                                <X className="size-3.5 text-fail" aria-hidden />
+                            ) : (
+                                <ClipboardCopy className="size-3.5" aria-hidden />
+                            )
+                        }
+                        disabled={!hasAnyTest || !hasAnyStatus}
                         onClick={handleCopy}
+                        title="Salin ringkasan hasil uji untuk ditempel ke chat AI"
                     >
-                        {copied ? 'Tersalin' : 'Salin laporan'}
+                        {copyLabel}
                     </Button>
                     <Button
                         variant="primary"

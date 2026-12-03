@@ -1,5 +1,5 @@
 # PROMPT BACKEND: Usahaku Store (be)
-Versi: 1.2 | Diperbarui: 2026-12-02
+Versi: 1.11 | Diperbarui: 2026-12-03
 
 ## 1. Peran
 Kamu senior backend engineer (Laravel (PHP)). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -27,15 +27,18 @@ Chat ini khusus repo ini. Repo lain di project yang sama tidak diubah di sini.
   - `php artisan route:list`
   - `composer validate --strict`
   - `composer audit`
+- Contoh `.env` produksi: `.env.production.example` (APP_ENV production, APP_DEBUG false, CACHE_STORE database, CORS https, user database bukan root, semua nilai rahasia kosong). Tes penjaganya: `tests/Feature/ProductionConfigTest.php`.
+- Setelah mengubah `minimum-stability` atau bagian lain `composer.json` yang memengaruhi hash, jalankan `composer update --lock` supaya `composer validate --strict` lulus.
 
 ## 4. Kontrak
 Format respons seragam untuk semua rute `/api/*` (pembantu: `App\Support\ApiResponse`):
 - Sukses: `{ "success": true, "message": "...", "data": ..., "meta": {...} }` (`meta` hanya bila ada, mis. halaman).
 - Gagal: `{ "success": false, "message": "...", "code": "...", "errors": {...} }` (`errors` hanya untuk validasi).
 - Kode error: `VALIDATION_ERROR` (422), `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `TOKEN_INVALID`, `TOKEN_REVOKED`, `TOKEN_ERROR` (semuanya 401), `FORBIDDEN` (403), `NOT_FOUND` (404), `METHOD_NOT_ALLOWED` (405), `TOO_MANY_REQUESTS` (429, ada header `Retry-After`), `BAD_REQUEST` (400), `HTTP_ERROR`, `SERVER_ERROR` (500, detail hanya bila `APP_DEBUG=true`).
-- Rate limit: limiter `api` 60 per menit (per user atau IP) untuk semua rute API. Limiter `auth` 5 per menit per email dan IP, sudah didefinisikan, dipasang ke login nanti.
+- Rate limit: limiter `api` 60 per menit (per user atau IP) untuk semua rute API. Limiter `auth` (5 per menit per email dan IP, plus 20 per menit per IP) sudah terpasang di tiga rute `/api/v1/auth/*` (register, verify-otp, resend-otp) dan dipasang ke login nanti.
 - Daftar data (semua endpoint daftar): query string `page` (bawaan 1), `per_page` (1 sampai 100, bawaan 15), `search` (maks 100 karakter), `sort` (hanya kolom daftar putih per fitur, bila tidak valid ditolak 422), `direction` (`asc` atau `desc`, bawaan `desc`). Respons memakai `ApiResponse::paginatedResource($paginator, XResource::class)`, `meta` berisi `current_page`, `per_page`, `total`, `last_page`. Pembantu: `App\Support\ListQuery` dan `App\Http\Requests\Api\V1\ListRequest`.
 - CORS: hanya `/api/*`, origin dari `CORS_ALLOWED_ORIGINS` di `.env`, tanpa cookie.
+- Endpoint auth (publik, limiter `auth`, sudah dipakai FE): `POST /api/v1/auth/register` (body `name`, `email`, `whatsapp`, `password`; sukses 201 dengan `data` berisi user, role selalu `client`, `is_active` false, tanpa token). `POST /api/v1/auth/verify-otp` (body `email`, `otp` 6 angka; sukses 200 dengan `data.is_active` true, tanpa token, FE diarahkan ke login). `POST /api/v1/auth/resend-otp` (body `email`; selalu 200 dengan pesan sama, tidak membocorkan email terdaftar atau tidak). Kegagalan OTP: 422 `VALIDATION_ERROR` dengan pesan di `errors.otp`. Setelah 5 kali salah, OTP dihapus dan user harus minta kode baru.
 - Endpoint sementara (akan dihapus, lihat 9b):
   - `GET /api/v1/ping`: publik, respons `data.app` dan `data.time`. Pemakai: uji fondasi.
   - `GET /api/v1/ping/auth`: wajib token, respons `data.user_id`. Pemakai: uji fondasi.
@@ -90,8 +93,12 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 3. Setiap uji punya tiga bagian: judul uji tepat SATU baris di atas `Langkah:` (tanpa baris lain di antaranya), lalu `Hasil benar:`, lalu `Lulus: [ ]`.
 4. Nomor MULAI DARI 1. Kotak `Lulus` selalu kosong.
 5. Langkah dan Hasil benar boleh beberapa baris, tetapi jangan menyisipkan baris yang diawali `Langkah:`, `Hasil benar:`, atau `Lulus:` di dalamnya.
-6. Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).
-7. Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.
+6. Langkah berupa perintah terminal ditulis dalam backtick, satu perintah per pasang backtick (beberapa perintah boleh dipisah koma atau kata "lalu"), tanpa `&&`, `;`, atau `|`, dan tanpa tindakan manual di baris yang sama. Bot punya tombol Play yang menjalankan perintah itu di folder repo dan menandai Lulus otomatis bila perintah berhasil (kode keluar 0). Karena itu pilih perintah yang gagal bila hasilnya salah, misalnya tes, lint, atau typecheck.
+7. Dilarang menulis perintah yang berjalan terus atau mengubah dependensi sebagai Langkah: `npm run dev`, `npm start`, `php artisan serve`, `php artisan queue:work`, `npm install`, `composer require`. Pemeriksaan yang harus dilihat mata (halaman, respons, tampilan) ditulis sebagai kalimat tindakan biasa tanpa backtick perintah, supaya tidak bisa lulus otomatis.
+8. Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).
+9. Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.
+10. Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).
+11. Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.
 
 ## 7. Standar kode
 - Validasi input lewat Form Request, bukan di dalam controller.
@@ -112,6 +119,11 @@ Jawabanku ditempel ke bot yang membaca blok kode menjadi file lalu menulisnya ke
 - Daftar data: Form Request fitur menurunkan `ListRequest`, mengisi `sortableColumns()` dan, bila perlu, `filterRules()` dan `filterMessages()`. Controller memanggil `$this->service->paginate($request->listQuery())` lalu `ApiResponse::paginatedResource($paginator, XResource::class)`. Service memakai `$listQuery->apply($query, searchable: [...], sortable: [...])`, `$listQuery->paginate($query)`, dan membaca filter lewat `$listQuery->filter('nama')`. Daftar putih kolom urutan diisi sama di Form Request dan Service (mis. lewat konstanta di Service). Pencarian memakai `LIKE` dengan binding dan karakter `%`, `_`, `\` di-escape.
 - Role: pakai Enum `App\Enums\Role` (`Superadmin`, `Client`, `Employee`, `Customer`, nilai teks sama dengan kolom `users.role`, ada `Role::values()`). Dilarang menulis teks role mentah di kode; `User::$role` di-cast ke Enum.
 - Tes per role: pakai trait `Tests\Concerns\CreatesUsers` (sudah dipasang di `Tests\TestCase`) dengan `makeUserWithRole()` (di memori), `createUserWithRole()` (ke database, kelas tes wajib `RefreshDatabase`), dan `actingAsRole()` (login di guard `api`). Jangan memakai `UserFactory` sampai diperbaiki di paket auth.
+- Middleware akses: alias `active` (`App\Http\Middleware\EnsureUserIsActive`) dan `role` (`App\Http\Middleware\CheckRole`) di `bootstrap/app.php`. Urutan wajib di rute: `auth:api`, `active`, `role:...`, mis. `->middleware(['auth:api', 'active', 'role:superadmin,client'])`. Parameter role harus nilai Enum `App\Enums\Role`; nama yang salah ketik dilempar sebagai exception (500), bukan menolak diam-diam. Penolakan memakai format kontrak: tanpa login 401 `UNAUTHENTICATED`, user nonaktif atau role salah 403 `FORBIDDEN`. Role dan `is_active` dibaca dari database lewat user yang dimuat guard `api`, bukan dari token. Pembantu di model: `User::isActive()` dan `User::hasRole(Role ...$roles)`.
+- Tes middleware: rute uji didaftarkan di dalam kelas tes (bukan di `routes/api.php`) supaya tidak menambah endpoint sementara. Contoh: `tests/Feature/Api/V1/AccessControlTest.php`.
+- Kolom `enum` yang di-cast ke Enum wajib dideklarasikan di PHPDoc kelas model, mis. `@property Role $role`, karena larastan membaca kolom enum dari migrasi sebagai teks dan memberi error `function.impossibleType`. Jangan memakai `treatPhpDocTypesAsCertain: false`.
+- User: tabel `users` memakai `SoftDeletes` (kolom `deleted_at`). Kolom `status` di-cast ke Enum `App\Enums\UserStatus` (`Active`, `Suspended`, ada `UserStatus::values()`), dilarang menulis teks status mentah di kode. `is_active` (sudah verifikasi OTP) dan `status` (keputusan admin) adalah dua hal berbeda. `#[Fillable]` User hanya `name`, `email`, `whatsapp`, `password`; `role`, `is_active`, dan `status` diisi lewat `forceFill()` di Service yang berwenang. Pembantu model: `User::isSuspended()`. `UserFactory` sudah dipakai dengan state `withRole()`, `inactive()`, `suspended()`, `unverified()`.
+- OTP: tabel `otps` satu baris per user (`user_id` unik, FK cascade), kolom `code` berisi hash HMAC-SHA256 dengan kunci `APP_KEY` (bukan kode asli), `attempts`, `sent_at`, `expires_at`. Sekali pakai: baris dihapus saat benar, kedaluwarsa, atau salahnya mencapai batas. Pengaturan di `config/otp.php` (`OTP_TTL_MINUTES` 10, `OTP_MAX_ATTEMPTS` 5, `OTP_RESEND_COOLDOWN_SECONDS` 60). Logika di `App\Services\OtpService` (`issue`, `canResend`, `attempt` dengan hasil Enum `App\Enums\OtpResult`). Model `Otp` memakai `Prunable`, dibersihkan harian oleh `model:prune` yang dijadwalkan di `bootstrap/app.php`. Kode OTP asli tidak boleh masuk log. Email dikirim lewat `SendEmailOtpJob` (queue, 3 percobaan, kegagalan dilempar, bukan ditelan). Nomor WhatsApp dinormalisasi ke bentuk `62...` lewat `App\Support\PhoneNumber::normalize()`. Role akun baru diisi `forceFill()` di `AuthService`, tidak pernah dari request. Kolom timestamp yang di-cast ke tanggal wajib dideklarasikan `@property Carbon` di PHPDoc model (larastan membacanya sebagai teks), mis. di `Otp`.
 
 ## 8. Lokasi file (target struktur)
 Dibuat otomatis oleh bot pada 2026-12-02: 16 file. Path relatif terhadap akar repo. Bagian 8 ini ditulis ulang saat prompt dibuat ulang, bagian lain tidak disentuh.
@@ -160,26 +172,43 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Ditetapkan (2026-12-02, tanpa uji fungsi karena hanya aturan): konvensi arsitektur untuk semua fitur, tercatat di bagian 7. Service wajib untuk semua fitur, termasuk CRUD sederhana. Pola ini baru terbukti saat fitur pertama dibuat.
 - Selesai: konvensi pagination, filter, dan API Resource (`ListQuery`, `ListRequest`, `ApiResponse::paginatedResource`). 5 dari 5 uji lulus pada 2026-12-02. Pemakaian nyata lewat endpoint daftar baru terbukti saat fitur pertama yang berisi daftar dibuat.
 - Selesai: Enum `Role` dan pola uji per role (`CreatesUsers`, `UserRoleTest`, `RoleTest`). 7 dari 7 uji lulus pada 2026-12-03. Tes role sudah terbukti di SQLite memori dan di MySQL lokal lewat tinker.
-- Berikutnya: paket auth (register, login, refresh, logout, me) dengan Form Request, Policy untuk role, dan pengecekan `is_active`. Menunggu persetujuan saya.
-- Ditahan: keputusan cara mengisi `is_active` (isi eksplisit atau migrasi baru) diambil saat paket auth.
+- Selesai: pengerasan konfigurasi produksi (`minimum-stability` menjadi `stable`, `.env.production.example`, `ProductionConfigTest`). 9 dari 9 uji lulus pada 2026-12-03, termasuk pemeriksaan `.env` asli di server. Redis sebagai penyimpan blacklist belum diuji karena Redis produksi belum dipasang.
+- Selesai sebagian: penjagaan konfigurasi JWT di `ProductionConfigTest` (algoritma HS256, `AUTH_MODEL`, model pengguna aktif, plus dua tes runtime produksi). 4 dari 5 uji lulus pada 2026-12-03. Uji nomor 5 (pemeriksaan di server) belum bisa dijalankan karena server produksi tidak memasang PHPUnit.
+- Selesai: middleware `active` dan `role` (cek `is_active` dan role dari database tiap permintaan) dengan 8 tes baru di `AccessControlTest`. 7 dari 7 uji lulus pada 2026-12-03. Uji PHPStan awalnya gagal (`function.impossibleType` di `User::hasRole()`), diperbaiki dengan `@property Role $role`, 3 dari 3 uji perbaikan lulus pada 2026-12-03. Pemakaian di rute nyata dan di MySQL lokal terbukti saat paket auth.
+- Selesai: Auth 1, rapikan tabel `users` (migrasi BARU `2026_12_03_100000_rapikan_users_table`: `is_active` boolean bawaan false, `status` bawaan active, `deleted_at`, `whatsapp` nullable). Enum `UserStatus`, `User` dengan `SoftDeletes`, `UserFactory` dan `CreatesUsers` diperbarui. 8 dari 8 uji lulus pada 2026-12-03, termasuk migrasi dan factory di MySQL lokal.
+- Selesai: Auth 2, registrasi dan verifikasi OTP lewat email (`register`, `verify-otp`, `resend-otp`). Migrasi BARU `2026_12_03_110000_create_otps_table` (hanya untuk `db_usahaku_v2`), `OtpService`, `AuthService`, `PhoneNumber`, tampilan email baru terang dan gelap. 10 dari 10 uji lulus pada 2026-12-03, termasuk alur lengkap dengan email asli. PHPStan sempat gagal (`method.nonObject` di `OtpService`), diperbaiki dengan `@property Carbon` di `Otp`. Pembersihan otomatis di server produksi belum bisa diuji. Bisnis, outlet, katalog, profil, dan referral dari `register` lama belum dikerjakan.
+- Berikutnya: paket Auth 3 (login, refresh, logout, me) dengan cek `is_active` dan `status` suspended, keputusan `JWT_TTL`, dan pemakaian middleware `active` dan `role` di rute nyata. Lalu lupa password (butuh struktur `forgot_passwords`) dan pembuatan bisnis (butuh struktur `businesses` dan `customer_profiles`). Menunggu persetujuan saya.
 
 ### 9b. Utang
 Satu butir per baris, jangan dihapus, hanya dicentang. Format: `- <butir> | Dikerjakan: [ ] Diuji: [ ]`.
 
 - PHPStan sudah terpasang: larastan 3.x, `phpstan.neon` level 5, `memory_limit` PHP CLI dinaikkan di php.ini lokal | Dikerjakan: [x] Diuji: [x]
-- Kolom `is_active` di migrasi `users` tidak punya nilai bawaan, pembuatan user tanpa mengisinya ditolak MySQL. Solusi: isi eksplisit saat registrasi atau migrasi BARU, bukan edit migrasi lama | Dikerjakan: [ ] Diuji: [ ]
-- User nonaktif belum diblokir, token user yang dinonaktifkan tetap sah sampai kedaluwarsa. Cek `is_active` saat login dan di middleware tiap permintaan | Dikerjakan: [ ] Diuji: [ ]
-- `role` tidak boleh masuk `#[Fillable]` (cegah kenaikan hak lewat mass assignment); `whatsapp` perlu ditambahkan ke `#[Fillable]` saat registrasi | Dikerjakan: [ ] Diuji: [ ]
+- Kolom `is_active` di migrasi `users` tidak punya nilai bawaan. Diputuskan lewat migrasi BARU `2026_12_03_100000_rapikan_users_table`: boolean, bawaan false, jadi true setelah OTP terverifikasi. Terbukti di MySQL lokal pada 2026-12-03 | Dikerjakan: [x] Diuji: [x]
+- User nonaktif: middleware `active` sudah memblokir tiap permintaan di rute yang memakainya (terbukti oleh tes dengan token asli, 2026-12-03). Yang belum: cek `is_active` saat login dan refresh, dikerjakan di paket auth, dan rute nyata belum memakai middleware | Dikerjakan: [ ] Diuji: [ ]
+- `role`, `is_active`, dan `status` tidak boleh masuk `#[Fillable]` (cegah kenaikan hak lewat mass assignment); `whatsapp` sudah ditambahkan ke `#[Fillable]`. Dijaga `UserModelTest` | Dikerjakan: [x] Diuji: [x]
 - Token kedaluwarsa di rute terlindungi tampil sebagai `UNAUTHENTICATED`, kode `TOKEN_EXPIRED` baru muncul di endpoint refresh dan logout. Pastikan perilakunya benar saat paket auth dibuat | Dikerjakan: [ ] Diuji: [ ]
-- Produksi wajib `APP_DEBUG=false` dan `APP_ENV=production` (nilai di `.env.example` hanya untuk lokal) | Dikerjakan: [ ] Diuji: [ ]
-- Blacklist token memakai `CACHE_STORE=database`: pastikan migrasi tabel cache sudah jalan, dan pertimbangkan Redis di produksi | Dikerjakan: [ ] Diuji: [ ]
+- Produksi wajib `APP_DEBUG=false` dan `APP_ENV=production` (nilai di `.env.example` hanya untuk lokal; contoh produksi ada di `.env.production.example`). Sudah diperiksa di server produksi, respons rute tidak ada tanpa jejak tumpukan | Dikerjakan: [x] Diuji: [x]
+- Blacklist token memakai `CACHE_STORE=database`: migrasi tabel cache sudah ada dan contoh produksi memakai `database`. Tes menolak `array`, `null`, dan `failover` untuk produksi. Redis di produksi belum dipasang dan belum diuji, keputusannya ditahan | Dikerjakan: [x] Diuji: [ ]
 - `JWT_SECRET` dan isi `.env` tidak boleh ditempel ke chat; bila pernah tertempel, rotasi dengan `php artisan jwt:secret --force` (semua token lama tidak berlaku) | Dikerjakan: [ ] Diuji: [ ]
 - Hapus endpoint sementara: `PingController`, rute `ping` dan `ping/auth` di `routes/api.php`, tes `ApiFoundationTest`, dan koleksi Postman fondasi, setelah endpoint asli ada | Dikerjakan: [ ] Diuji: [ ]
-- `UserFactory` belum mengisi `whatsapp`, `role`, dan `is_active` (ketiganya wajib di migrasi `users`), jadi `User::factory()->create()` gagal di MySQL. Sementara tes memakai trait `CreatesUsers`, bukan factory. Perbaiki bersama keputusan `is_active` di paket auth | Dikerjakan: [ ] Diuji: [ ]
-- `composer.json` memakai `minimum-stability: dev` dengan `prefer-stable: true`. Aman selama `prefer-stable` menyala; pertimbangkan `stable` sebelum produksi | Dikerjakan: [ ] Diuji: [ ]
+- `UserFactory` sekarang mengisi `whatsapp`, `role`, `is_active`, dan `status`, jadi `User::factory()->create()` berhasil di MySQL (terbukti 2026-12-03). Trait `CreatesUsers` tetap dipertahankan untuk user di memori | Dikerjakan: [x] Diuji: [x]
+- `composer.json` sekarang memakai `minimum-stability: stable` dengan `prefer-stable: true`. `composer.lock` sudah disinkronkan lewat `composer update --lock`, `composer validate --strict` dan `composer audit` lulus | Dikerjakan: [x] Diuji: [x]
 - Bagian 5 (butir 11 sampai 16) dan bagian 7 memuat enam aturan yang sama persis. Satukan agar prompt lebih ringkas, hanya setelah saya setuju | Dikerjakan: [ ] Diuji: [ ]
 - Pola daftar data (`ListQuery`, `ListRequest`, `paginatedResource`) belum dipakai endpoint nyata. Buktikan saat fitur pertama yang berisi daftar dibuat. `simplePaginate` dan filter rentang tanggal atau status belum didukung, dibuat saat ada fitur yang butuh | Dikerjakan: [x] Diuji: [ ]
 - Escape `LIKE` dengan backslash benar untuk MySQL tetapi belum diuji karakter khususnya (`%`, `_`) karena tes memakai koneksi lain. Uji lewat endpoint nyata di MySQL | Dikerjakan: [x] Diuji: [ ]
+- Penjagaan konfigurasi JWT di `ProductionConfigTest` (HS256, `AUTH_MODEL` kosong atau `App\Models\User`, model pengguna aktif) | Dikerjakan: [x] Diuji: [x]
+- Dua tes runtime produksi (`JWT_SECRET` minimal 32 karakter, blacklist aktif) tidak bisa dijalankan di server karena server memakai `composer install --no-dev` sehingga `php artisan test` tidak ada. Solusi yang diusulkan: perintah Artisan pemeriksa produksi (`php artisan app:check-production`) yang tidak mencetak nilai rahasia. Jangan memasang dependensi pengembangan di server dan jangan memakai `php artisan config:show jwt` | Dikerjakan: [x] Diuji: [ ]
+- Masa berlaku token belum diputuskan: `JWT_TTL` (contoh produksi 15, bawaan `config/jwt.php` 60) dan `JWT_REFRESH_TTL` (bawaan 2 minggu, usulan 7 hari). Putuskan bersama FE di paket auth | Dikerjakan: [ ] Diuji: [ ]
+- Guard bawaan di `config/auth.php` masih `web` (lewat `AUTH_GUARD`). Untuk REST API murni, ganti bawaannya ke `api` di paket auth | Dikerjakan: [ ] Diuji: [ ]
+- Endpoint `refresh` wajib mengecek `is_active`: tanpa itu token lama user nonaktif bisa ditukar dengan token baru. Kerjakan di paket auth, sertakan tes | Dikerjakan: [ ] Diuji: [ ]
+- Middleware `active` dan `role` belum dipakai rute nyata dan belum diuji di MySQL lokal (tes memakai SQLite memori). Buktikan saat rute pertama di paket auth memakainya | Dikerjakan: [x] Diuji: [ ]
+- User `suspended` belum diblokir middleware `active` (`isActive()` hanya membaca `is_active`). Di repo lama, suspended hanya ditolak saat login. Putuskan dan kerjakan di paket auth, sertakan tes | Dikerjakan: [ ] Diuji: [ ]
+- Migrasi `rapikan_users_table` jangan dijalankan di `db_usahaku` selama `be-old` masih memakainya (mengubah `is_active` dari int ke tinyint(1)). `down()` hanya aman untuk database yang dibuat dari migrasi 0001, karena pada salinan `db_usahaku` kolom `status` dan `deleted_at` sudah ada sebelumnya | Dikerjakan: [ ] Diuji: [ ]
+- Temuan di `be-old` yang jangan terbawa ke paket auth. Sudah tertangani di Auth 2 dan terbukti lulus: (1) OTP terikat ke `user_id`; (2) satu aturan normalisasi nomor lewat `PhoneNumber`; (3) register memperbarui akun belum terverifikasi, tidak menghapus paksa; (5) role register selalu `client` lewat `forceFill()`. Masih berlaku untuk Auth 3 dan fitur user: (4) cek `is_active` saat login dikomentari di `be-old`; `UserController::update` menerima `role` teks bebas, di repo baru harus nilai Enum `Role`. Email akun soft delete tetap terpakai (unik), sama dengan repo lama | Dikerjakan: [ ] Diuji: [ ]
+- Kanal WhatsApp untuk OTP belum dikerjakan. Job dan helper lama memakai `env('TOKEN_WA')` di luar folder config dan mematikan verifikasi SSL, jangan dibawa mentah. Perlu `config/services.php` (minta kodenya dulu) | Dikerjakan: [ ] Diuji: [ ]
+- Akun yang daftar tetapi tidak pernah verifikasi OTP tetap tersimpan sampai ia daftar ulang. Pembersihan akun yatim (jadwal hapus akun `is_active` false yang lama) belum ada | Dikerjakan: [ ] Diuji: [ ]
+- Server produksi wajib menjalankan queue worker (`QUEUE_CONNECTION=database`) dan cron `schedule:run`. Tanpa worker email OTP tidak terkirim, tanpa cron OTP kedaluwarsa menumpuk (tetap ditolak). Lokal memakai `QUEUE_CONNECTION=sync` (terbukti 2026-12-03), tetapi `sync` mengirim email di dalam permintaan sehingga kegagalan SMTP membuat register jadi 500, jadi jangan dipakai di produksi. Cron dan worker produksi belum bisa diuji | Dikerjakan: [ ] Diuji: [ ]
+- Migrasi `2026_12_03_110000_create_otps_table` hanya untuk `db_usahaku_v2`. Di `db_usahaku` gagal karena tabel `otps` lama sudah ada dan dipakai `be-old`. Terbukti di MySQL lokal pada `db_usahaku_v2` | Dikerjakan: [x] Diuji: [x]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -187,17 +216,20 @@ Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); 
 ```markdown
 ## Uji: <nama paket>, sisi be
 1. <judul uji>
-    - Langkah: <perintah atau tindakan>
+    - Langkah: <perintah dalam backtick, atau kalimat tindakan manual>
     - Hasil benar: <yang diharapkan>
     - Lulus: [ ]
 ```
 
+Langkah berupa perintah ditulis dalam backtick supaya bisa dijalankan tombol Play di bot (contoh isi: `php artisan test`); Lulus ditandai otomatis bila perintah berhasil. Server yang jalan terus (dev, serve) dan perubahan dependensi tidak boleh jadi Langkah.
 Urutan wajib: `php artisan test`, `php vendor/bin/pint --test`, `php vendor/bin/phpstan analyse`, `php artisan route:list`, `composer validate --strict`, `composer audit`, lalu uji fungsi.
 Uji yang belum bisa jalan ditulis di `Belum bisa diuji:`, bukan dihitung gagal.
 
 ## 11. Menunggu dari saya
+- Keputusan pemeriksa runtime di server: buat perintah Artisan `app:check-production` (disarankan), atau terima bahwa dua tes runtime hanya jalan di CI atau staging.
+- Keputusan penyimpan blacklist token di produksi: tetap `database` atau pindah ke Redis. Bila Redis dipilih, pasang Redis dan ekstensi phpredis dulu, lalu uji blacklist (logout lalu token lama harus ditolak).
 - Kirim struktur tabel dari `db_usahaku` untuk paket auth: `users` dan tabel yang berhubungan dengannya (cara ambilnya ada di jawaban chat, hanya struktur tanpa isi data).
-- Konfirmasi lanjut ke paket auth. (Tugas setup pagination, filter, dan API Resource sudah selesai.)
+- Konfirmasi lanjut ke paket Auth 3 (login, refresh, logout, me). Untuk lupa password dan pembuatan bisnis nanti, kirim struktur tabel dari `db_usahaku` (hanya struktur tanpa isi): `forgot_passwords`, `customer_profiles`, dan `businesses`. Struktur `otps` sudah diterima.
 - Alur kerja: setelah kode saya terapkan dan uji, saya kirim hasil ujinya per nomor (misalnya "1 sampai 8 lulus, 9 gagal: ..."). Prompt baru diperbarui setelah itu.
 - Prompt ini diperbarui lewat blok `prompt-update` per bagian, dengan `target: BE` (id repo huruf besar). Jangan menulis ulang seluruh prompt, dan jangan mengganti satu bagian utuh bila cukup mengubah satu butir atau satu kalimat. Bagian 8 tidak diupdate karena ditulis ulang oleh bot.
 - Bentuk satu blok (satu blok per perubahan):
@@ -214,10 +246,17 @@ cari: awal teks butir yang diganti
 - Isi `aksi`: `ganti-bagian`, `ganti-butir`, `hapus-butir`, `sisip-awal`, `sisip-akhir`, `sisip-setelah-butir`, `ganti-teks`, `hapus-teks`.
 - `cari:` diisi awal teks butir (untuk aksi butir) atau kalimat persis (untuk aksi teks). Baris `---` memisahkan kepala blok dari isi baru. Isi baru hanya teks penggantinya; untuk `hapus-butir` dan `hapus-teks` isinya kosong.
 - Utang di bagian 9b tidak dihapus. Yang selesai diganti centangnya dengan `ganti-butir`, yang baru ditambah dengan `sisip-akhir`.
-- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas).
+- Entri CHANGELOG baru ditulis dengan `bagian: changelog` dan `aksi: sisip-awal` (entri terbaru di paling atas). Baris `Versi` dan tanggal `Diperbarui` di header diperbarui otomatis oleh bot dari entri teratas itu, jadi tidak perlu diubah lewat blok.
 - Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
+- Keputusan kode untuk user nonaktif (`is_active` false) dan user `suspended`: tetap 403 `FORBIDDEN` dengan pesan khusus (saat ini), atau kode baru seperti `ACCOUNT_INACTIVE` dan `ACCOUNT_SUSPENDED` bila FE perlu membedakannya lewat kode (perubahan kontrak, diumumkan dulu). Repo lama memakai `ACCOUNT_SUSPENDED` dan `FORBIDDEN_ROLE`.
+- Keputusan setelah verifikasi OTP: FE cukup diarahkan ke halaman login (saat ini), atau auto-login (token keluar dari `verify-otp` seperti repo lama). Auto-login perlu keputusan `JWT_TTL` lebih dulu.
 
 ## CHANGELOG
+- v1.11 (2026-12-03): paket Auth 2 registrasi dan verifikasi OTP selesai (10 dari 10 uji lulus). Tiga endpoint auth, migrasi BARU `otps` (hash HMAC, sekali pakai, batas percobaan, prune harian), `OtpService`, `AuthService`, `PhoneNumber`, tampilan email baru, perbaikan PHPStan `@property Carbon` di `Otp`. Bagian 4, 7, 9a, 9b, dan 11 diperbarui, temuan `be-old` nomor 1, 2, 3, 5 tertangani, empat utang baru (WhatsApp OTP, akun yatim, worker dan cron produksi, migrasi `otps`).
+- v1.10 (2026-12-03): paket Auth 1 rapikan tabel `users` selesai (8 dari 8 uji lulus). Migrasi BARU (`is_active` boolean bawaan false, `status`, `deleted_at`, `whatsapp` nullable), Enum `UserStatus`, `User` dengan `SoftDeletes` dan `Fillable` baru, `UserFactory` dan `CreatesUsers` diperbarui. Bagian 7, 9a, 9b, dan 11 diperbarui, tiga utang dicentang, tiga utang baru (suspended belum diblokir middleware, migrasi di `db_usahaku`, temuan `be-old`).
+- v1.9 (2026-12-03): paket middleware `active` dan `role` selesai (7 dari 7 uji lulus) beserta perbaikan PHPStan `@property Role $role` (3 dari 3 uji lulus). Bagian 7 memuat konvensi middleware dan `@property` untuk kolom enum, bagian 9a, 9b, dan 11 diperbarui, dua utang baru (`refresh` cek `is_active`, middleware belum diuji di rute nyata dan MySQL).
+- v1.8 (2026-12-03): paket penjagaan konfigurasi JWT selesai sebagian (4 dari 5 uji lulus). `ProductionConfigTest` ditambah pemeriksaan HS256, `AUTH_MODEL`, model pengguna aktif, dan dua tes runtime produksi. Uji server belum bisa dijalankan karena server tanpa PHPUnit. Bagian 9a, 9b, dan 11 diperbarui, empat butir utang baru.
+- v1.7 (2026-12-03): paket pengerasan konfigurasi produksi selesai (9 dari 9 uji lulus). `minimum-stability` menjadi `stable`, ditambah `.env.production.example` dan `ProductionConfigTest`. Bagian 3, 9a, 9b, dan 11 diperbarui. Uji Redis belum bisa dijalankan.
 - v1.6 (2026-12-03): paket Enum `Role` dan pola uji per role selesai (7 dari 7 uji lulus). Bagian 7 memuat konvensi Enum dan trait `CreatesUsers`, bagian 9a diperbarui, butir utang `UserFactory` di 9b diberi catatan.
 - v1.5 (2026-12-02): paket konvensi pagination, filter, dan API Resource selesai (5 dari 5 uji lulus). Bagian 4 memuat parameter daftar dan `paginatedResource`, bagian 7 memuat pola `ListRequest` dan `ListQuery`, bagian 9a dan 11 diperbarui, dua utang baru di 9b.
 - v1.4 (2026-12-02): bagian 6b butir 10 (status tugas di akhir jawaban yang berisi `prompt-update`).

@@ -39,8 +39,8 @@
     "id": "t-5a2db670",
     "title": "Keamanan: pengerasan konfigurasi produksi",
     "description": "Daftar periksa APP_DEBUG false, APP_ENV production, minimum-stability stable, composer audit bersih, dan CACHE_STORE untuk blacklist token (database atau Redis)",
-    "note": "composer.json, .env.example, config/cache.php",
-    "status": "dikerjakan",
+    "note": "composer.json, .env.example, config/cache.php\n\nSELESAI DENGAN CATATAN Redis sebagai penyimpan blacklist, karena Redis produksi belum dipasang dan keputusannya belum diambil.",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -49,7 +49,7 @@
     "title": "Keamanan: tinjau pengaturan JWT",
     "description": "Periksa masa berlaku token, masa refresh, blacklist, algoritma, dan langkah rotasi JWT_SECRET bila pernah tertempel di chat",
     "note": "config/jwt.php, config/auth.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -58,7 +58,7 @@
     "title": "Keamanan: middleware role dan pengecekan is_active",
     "description": "Baca role dan status aktif dari database tiap permintaan (bukan dari isi token), sehingga user nonaktif langsung ditolak walau tokennya masih sah. Acuan gaya: CheckRole di repo lama",
     "note": "app/Http/Middleware/CheckRole.php dari be-old, bootstrap/app.php, routes/api.php, app/Models/User.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -94,7 +94,7 @@
     "title": "Fitur Auth 1: rapikan tabel users",
     "description": "Tinjau struktur users lama, putuskan isi is_active (eksplisit atau migrasi BARU dengan nilai bawaan), rapikan kolom (role, whatsapp, status, soft delete) lewat migrasi baru, lalu model User dan UserFactory yang bisa dipakai di MySQL",
     "note": "Struktur tabel users dari db_usahaku (mysqldump --no-data hanya tabel users), database/migrations/0001_01_01_000000_create_users_table.php, app/Models/User.php, database/factories/UserFactory.php dari be",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -103,7 +103,7 @@
     "title": "Fitur Auth 2: registrasi dan verifikasi OTP",
     "description": "Register via Form Request, OTP email atau WhatsApp lewat queue, user baru tidak bisa mengisi role sendiri, serta rapikan tabel otps",
     "note": "Struktur tabel otps, app/Http/Controllers/AuthController.php, app/Http/Requests/RegisterRequest.php, app/Models/Otp.php, app/Jobs/SendEmailOtpJob.php, app/Mail/OtpMail.php dari be-old",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -112,7 +112,7 @@
     "title": "Fitur Auth 3: login, refresh, logout, dan me",
     "description": "Login dengan limiter auth dan cek is_active, kode TOKEN_EXPIRED yang benar di refresh dan logout, serta endpoint me (pengganti profile lama)",
     "note": "app/Http/Controllers/AuthController.php dan routes/api.php dari be-old, routes/api.php dan app/Support/ApiExceptionRenderer.php dari be",
-    "status": "belum",
+    "status": "dikerjakan",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },

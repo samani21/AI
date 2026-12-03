@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 2.10 | Diperbarui: 2026-12-03
+Versi: 2.11 | Diperbarui: 2026-12-03
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -237,6 +237,7 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 13 selesai: tombol salin di kartu Tugas dikerjakan pada halaman Buat prompt. Tiap tugas punya ikon salin (satu baris `- judul | prioritas | deskripsi | catatan`), dan tombol "Salin semua" membungkus tugas dikerjakan dalam blok berlabel `tugas`. Logika format dipindah ke berkas bersama supaya halaman Tugas dan Buat prompt memakai kode yang sama, dan perilaku salin di halaman Tugas tidak berubah (`src/lib/taskCopy.ts`, `src/components/DoingTasksCard.tsx`, `src/components/TaskListCard.tsx`).
 - Paket 14 selesai: tombol Play di daftar uji Orkestrator dan sinkron prompt bagian 11. Uji yang Langkah-nya murni perintah dalam backtick dijalankan di folder repo lewat mode `TEST`; berhasil (kode keluar 0) ditandai Lulus, gagal ditandai Gagal. Perintah server dan watch (`npm run dev`, `php artisan serve`, dan sejenisnya), perubahan dependensi, dan perubahan database ditolak di client dan di server. Sinkron kini ikut bagian 11 (mulai butir `- Alur kerja:`), dan baris `Versi` serta `Diperbarui` di header diperbarui otomatis. Template prompt repo bagian 6b butir 10 dan 6c memuat format uji berperintah (`src/lib/testCommand.ts`, `src/lib/promptHeader.ts`, `src/lib/promptSync.ts`, `src/lib/repoPrompt.ts`, `src/app/api/test-runner/route.ts`, `src/app/api/prompt/sync/route.ts`, `src/app/api/prompt/update/route.ts`, `src/hooks/useOrchestrator.ts`, `src/components/TestListCard.tsx`, `src/components/PromptSyncCard.tsx`, `src/app/page.tsx`).
 - Paket 15 selesai: baris penutup `akhir-update` tidak lagi ikut masuk ke isi yang disisipkan pada blok `prompt-update` berpagar; penutup itu dibuang di ujung isi blok, di jalur berpagar maupun tanpa pagar. Tiga baris `akhir-update` yang sudah nyasar di 9a, 9b, dan CHANGELOG dihapus (`src/lib/promptUpdateParser.ts`).
+- Paket 16 selesai: tombol salin hasil uji di kartu Catat hasil uji pada Orkestrator. Tombol "Salin laporan" diganti "Salin hasil uji", dan isi laporan kini memuat judul uji yang gagal serta nomor yang belum dicek, sambil mempertahankan baris `Hasil uji <paket>:`, `1 sampai N lulus`, dan `gagal di nomor ...` supaya bisa langsung ditempel ke chat AI. Tombol nonaktif sampai ada minimal satu uji yang ditandai, dan menampilkan "Gagal menyalin" bila clipboard ditolak (`src/lib/report.ts`, `src/components/TestListCard.tsx`).
 - Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
@@ -289,6 +290,8 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 - Baris `Versi` dan `Diperbarui` di header otomatis: tanggal diganti hari ini setelah Sinkron dan `prompt-update`, versi diambil dari entri CHANGELOG teratas bila blok CHANGELOG ikut diterapkan (`src/lib/promptHeader.ts`) | Dikerjakan: [x] Diuji: [ ] belum bisa diuji, terbukti saat entri v2.9 ditempel
 - Jalur CHECK memakai `COMMAND_REGEX` di `src/lib/configSanitize.ts` yang mengizinkan `npx` dengan paket apa pun, sehingga bisa mengunduh dan menjalankan kode dari npm; jalur Play sudah memakai daftar alat yang lebih ketat | Dikerjakan: [ ] Diuji: [ ]
 - Parser `prompt-update` berpagar: baris `akhir-update` di ujung isi tidak lagi bocor ke bagian prompt (9a, 9b, CHANGELOG); jalur tanpa pagar tetap bersih; baris nyasar lama sudah dihapus | Dikerjakan: [x] Diuji: [x]
+- Orkestrator: tombol "Salin hasil uji" menyalin laporan per sisi (lulus, gagal beserta judul uji, belum dicek), nonaktif bila belum ada uji yang ditandai, pesan "Gagal menyalin" bila clipboard ditolak | Dikerjakan: [x] Diuji: [x]
+- Log terminal Play belum ikut tersalin di laporan hasil uji karena `terminalLogs` di `src/hooks/useOrchestrator.ts` satu string yang tertimpa tiap aksi; butuh penyimpanan log per uji | Dikerjakan: [ ] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -327,6 +330,7 @@ cari: awal teks butir yang diganti
 - Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v2.11 (2026-12-03): tombol "Salin hasil uji" di Orkestrator. Laporan yang disalin memuat hasil per sisi, judul uji yang gagal, dan nomor yang belum dicek, jadi bisa langsung ditempel ke chat AI. Tombol nonaktif sampai ada uji yang ditandai dan menampilkan "Gagal menyalin" bila clipboard ditolak. Lulus uji 8 dari 8.
 - v2.10 (2026-12-03): perbaikan parser `prompt-update`: baris penutup `akhir-update` tidak lagi bocor ke isi bagian pada blok berpagar (sebelumnya muncul di 9a, 9b, dan CHANGELOG). Tiga baris nyasar yang lama dihapus. Lulus uji 5 dari 5.
 - v2.9 (2026-12-03): tombol Play di daftar uji Orkestrator. Uji yang Langkah-nya murni perintah dalam backtick dijalankan di folder repo, berhasil ditandai Lulus, gagal ditandai Gagal; perintah server dan watch, perubahan dependensi, dan perubahan database ditolak. Sinkron prompt kini ikut bagian 11 (format `prompt-update` sama dengan prompt BE), dan baris Versi serta Diperbarui di header diperbarui otomatis. Template prompt repo memuat format uji berperintah dan status tugas. Lulus uji 8 dari 8.
 - v2.8 (2026-12-03): salin tugas di kartu Tugas dikerjakan pada halaman Buat prompt. Tiap tugas punya ikon salin, dan tombol "Salin semua" membungkus tugas dikerjakan dalam blok `tugas`. Format salinan sama dengan halaman Tugas, jadi bisa ditempel balik. Logika format dipindah ke `src/lib/taskCopy.ts` dan dipakai bersama kartu daftar tugas. Lulus uji 8 dari 8.

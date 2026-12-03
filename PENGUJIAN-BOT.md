@@ -747,3 +747,73 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: Tempel tiga blok hapus-butir di bawah (bagian 9a, 9b, changelog), tekan Periksa lalu Terapkan, lalu buka prompts/BOT.md dan cari baris yang hanya berisi akhir-update.
   - Hasil benar: Ketiganya berstatus Siap. Setelah Terapkan tidak ada baris yang hanya berisi akhir-update di 9a, 9b, dan CHANGELOG. Kalimat "penutup `akhir-update`" di entri v1.9 dan butir di bagian 11 tetap ada.
   - Lulus: [x]
+
+## Uji: Tombol salin hasil uji
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Tombol nonaktif sebelum ada uji yang ditandai
+  - Langkah: Buka http://localhost:4000, tempel jawaban AI yang berisi catatan uji, jangan tandai apa pun.
+  - Hasil benar: tombol "Salin hasil uji" tidak bisa diklik. Setelah satu uji ditandai Lulus atau Gagal, tombol aktif.
+  - Lulus: [x]
+4. Salin saat semua lulus
+  - Langkah: Klik "Tandai semua lulus", lalu klik "Salin hasil uji" dan tempel ke editor teks.
+  - Hasil benar: tempelan berbentuk `Hasil uji <paket>:` lalu `- BOT: 1 sampai N lulus.` tanpa baris "Belum dicek".
+  - Lulus: [x]
+5. Salin saat ada yang gagal
+  - Langkah: Tandai uji nomor 2 Gagal dan lainnya Lulus, lalu salin dan tempel.
+  - Hasil benar: ada baris `- BOT: gagal di nomor 2.` diikuti satu baris berisi nomor dan judul uji 2.
+  - Lulus: [x]
+6. Uji yang belum ditandai disebut
+  - Langkah: Tandai hanya sebagian uji, lalu salin dan tempel.
+  - Hasil benar: ada baris "Belum dicek: nomor ..." berisi nomor yang belum disentuh.
+  - Lulus: [x]
+7. Hasil Play ikut tersalin
+  - Langkah: Klik Play pada satu uji berperintah, tunggu selesai, lalu salin dan tempel.
+  - Hasil benar: status uji itu (lulus atau gagal) tercermin di tempelan.
+  - Lulus: [x]
+8. Tombol Catat hasil tidak berubah
+  - Langkah: Klik "Catat hasil" setelah menandai beberapa uji.
+  - Hasil benar: catatan masih ditulis ke berkas log seperti sebelumnya, uji yang belum ditandai tetap dicatat lulus.
+  - Lulus: [x]
+
+## Uji: Tombol salin hasil uji
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Tombol nonaktif sebelum ada uji yang ditandai
+  - Langkah: Buka http://localhost:4000, tempel jawaban AI yang berisi catatan uji, jangan tandai apa pun.
+  - Hasil benar: tombol "Salin hasil uji" tidak bisa diklik. Setelah satu uji ditandai Lulus atau Gagal, tombol aktif.
+  - Lulus: [x]
+4. Salin saat semua lulus
+  - Langkah: Klik "Tandai semua lulus", lalu klik "Salin hasil uji" dan tempel ke editor teks.
+  - Hasil benar: tempelan berbentuk `Hasil uji <paket>:` lalu `- BOT: 1 sampai N lulus.` tanpa baris "Belum dicek".
+  - Lulus: [x]
+5. Salin saat ada yang gagal
+  - Langkah: Tandai uji nomor 2 Gagal dan lainnya Lulus, lalu salin dan tempel.
+  - Hasil benar: ada baris `- BOT: gagal di nomor 2.` diikuti satu baris berisi nomor dan judul uji 2.
+  - Lulus: [x]
+6. Uji yang belum ditandai disebut
+  - Langkah: Tandai hanya sebagian uji, lalu salin dan tempel.
+  - Hasil benar: ada baris "Belum dicek: nomor ..." berisi nomor yang belum disentuh.
+  - Lulus: [x]
+7. Hasil Play ikut tersalin
+  - Langkah: Klik Play pada satu uji berperintah, tunggu selesai, lalu salin dan tempel.
+  - Hasil benar: status uji itu (lulus atau gagal) tercermin di tempelan.
+  - Lulus: [x]
+8. Tombol Catat hasil tidak berubah
+  - Langkah: Klik "Catat hasil" setelah menandai beberapa uji.
+  - Hasil benar: catatan masih ditulis ke berkas log seperti sebelumnya, uji yang belum ditandai tetap dicatat lulus.
+  - Lulus: [x]
