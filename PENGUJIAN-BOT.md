@@ -817,3 +817,34 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: Klik "Catat hasil" setelah menandai beberapa uji.
   - Hasil benar: catatan masih ditulis ke berkas log seperti sebelumnya, uji yang belum ditandai tetap dicatat lulus.
   - Lulus: [x]
+
+## Uji: Isi 7a dan deteksi gaya UI
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error.
+  - Lulus: [x]
+3. Lima blok prompt-update bisa diterapkan
+  - Langkah: Di halaman Prompt target BOT, tempel kelima blok di atas satu per satu lalu terapkan.
+  - Hasil benar: semua berstatus Siap, bukan Manual, dan setelah diterapkan bagian 7a berisi tiga butir yang sudah diisi tanpa kalimat "Belum diisi" dan tanpa baris `- Gaya UI: tidak ada`.
+  - Lulus: [x]
+4. Bagian lain tidak ikut berubah
+  - Langkah: Buka prompt BOT tersimpan, lihat bagian 7, 7b, 8, 9b, dan 11, serta baris `akhir-update`.
+  - Hasil benar: bagian lain sama seperti sebelumnya, tidak ada baris `akhir-update` yang nyasar di 7a, dan tanggal `Diperbarui` berganti hari ini sementara versi tetap 2.11.
+  - Lulus: [x]
+5. Sinkron tidak menimpa isi 7a
+  - Langkah: Klik Sinkron pada target BOT.
+  - Hasil benar: 7a dan 7b berstatus sama, dan isi 7a yang baru diisi tetap utuh.
+  - Lulus: [x]
+6. Prompt FE baru memuat baris deteksi
+  - Langkah: Buat prompt untuk repo frontend yang memakai Tailwind dan punya folder `components/ui/` (misalnya repo BOT ini dengan nama berkas prompt baru), lalu lihat bagian 7a hasilnya.
+  - Hasil benar: ada satu baris "Terdeteksi otomatis oleh bot" yang menyebut Tailwind CSS, ikon lucide-react, dan komponen Button, Card, Field.
+  - Lulus: [x]
+7. Repo tanpa gaya UI tidak error
+  - Langkah: Buat prompt untuk repo frontend tanpa `package.json` atau tanpa folder `components/ui/`, dan untuk satu repo backend.
+  - Hasil benar: prompt FE jadi tanpa baris deteksi dan tetap memuat petunjuk `- Gaya UI: tidak ada`, prompt BE tidak punya 7a, dan tidak ada error.
+  - Lulus: [x]

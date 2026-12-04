@@ -1,6 +1,30 @@
 [
   {
+    "key": "new_password",
+    "value": "BaruAman123",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "email",
+    "value": "samani8821@gmail.com",
+    "secret": false,
+    "enabled": true
+  },
+  {
     "key": "baseUrl",
+    "value": "http://localhost:8000",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "token",
+    "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTYyOTUyMzgsImV4cCI6MTc5NjI5NjEzOCwibmJmIjoxNzk2Mjk1MjM4LCJqdGkiOiJIREZHOTZrSnhobVR6WHRNIiwic3ViIjoiNCIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.OvKVOn-WxBCzd_a13VPmGl2pOp388aH9JPP2Tpwm4nU",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "base_url",
     "value": "http://localhost:8000",
     "secret": false,
     "enabled": true

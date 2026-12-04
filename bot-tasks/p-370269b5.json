@@ -27,15 +27,6 @@
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
   {
-    "id": "t-b7ced6d4",
-    "title": "Setup: queue dan konfigurasi layanan luar untuk OTP",
-    "description": "Siapkan queue serta config/services.php untuk email dan WhatsApp Fonnte, dibaca lewat config() bukan env(). Hanya yang dipakai auth, MinIO dan Tripay menyusul saat fiturnya dikerjakan",
-    "note": "config/services.php, config/queue.php, .env.example (tanpa nilai rahasia), app/Helpers/FonnteHelper.php dan app/Jobs/SendWhatsAppOtpJob.php dari be-old",
-    "status": "belum",
-    "priority": "sedang",
-    "createdAt": "2026-12-02T12:52:58.995Z"
-  },
-  {
     "id": "t-5a2db670",
     "title": "Keamanan: pengerasan konfigurasi produksi",
     "description": "Daftar periksa APP_DEBUG false, APP_ENV production, minimum-stability stable, composer audit bersih, dan CACHE_STORE untuk blacklist token (database atau Redis)",
@@ -67,7 +58,7 @@
     "title": "Keamanan: kerangka Policy dan Gate",
     "description": "Tentukan pola otorisasi per role dan kepemilikan data (client hanya data bisnisnya, employee hanya outletnya) sebagai dasar semua fitur",
     "note": "app/Providers/AppServiceProvider.php",
-    "status": "belum",
+    "status": "dikerjakan",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -76,7 +67,7 @@
     "title": "Keamanan: tinjau CORS, header keamanan, dan limiter auth",
     "description": "Pastikan origin CORS sesuai, header keamanan lengkap, dan limiter auth 5 per menit siap dipasang ke login",
     "note": "config/cors.php, app/Http/Middleware/SecurityHeaders.php, app/Providers/AppServiceProvider.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -85,7 +76,7 @@
     "title": "Keamanan: mass assignment, aturan password, dan log aman",
     "description": "role tidak boleh masuk Fillable, aturan password dipakai seragam, dan log tidak mencatat password, token, atau OTP",
     "note": "app/Models/User.php, app/Providers/AppServiceProvider.php, config/logging.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -112,7 +103,7 @@
     "title": "Fitur Auth 3: login, refresh, logout, dan me",
     "description": "Login dengan limiter auth dan cek is_active, kode TOKEN_EXPIRED yang benar di refresh dan logout, serta endpoint me (pengganti profile lama)",
     "note": "app/Http/Controllers/AuthController.php dan routes/api.php dari be-old, routes/api.php dan app/Support/ApiExceptionRenderer.php dari be",
-    "status": "dikerjakan",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -121,7 +112,7 @@
     "title": "Fitur Auth 4: lupa dan reset password",
     "description": "Alur lupa password dengan token berbatas waktu, rapikan tabel forgot_passwords yang strukturnya berubah-ubah di repo lama",
     "note": "Struktur tabel forgot_passwords, app/Models/ForgotPassword.php, app/Jobs/SendResetPasswordEmailJob.php, app/Mail/ResetPasswordMail.php dari be-old",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -130,7 +121,7 @@
     "title": "Tentukan fitur berikutnya setelah auth",
     "description": "Setelah auth lulus uji, pilih satu fitur berikutnya (misalnya bisnis dan outlet) dan kerjakan dengan pola sama: struktur tabel fitur itu dulu, lalu migrasi, model, controller, dan uji",
     "note": "Tidak ada berkas, cukup konfirmasi fitur pilihan Anda",
-    "status": "belum",
+    "status": "dikerjakan",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -139,7 +130,7 @@
     "title": "Bersihkan endpoint sementara ping",
     "description": "Hapus PingController, rute ping, ApiFoundationTest, dan koleksi Postman fondasi setelah endpoint asli ada",
     "note": "routes/api.php, app/Http/Controllers/Api/V1/PingController.php, tests/Feature/ApiFoundationTest.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-02T12:52:58.995Z"
   }

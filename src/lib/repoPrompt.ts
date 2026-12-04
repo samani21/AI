@@ -110,6 +110,28 @@ export function buildFilesSection(ctx: PromptContext): string {
     return sectionFiles(ctx);
 }
 
+/** Bagian 7a dan 7b: khusus repo frontend. Isinya isian manual, jadi Sinkron hanya menambah bila belum ada. */
+function sectionsFrontendExtra(repo: RepoConfig): string[] {
+    const target = repo.id.toUpperCase();
+    return [
+        lines(
+            '### 7a. Gaya UI',
+            'Belum diisi. Tulis gaya tampilan yang dipakai repo ini supaya UI baru tetap seragam:',
+            '- Pustaka UI dan CSS: (misalnya Tailwind, CSS Modules, atau komponen buatan sendiri)',
+            '- Warna utama, font, dan jarak',
+            '- Komponen dasar yang wajib dipakai ulang',
+            'Bila repo tidak punya gaya UI khusus, tulis persis `- Gaya UI: tidak ada`.',
+            `Perbarui lewat blok \`prompt-update\` dengan \`target: ${target}\` dan \`bagian: 7a\`.`,
+        ),
+        lines(
+            '### 7b. Ringkasan fitur',
+            'Belum diisi. Tulis fitur yang ada di project ini dengan bahasa sehari-hari, supaya mudah disampaikan ke pengguna dan dijadikan konten. Satu butir per fitur, tanpa nama berkas:',
+            '- `<nama fitur>: <apa yang bisa dilakukan pengguna> (halaman atau menu)`',
+            `Perbarui lewat blok \`prompt-update\` dengan \`target: ${target}\` dan \`bagian: 7b\` setiap paket yang menambah, mengubah, atau menghapus fitur yang terlihat pengguna.`,
+        ),
+    ];
+}
+
 /** Bagian 6: format jawaban yang dibaca otomatis oleh bot (parser claudeParser.ts). */
 function sectionFormat(repo: RepoConfig): string {
     const header = `### [${repo.id}] path/ke/file.ext`;
@@ -234,6 +256,7 @@ export function buildRepoPrompt(ctx: PromptContext): string {
                 ? STACK_RULES[repo.stack].map((r) => `- ${r}`)
                 : ['Belum diisi. Tulis gaya kode dan larangan khusus repo ini.']),
         ),
+        ...(repo.role === 'frontend' ? sectionsFrontendExtra(repo) : []),
         sectionFiles(ctx).trimEnd(),
         lines(
             '## 9. Urutan pengerjaan dan utang',

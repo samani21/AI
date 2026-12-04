@@ -7,9 +7,13 @@ import type { ApiResponse } from './types';
 /**
  * Bagian aturan yang ikut disinkron. Bagian 11 disinkron sebagian: hanya mulai dari butir "- Alur kerja:"
  * ke bawah (format prompt-update); catatan pengguna di atas butir itu dipertahankan.
+ * Bagian 7a dan 7b (khusus repo frontend) hanya ditambah bila belum ada, lihat ADD_ONLY_SECTIONS.
  * Bagian 8 ditulis ulang bot lewat jalur lain, bagian 1 sampai 4, 9, dan CHANGELOG berisi isian manual.
  */
-export const SYNC_SECTIONS: readonly string[] = ['5', '6', '6a', '6b', '6c', '7', '10', '11'];
+export const SYNC_SECTIONS: readonly string[] = ['5', '6', '6a', '6b', '6c', '7', '7a', '7b', '10', '11'];
+
+/** Bagian isian manual: disisipkan bila belum ada, tidak pernah ditimpa bila sudah ada. */
+export const ADD_ONLY_SECTIONS: readonly string[] = ['7a', '7b'];
 
 export type SyncStatus = 'sama' | 'beda' | 'belum-ada';
 
@@ -99,6 +103,10 @@ export function planSync(existing: string, ctx: PromptContext): SyncSection[] {
             out.push({ id, title, status: 'belum-ada', removed: [], added: clean(t.text).split('\n') });
             continue;
         }
+        if (ADD_ONLY_SECTIONS.includes(id)) {
+            out.push({ id, title, status: 'sama', removed: [], added: [] });
+            continue;
+        }
         const want = clean(wanted(id, cur.text, t.text));
         if (clean(cur.text) === want) {
             out.push({ id, title, status: 'sama', removed: [], added: [] });
@@ -126,6 +134,7 @@ export function applySync(
 
         const idx = chunks.findIndex((c) => c.id === id);
         if (idx >= 0) {
+            if (ADD_ONLY_SECTIONS.includes(id)) continue;
             const cur = chunks[idx];
             const want = clean(wanted(id, cur.text, t.text));
             if (clean(cur.text) === want) continue;
