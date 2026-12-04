@@ -1,5 +1,5 @@
 # PROMPT FRONTEND: BOT (bot)
-Versi: 2.12 | Diperbarui: 2026-12-04
+Versi: 2.13 | Diperbarui: 2026-12-04
 
 ## 1. Peran
 Kamu senior frontend engineer (Node.js / TypeScript). Balas bahasa Indonesia, langsung ke solusi. Jelaskan istilah teknis dengan bahasa sehari-hari.
@@ -253,6 +253,7 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 - Paket 16 selesai: tombol salin hasil uji di kartu Catat hasil uji pada Orkestrator. Tombol "Salin laporan" diganti "Salin hasil uji", dan isi laporan kini memuat judul uji yang gagal serta nomor yang belum dicek, sambil mempertahankan baris `Hasil uji <paket>:`, `1 sampai N lulus`, dan `gagal di nomor ...` supaya bisa langsung ditempel ke chat AI. Tombol nonaktif sampai ada minimal satu uji yang ditandai, dan menampilkan "Gagal menyalin" bila clipboard ditolak (`src/lib/report.ts`, `src/components/TestListCard.tsx`).
 - Paket 17 selesai: bagian 7a (Gaya UI) dan 7b (Ringkasan fitur) khusus repo frontend di template prompt repo. Keduanya masuk daftar Sinkron sebagai tambah-bila-belum-ada: bila sudah ada dianggap `sama` dan tidak ditimpa, karena isinya diisi manual. Repo backend tidak mendapat kedua bagian ini (`src/lib/repoPrompt.ts`, `src/lib/promptSync.ts`).
 - Paket 18 selesai: isi 7a prompt BOT lewat blok `prompt-update` (Tailwind 4 dan token `@theme`, token warna `--c-*` gelap dan terang, komponen dasar Button, Card, Field, AppHeader), dan deteksi otomatis gaya UI di template. Bot membaca dependensi `package.json` dan folder `components/ui/` dari hasil pemindaian, lalu menulis satu baris "Terdeteksi otomatis" di 7a, hanya untuk prompt FE yang baru dibuat (`src/lib/uiStyle.ts`, `src/lib/repoPrompt.ts`, `src/lib/repoPromptStore.ts`).
+- Paket 19 selesai: halaman Prompt (`/prompt`) memakai bilah tab project lewat slot `tabs` di `AppHeader`, sama polanya dengan halaman Buat prompt. Daftar prompt disaring ke repo di project aktif, dengan kotak centang "Tampilkan prompt semua project" untuk melihat semuanya. Pindah tab memuat ulang halaman, jadi kartu Sinkron dan hasil periksa tidak terbawa ke project lain. Penyimpanan `prompts/<TARGET>.md` dan semua endpoint `/api/prompt/*` tidak berubah (`src/app/prompt/page.tsx`, `src/hooks/usePromptManager.ts`).
 - Paket berikutnya: penjaga isi kosong untuk `sisip-akhir`, `sisip-setelah-butir`, `ganti-butir`, dan `ganti-bagian`; lalu utang 9b berurutan, A1 (hapus env dan kunci path tab yang ditutup), kemudian A2+A3 (penjaga tab aktif di route Postman dan nama berkas ekspor env).
 - Ditahan: syarat penandaan otomatis uji BE dengan `failedRequests === 0`, menunggu keputusan saya.
 - Ditahan: pratinjau isi berkas sebelum Terapkan, butuh `src/app/api/apply/route.ts`.
@@ -290,7 +291,7 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 - Prompt BOT yang sudah ada belum memuat aturan blok `minta-berkas` di bagian 6b butir 1; diselesaikan lewat tombol Sinkron | Dikerjakan: [x] Diuji: [x]
 - `extractTests` dan deteksi perintah seed di `src/lib/claudeParser.ts` masih membaca seluruh teks termasuk isi blok berpagar; belum ada gejala, diperbaiki bila muncul uji ganda dari kode yang tertempel | Dikerjakan: [ ] Diuji: [ ]
 - Tombol Sinkron di halaman Prompt: bandingkan bagian aturan dengan template terbaru, pilih per bagian, cadangan sebelum menulis, bagian 11 dilewati, penjaga tab aktif | Dikerjakan: [x] Diuji: [x]
-- Halaman `/prompt` belum punya bilah tab project, sehingga pindah project harus dari halaman lain; kartu Sinkron hanya menampilkan nama project yang dipakai | Dikerjakan: [ ] Diuji: [ ]
+- Halaman Prompt (`/prompt`): bilah tab project, daftar prompt disaring ke repo di project aktif, kotak centang "Tampilkan prompt semua project", `usePromptManager(scope)` dengan argumen opsional sehingga halaman Buat prompt tidak berubah | Dikerjakan: [x] Diuji: [x]
 - Halaman Tugas (`/tasks`): tempel blok `tugas` atau salinan layar, tambah manual, status dan prioritas, filter, hapus, bersihkan yang selesai, daftar terpisah per tab project di `bot-tasks/<idTab>.json`, penjaga id tab di API | Dikerjakan: [x] Diuji: [x]
 - Template prompt repo meminta blok `tugas` di bagian 6b; prompt BOT yang sudah ada mendapatkannya lewat tombol Sinkron | Dikerjakan: [x] Diuji: [x]
 - `bot-tasks/<idTab>.json` milik tab yang ditutup belum ikut terhapus (`closeProject` di `src/lib/config.ts`); kerjakan bersama utang A1 | Dikerjakan: [ ] Diuji: [ ]
@@ -312,6 +313,8 @@ Dipertahankan: bagian 1 sampai 8, 10, dan 11. Dampak ke repo lain: tidak ada.
 - Deteksi otomatis gaya UI (`src/lib/uiStyle.ts`): baris "Terdeteksi otomatis" di 7a prompt FE baru, berasal dari `package.json` dan folder `components/ui/` | Dikerjakan: [x] Diuji: [x]
 - Deteksi gaya UI belum jalan untuk prompt yang sudah ada dan di Sinkron, karena buat ulang hanya mengganti bagian 8 dan rute Sinkron memakai `scan: null`; daftar pustaka di `uiStyle.ts` juga tetap dan bisa meleset | Dikerjakan: [ ] Diuji: [ ]
 - Bagian 7b (Ringkasan fitur) prompt BOT masih kosong, belum diisi dari daftar halaman | Dikerjakan: [ ] Diuji: [ ]
+- Halaman Prompt: kartu Update (blok `prompt-update`) masih bekerja di semua prompt, jadi blok bertarget project lain tetap bisa diterapkan dari tab project yang sedang aktif; belum dibatasi ke target yang tampil | Dikerjakan: [ ] Diuji: [ ]
+- Halaman Prompt: prompt yang baru diimpor dengan `target:` di luar project aktif langsung tersembunyi (notifikasi sukses tetap muncul), perlu centang "Tampilkan prompt semua project" untuk melihatnya | Dikerjakan: [ ] Diuji: [ ]
 
 ## 10. Cara uji
 Catatan uji memakai format ini (judul uji tepat satu baris di atas `Langkah:`); `Lulus` dikosongkan sampai saya mengirim hasil:
@@ -350,6 +353,7 @@ cari: awal teks butir yang diganti
 - Setiap blok ditutup dengan baris `akhir-update`. Kolom Update diisi dengan tombol salin pada blok kodenya, bukan seleksi manual, supaya baris `---` dan awalan `- ` tidak hilang.
 
 ## CHANGELOG
+- v2.13 (2026-12-04): bilah tab project di halaman Prompt (`/prompt`). Daftar prompt kini disaring ke repo di project aktif, ada kotak centang untuk menampilkan prompt semua project, dan pindah tab memuat ulang halaman supaya kartu Sinkron dan hasil periksa tidak terbawa. Penyimpanan dan endpoint `/api/prompt/*` tidak berubah. Lulus uji 7 dari 7.
 - v2.12 (2026-12-04): bagian 7a (Gaya UI) dan 7b (Ringkasan fitur) khusus repo frontend di template prompt repo, ikut Sinkron dengan aturan tambah-bila-belum-ada sehingga isian manual tidak pernah ditimpa. Isi 7a prompt BOT diisi lewat `prompt-update` (Tailwind 4, token warna, komponen dasar). Prompt FE baru juga mendapat baris deteksi otomatis gaya UI dari `package.json` dan folder `components/ui/`. Lulus uji 7 dari 7 dan 7 dari 7.
 - v2.11 (2026-12-03): tombol "Salin hasil uji" di Orkestrator. Laporan yang disalin memuat hasil per sisi, judul uji yang gagal, dan nomor yang belum dicek, jadi bisa langsung ditempel ke chat AI. Tombol nonaktif sampai ada uji yang ditandai dan menampilkan "Gagal menyalin" bila clipboard ditolak. Lulus uji 8 dari 8.
 - v2.10 (2026-12-03): perbaikan parser `prompt-update`: baris penutup `akhir-update` tidak lagi bocor ke isi bagian pada blok berpagar (sebelumnya muncul di 9a, 9b, dan CHANGELOG). Tiga baris nyasar yang lama dihapus. Lulus uji 5 dari 5.

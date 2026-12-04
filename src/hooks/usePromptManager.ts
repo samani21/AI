@@ -37,8 +37,17 @@ interface PromptChangeResponse extends PromptStateResponse {
 
 const SEPARATOR = `\n\n${'='.repeat(40)}\n\n`;
 
-export function usePromptManager() {
-    const [state, setState] = useState<PromptState | null>(null);
+/** Tampilan state yang hanya memuat target di dalam lingkup; null berarti semua target. */
+function scopeState(full: PromptState | null, scope: readonly PromptTarget[] | null): PromptState | null {
+    if (!full || scope === null) return full;
+    return { ...full, targets: full.targets.filter((t) => scope.includes(t)) };
+}
+
+/**
+ * @param scope daftar target yang ditampilkan (mis. repo di project aktif); null atau kosong tanpa argumen = semua.
+ */
+export function usePromptManager(scope: readonly PromptTarget[] | null = null) {
+    const [full, setState] = useState<PromptState | null>(null);
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState<string | null>(null);
     const [notice, setNotice] = useState<Notice | null>(null);
@@ -46,6 +55,9 @@ export function usePromptManager() {
     const [updateText, setUpdateTextRaw] = useState('');
     const [preview, setPreview] = useState<PromptUpdateResponse | null>(null);
     const [sync, setSync] = useState<SyncView | null>(null);
+
+    const state = scopeState(full, scope);
+    const hidden = full && state ? full.targets.length - state.targets.length : 0;
 
     useEffect(() => {
         let cancelled = false;
@@ -223,6 +235,7 @@ export function usePromptManager() {
 
     return {
         state,
+        hidden,
         loading,
         busy,
         notice,

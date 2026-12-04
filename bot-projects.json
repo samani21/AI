@@ -118,6 +118,56 @@
             ],
             "focusFile": "",
             "promptFile": "PROMPT-BE-OLD.md"
+          },
+          {
+            "id": "app",
+            "name": "APP",
+            "path": "D:\\Project\\UsahakuStore\\app-store-v2",
+            "role": "frontend",
+            "stack": "node",
+            "prefixes": [
+              "src/app/",
+              "public/"
+            ],
+            "checkCommands": [
+              "npx tsc --noEmit",
+              "npm run lint",
+              "npm run typecheck",
+              "npm run build",
+              "npm test"
+            ],
+            "devUrl": "http://localhost:3000",
+            "testLogFile": "PENGUJIAN-APP.md",
+            "auditRules": [
+              "rule-1",
+              "rule-2",
+              "rule-3",
+              "rule-4"
+            ],
+            "focusFile": "",
+            "promptFile": "PROMPT-APP-USAHAKU.md"
+          },
+          {
+            "id": "app-old",
+            "name": "APP-OLD",
+            "path": "D:\\Project\\Usahaku\\app-usahaku",
+            "role": "frontend",
+            "stack": "node",
+            "prefixes": [
+              "src/Components/",
+              "src/app/",
+              "src/lib/",
+              "src/types/",
+              "src/utils/",
+              "public/",
+              "src/middleware.ts"
+            ],
+            "checkCommands": [],
+            "devUrl": "",
+            "testLogFile": "PENGUJIAN-APP-OLD.md",
+            "auditRules": [],
+            "focusFile": "",
+            "promptFile": "PROMPT-APP-OLD.md"
           }
         ],
         "features": {

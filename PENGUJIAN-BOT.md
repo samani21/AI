@@ -848,3 +848,34 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: Buat prompt untuk repo frontend tanpa `package.json` atau tanpa folder `components/ui/`, dan untuk satu repo backend.
   - Hasil benar: prompt FE jadi tanpa baris deteksi dan tetap memuat petunjuk `- Gaya UI: tidak ada`, prompt BE tidak punya 7a, dan tidak ada error.
   - Lulus: [x]
+
+## Uji: Tab project di halaman Prompt
+### BOT
+1. Typecheck
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Bilah tab tampil
+  - Langkah: buka http://localhost:4000/prompt.
+  - Hasil benar: bilah tab project muncul di atas header, sama seperti halaman Buat prompt, dan header menampilkan nama project serta chip repo.
+  - Lulus: [x]
+4. Daftar prompt per project
+  - Langkah: di tab project A, lihat kartu Prompt tersimpan, lalu pindah ke tab project B.
+  - Hasil benar: hanya prompt milik repo di project aktif yang tampil. Pindah tab memuat ulang daftar dan kartu Sinkron yang terbuka tertutup.
+  - Lulus: [x]
+5. Kotak centang semua project
+  - Langkah: centang "Tampilkan prompt semua project", lalu klik "Salin semua".
+  - Hasil benar: semua prompt tampil, termasuk target di luar project aktif. Setelah dicentang lagi, jumlah yang disembunyikan di label hilang. Bila tidak dicentang, "Salin semua" hanya menyalin prompt project aktif.
+  - Lulus: [x]
+6. Sinkron tetap jalan
+  - Langkah: di tab project yang punya repo BOT, klik Sinkron pada prompt BOT, centang satu bagian, lalu Terapkan.
+  - Hasil benar: bagian tertulis dengan cadangan, tanpa pesan error tab.
+  - Lulus: [x]
+7. Halaman Buat prompt tidak berubah
+  - Langkah: buka http://localhost:4000/buat-prompt dan lihat tombol salin prompt per target.
+  - Hasil benar: perilaku sama seperti sebelumnya.
+  - Lulus: [x]
