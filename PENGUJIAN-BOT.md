@@ -879,3 +879,26 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: buka http://localhost:4000/buat-prompt dan lihat tombol salin prompt per target.
   - Hasil benar: perilaku sama seperti sebelumnya.
   - Lulus: [x]
+
+## Uji: Chrome terlihat untuk uji FE
+### BOT
+1. Typecheck lolos
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript
+  - Lulus: [x]
+2. Lint lolos
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint
+  - Lulus: [x]
+3. Chrome baru terbuka sendiri
+  - Langkah: Tutup semua Chrome (jangan buka lewat bat), isi URL halaman uji repo frontend dengan `http://localhost:3000` atau `3001` (project FE yang sedang jalan), aktifkan fitur Chrome di Pengaturan, lalu klik "Tes di Chrome" pada satu uji di Orkestrator.
+  - Hasil benar: jendela Chrome baru muncul, membuka halaman FE, klik terlihat pelan-pelan, dan jendela tetap terbuka setelah uji selesai. Log di terminal bot diawali "Chrome baru dibuka oleh bot".
+  - Lulus: [x]
+4. Uji kedua memakai jendela yang sama
+  - Langkah: Tanpa menutup Chrome tadi, klik "Tes di Chrome" pada uji lain.
+  - Hasil benar: tidak ada jendela baru, log diawali "Menggunakan Chrome yang dibuka bot sebelumnya".
+  - Lulus: [x]
+5. Jalur lama tetap jalan
+  - Langkah: Tutup semua Chrome, buka lewat `Buka-Chrome-Bot.bat`, lalu klik "Tes di Chrome".
+  - Hasil benar: bot memakai Chrome itu, log diawali "Menggunakan Chrome yang sudah terbuka".
+  - Lulus: [x]

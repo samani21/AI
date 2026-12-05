@@ -58,7 +58,7 @@
     "title": "Keamanan: kerangka Policy dan Gate",
     "description": "Tentukan pola otorisasi per role dan kepemilikan data (client hanya data bisnisnya, employee hanya outletnya) sebagai dasar semua fitur",
     "note": "app/Providers/AppServiceProvider.php",
-    "status": "dikerjakan",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },
@@ -121,7 +121,7 @@
     "title": "Tentukan fitur berikutnya setelah auth",
     "description": "Setelah auth lulus uji, pilih satu fitur berikutnya (misalnya bisnis dan outlet) dan kerjakan dengan pola sama: struktur tabel fitur itu dulu, lalu migrasi, model, controller, dan uji",
     "note": "Tidak ada berkas, cukup konfirmasi fitur pilihan Anda",
-    "status": "dikerjakan",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-02T12:52:58.995Z"
   },

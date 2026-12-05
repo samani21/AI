@@ -58,6 +58,10 @@ const STACK_RULES: Record<RepoStack, string[]> = {
     other: [],
 };
 
+/** Aturan 6c khusus repo frontend: pemeriksaan tampilan yang dijalankan bot sendiri di Chrome. */
+const BROWSER_TEST_RULE =
+    'Pemeriksaan tampilan di browser ditulis sebagai SATU Langkah berawalan `Chrome:` dengan langkah dipisah titik koma; bot menjalankannya sendiri di Chrome yang terlihat. Nilai ditulis dalam tanda kutip lurus ("). Perintah yang dikenal: `buka /path` (atau `buka localhost:3001/path`), `tunggu login manual` (bot berhenti sampai saya login sendiri di Chrome; jangan pernah menulis kata sandi, token, atau OTP), `klik "teks tombol atau tautan"`, `isi "label atau placeholder" dengan "nilai"`, `tekan "Enter"`, `tunggu 2 detik`, `lihat teks "..."`, `tidak ada teks "..."`, `lihat url "bagian alamat"`, `ada request "bagian alamat API"`, dan `tanpa error console`. Langkah boleh beberapa baris asal tiap baris berakhir `;`. Contoh: `Langkah: Chrome: buka /login; tunggu login manual; klik "Tambah"; isi "Nama" dengan "Uji"; klik "Simpan"; lihat teks "Berhasil"; tanpa error console`. Uji berawalan `Chrome:` tidak dicampur dengan perintah terminal. Pakai `lihat teks` hanya untuk teks yang pasti muncul di layar.';
+
 const lines = (...list: string[]): string => list.join('\n');
 const numbered = (list: string[]): string => list.map((t, i) => `${i + 1}. ${t}`).join('\n');
 
@@ -167,6 +171,7 @@ function sectionFormat(repo: RepoConfig): string {
         'Langkah dan Hasil benar boleh beberapa baris, tetapi jangan menyisipkan baris yang diawali `Langkah:`, `Hasil benar:`, atau `Lulus:` di dalamnya.',
         'Langkah berupa perintah terminal ditulis dalam backtick, satu perintah per pasang backtick (beberapa perintah boleh dipisah koma atau kata "lalu"), tanpa `&&`, `;`, atau `|`, dan tanpa tindakan manual di baris yang sama. Bot punya tombol Play yang menjalankan perintah itu di folder repo dan menandai Lulus otomatis bila perintah berhasil (kode keluar 0). Karena itu pilih perintah yang gagal bila hasilnya salah, misalnya tes, lint, atau typecheck.',
         'Dilarang menulis perintah yang berjalan terus atau mengubah dependensi sebagai Langkah: `npm run dev`, `npm start`, `php artisan serve`, `php artisan queue:work`, `npm install`, `composer require`. Pemeriksaan yang harus dilihat mata (halaman, respons, tampilan) ditulis sebagai kalimat tindakan biasa tanpa backtick perintah, supaya tidak bisa lulus otomatis.',
+        ...(repo.role === 'frontend' ? [BROWSER_TEST_RULE] : []),
         'Uji yang belum bisa jalan: satu baris `Belum bisa diuji: ...` (satu baris saja).',
         'Baris di luar uji yang diawali `## `, atau (angka dan titik opsional) lalu kata Kode, Perintah, Postman, Catatan uji, Hal yang perlu, Bagian prompt, Daftar periksa, Ringkasan, atau Cara uji, dianggap penutup blok kode tanpa pagar. Tetap pakai pagar kode di semua blok.',
     ];

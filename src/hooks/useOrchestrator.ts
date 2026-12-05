@@ -140,10 +140,11 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
 
   const runBrowser = (repoId: string, item: ParsedTestItem) =>
     withBusy(`CHROME:${repoId}:${item.number}`, async () => {
-      setTerminalLogs(`Membuka Chrome untuk uji #${item.number}: ${item.title}...\n`);
+      setTerminalLogs(`Membuka Chrome untuk uji #${item.number}: ${item.title}...\nBila diminta login, login manual di jendela Chrome.\n`);
       const data = await postJson<BrowserTestResponse>('/api/test-fe-browser', {
         testTitle: item.title,
         testStepText: item.raw,
+        repoId,
       });
       setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: Boolean(data.passed) }));
       setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);

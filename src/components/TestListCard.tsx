@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, ClipboardCopy, FileCheck2, ListChecks, Play, X } from 'lucide-react';
+import { parseBrowserPlan } from '@/lib/browserSteps';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import { ROLE_BADGE } from '@/lib/repoDefaults';
 import { planStepCommands } from '@/lib/testCommand';
@@ -49,6 +50,8 @@ interface ItemProps {
 function TestItemCard({ item, canChrome, status, running, runningTest, busy, onRunBrowser, onRunTest, onSetStatus }: ItemProps) {
     const details = parseDetails(item.raw);
     const plan = planStepCommands(item.raw);
+    const browser = parseBrowserPlan(item.raw);
+    const browserErrors = browser?.errors ?? [];
     const showPlay = plan.commands.length > 0 || plan.blocked !== null;
     const segment = (active: boolean, tone: string) =>
         `flex h-7 items-center gap-1 px-2.5 text-xs font-medium transition-colors ${active ? tone : 'text-muted hover:text-fg'}`;
@@ -72,6 +75,13 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                         </dl>
                     )}
                     {plan.blocked && <p className="mt-2 text-xs text-fail">{plan.blocked}</p>}
+                    {browserErrors.length > 0 && (
+                        <ul className="mt-2 space-y-0.5 text-xs text-fail">
+                            {browserErrors.map((e, idx) => (
+                                <li key={idx}>{e}</li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
@@ -86,8 +96,8 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                         </Button>
                     )}
                     {canChrome && (
-                        <Button loading={running} disabled={busy} onClick={() => onRunBrowser(item)}>
-                            Tes di Chrome
+                        <Button loading={running} disabled={busy || browserErrors.length > 0} onClick={() => onRunBrowser(item)}>
+                            {browser ? 'Jalankan di Chrome' : 'Tes di Chrome'}
                         </Button>
                     )}
                     <div role="group" aria-label={`Hasil uji ${item.number}`} className="flex overflow-hidden rounded-lg border border-line">
