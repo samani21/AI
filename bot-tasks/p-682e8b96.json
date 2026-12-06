@@ -139,7 +139,7 @@
     "title": "Isi origin dan URL reset produksi di contoh env",
     "description": "Isi empat origin CORS produksi dan FRONTEND_RESET_PASSWORD_URL di .env.production.example, pastikan ProductionConfigTest tetap lulus",
     "note": "Kirim: .env.production.example, tests/Feature/ProductionConfigTest.php, config/forgot_password.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -148,7 +148,7 @@
     "title": "Periksa trustProxies untuk produksi",
     "description": "Tanpa trustProxies, semua pengguna berbagi jatah limiter dan header HSTS tidak terkirim di belakang proxy",
     "note": "Kirim: bootstrap/app.php, app/Http/Middleware/SecurityHeaders.php, tests/Feature/Api/V1/ApiBaselineTest.php. Jawab juga: apakah ada Nginx, Cloudflare, atau load balancer di depan aplikasi",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -157,7 +157,7 @@
     "title": "Pesan aturan password berbahasa Indonesia",
     "description": "Buat folder lang berbahasa Indonesia supaya pesan huruf besar, huruf kecil, dan angka tidak lagi berbahasa Inggris",
     "note": "Kirim: app/Providers/AppServiceProvider.php, tests/Feature/PasswordRulesTest.php, Form Request register dan reset password, hasil perintah dir untuk folder lang",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -166,7 +166,7 @@
     "title": "Limiter login hanya menghitung percobaan gagal",
     "description": "Samakan perilaku dengan be-old: login sukses berulang tidak terkena batas 5 per menit. Ini perubahan perilaku, diumumkan dulu di ringkasan",
     "note": "Kirim: app/Providers/AppServiceProvider.php, routes/api.php, app/Http/Controllers/Api/V1/AuthController.php, app/Services/AuthService.php, tests/Feature/Api/V1/AuthSessionTest.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -175,7 +175,7 @@
     "title": "Pembersihan akun yatim yang tidak pernah verifikasi OTP",
     "description": "Jadwal harian menghapus akun is_active false yang sudah lama (asumsi awal 7 hari, nanti kamu putuskan)",
     "note": "Kirim: bootstrap/app.php, app/Models/User.php, app/Models/Otp.php, app/Services/AuthService.php, database/factories/UserFactory.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -184,7 +184,7 @@
     "title": "Penyamar pesan QueryException di log",
     "description": "Buat formatter log yang menyamarkan nilai di pesan exception database supaya hash password atau OTP tidak masuk log. Butuh persetujuan kamu dulu",
     "note": "Kirim: config/logging.php, app/Logging/RedactSensitiveData.php, app/Logging/RedactSensitiveLogs.php, tests/Feature/LogRedactionTest.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -193,7 +193,7 @@
     "title": "Perbarui dokumen PENGUJIAN yang menyebut ping",
     "description": "Hapus rujukan ke endpoint ping yang sudah dihapus. Jawab juga apakah FE masih memakai GET /api/v1/ping",
     "note": "Kirim: PENGUJIAN-BACKEND.md, PENGUJIAN-BE-USAHAKU.md",
-    "status": "belum",
+    "status": "dikerjakan",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -238,7 +238,7 @@
     "title": "Putuskan JWT_TTL, JWT_REFRESH_TTL, dan refresh_iat bersama FE",
     "description": "Menentukan masa berlaku token, jendela refresh, dan apakah auto-login setelah verifikasi OTP bisa dipakai",
     "note": "Jawab: nilai TTL (bawaan 60 menit, contoh produksi 15), refresh 7 hari atau lainnya, refresh_iat nyala atau tidak",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -247,7 +247,7 @@
     "title": "Putuskan keputusan Auth 4 dengan FE",
     "description": "check-forgot-password tetap POST atau GET, token di query atau fragmen, dan apakah reset password mencabut JWT yang beredar",
     "note": "Jawab: poin a sampai d di bagian Menunggu dari saya",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -256,16 +256,7 @@
     "title": "Jawab pertanyaan tabel bisnis",
     "description": "Daftar nilai employee_profiles.role untuk Enum EmployeeRole, arti verified_status, dan boleh tidaknya employee tanpa outlet melihat bisnisnya",
     "note": "Jawab teks saja. Kirim juga struktur tabel customer_profiles dari db_usahaku (hanya struktur tanpa isi)",
-    "status": "belum",
-    "priority": "tinggi",
-    "createdAt": "2026-12-04T12:54:17.549Z"
-  },
-  {
-    "id": "t-59970db0",
-    "title": "Endpoint pembuatan bisnis (paket bisnis pertama)",
-    "description": "Controller, Service, Form Request, Resource, rute, dan tes pertama yang memakai Policy, middleware role, dan pola daftar data. Sekaligus membuktikan utang Policy di rute nyata, 403 versus 404, dan escape LIKE di MySQL",
-    "note": "Kirim: routes/api.php, app/Providers/AppServiceProvider.php, app/Support/TenantAccess.php, app/Policies/BusinessPolicy.php, app/Models/Business.php, app/Support/ListQuery.php, app/Http/Requests/Api/V1/ListRequest.php, app/Support/ApiResponse.php. Menunggu jawaban tugas sebelumnya",
-    "status": "belum",
+    "status": "selesai",
     "priority": "tinggi",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },

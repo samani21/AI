@@ -1,41 +1,74 @@
 {
   "setupDone": true,
-  "project": "BOT",
+  "project": "BE - USAHAKU",
   "repos": [
     {
-      "id": "bot",
-      "name": "BOT",
-      "path": "D:\\Project\\my-ai-bots-ui",
-      "role": "frontend",
-      "stack": "node",
+      "id": "be",
+      "name": "BE",
+      "path": "C:\\Server\\www\\be-usahaku-v2",
+      "role": "backend",
+      "stack": "laravel",
       "prefixes": [
-        "src/app/",
-        "src/components/",
-        "src/hooks/",
-        "src/lib/",
-        "chrome-fe-session/",
-        "chrome-main-profile/",
-        "postman-env/",
-        "prompt-backups/",
-        "prompts/",
-        "public/"
+        "app/",
+        "bootstrap/",
+        "config/",
+        "database/",
+        "public/",
+        "resources/",
+        "routes/",
+        "tests/",
+        "composer.json"
       ],
       "checkCommands": [
-        "npm run typecheck",
-        "npm run lint"
+        "php artisan test",
+        "php vendor/bin/pint --test",
+        "php vendor/bin/phpstan analyse"
       ],
-      "devUrl": "http://localhost:4000",
-      "testLogFile": "PENGUJIAN-BOT.md",
+      "devUrl": "",
+      "testLogFile": "PENGUJIAN-BE-USAHAKU.md",
       "auditRules": [
-        "rule-4"
+        "rule-5",
+        "rule-6",
+        "rule-7"
       ],
       "focusFile": "",
-      "promptFile": "PROMPT-BOT.md"
+      "promptFile": "PROMPT-BE-USAHAKU.md"
+    },
+    {
+      "id": "be-old",
+      "name": "BE-OLD",
+      "path": "C:\\Server\\www\\be-usahaku-old",
+      "role": "backend",
+      "stack": "laravel",
+      "prefixes": [
+        "app/",
+        "bootstrap/",
+        "config/",
+        "database/",
+        "public/",
+        "resources/",
+        "routes/",
+        "tests/",
+        "composer.json"
+      ],
+      "checkCommands": [
+        "php artisan test",
+        "php vendor/bin/pint --test"
+      ],
+      "devUrl": "",
+      "testLogFile": "PENGUJIAN.md",
+      "auditRules": [
+        "rule-5",
+        "rule-6",
+        "rule-7"
+      ],
+      "focusFile": "",
+      "promptFile": "PROMPT-BE-OLD.md"
     }
   ],
   "features": {
     "postman": true,
-    "chrome": true
+    "chrome": false
   },
   "tokenAdmin": "",
   "tokenPlayer": "",

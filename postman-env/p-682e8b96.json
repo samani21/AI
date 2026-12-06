@@ -1,13 +1,43 @@
 [
   {
+    "key": "baseUrl",
+    "value": "https://api-v2.usahaku.store",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "password",
+    "value": "UjiJamBuka#2026x",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "reset_token",
+    "value": "qM25avjjhzrFt9jglOjHlvTdkIKZeHKYdr9788YuRVZ4GIfUbJaOpwmgMUkxREr9",
+    "secret": false,
+    "enabled": true
+  },
+  {
+    "key": "new_password",
+    "value": "BaruAman123",
+    "secret": true,
+    "enabled": true
+  },
+  {
+    "key": "email",
+    "value": "eksloba21@gmail.com",
+    "secret": false,
+    "enabled": true
+  },
+  {
     "key": "token",
-    "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTYzOTEyMjUsImV4cCI6MTc5NjM5MjEyNSwibmJmIjoxNzk2MzkxMjI1LCJqdGkiOiIzYjdUYUZpQ05BSWQwUFVzIiwic3ViIjoiNSIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.mCjbq6PDv6j2AyK9TCQt2ZcyFrfoNSlL-4I1G86P24M",
+    "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2NTQwMDQ2LCJleHAiOjE3OTY1NDA5NDYsIm5iZiI6MTc5NjU0MDA0NiwianRpIjoiSlNoNUpRa0d3UlJibFlFYyIsInN1YiI6IjEiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.LSoAEsmltqD_OJM0TxR5w7Fn4GPjcrA_FvWveSXr2tU",
     "secret": false,
     "enabled": true
   },
   {
     "key": "base_url",
-    "value": "http://localhost:8000",
+    "value": "https://api-v2.usahaku.store",
     "secret": false,
     "enabled": true
   }
