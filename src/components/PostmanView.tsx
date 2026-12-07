@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
 import { PostmanLoginPanel } from '@/components/PostmanLogin';
@@ -92,6 +92,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     // Pilihan disimpan bersama path collection-nya: pindah collection otomatis membatalkan pilihan.
     const [selection, setSelection] = useState<Selection | null>(null);
     const selectedKey = selection !== null && selection.path === ed.postmanPath ? selection.key : null;
+    const detailRef = useRef<HTMLDivElement | null>(null);
 
     const production = env.envName === 'production';
     const envLabel = ENV_LABEL[env.envName];
@@ -101,7 +102,18 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const busy = ed.busyAction !== null;
     const isPlaying = (key: string) => ed.busyAction === `PLAY_${key}`;
 
-    const select = (key: string) => setSelection({ path: ed.postmanPath, key });
+    /** Di HP (satu kolom) detail endpoint ada di bawah daftar, jadi halaman diturunkan ke sana. */
+    const select = (key: string, scroll = true) => {
+        setSelection({ path: ed.postmanPath, key });
+        if (scroll && window.matchMedia('(max-width: 1023px)').matches) {
+            requestAnimationFrame(() =>
+                requestAnimationFrame(() => {
+                    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                    detailRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+                }),
+            );
+        }
+    };
 
     /** Nilai yang dipakai saat Play: env aktif yang tidak kosong, lalu (hanya Local) bawaan Pengaturan. */
     const effective = (key: string): string | undefined => {
@@ -179,10 +191,10 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     };
 
     return (
-        <div className="min-h-screen">
+        <div className="min-h-dvh">
             <AppHeader config={config} tabs={tabsBar} />
 
-            <main className="mx-auto max-w-[1600px] p-4">
+            <main className="mx-auto max-w-[1600px] p-3 sm:p-4">
                 <div className="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
                     <aside className="min-w-0">
                         <PostmanSidebar
@@ -222,7 +234,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             isPlaying={isPlaying}
                             onSelect={(req) => select(req.key)}
                             onPlayRequest={(req) => {
-                                select(req.key);
+                                select(req.key, false);
                                 playRequest(req);
                             }}
                             onPlayFolder={playFolder}
@@ -264,18 +276,20 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             onSave={() => void env.save()}
                         />
 
-                        {!ed.postmanPath ? (
-                            <div className="rounded-lg border border-line bg-panel p-6 text-sm text-muted">
-                                Belum ada koleksi yang dibuka. Pilih collection di daftar kiri, atau impor lewat panel
-                                &quot;Impor atau path manual&quot;.
-                            </div>
-                        ) : selected ? (
-                            renderDetail(selected)
-                        ) : (
-                            <div className="rounded-lg border border-line bg-panel p-6 text-sm text-muted">
-                                Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL dan isian, lalu menjalankannya.
-                            </div>
-                        )}
+                        <div ref={detailRef} className="scroll-mt-4 md:scroll-mt-36">
+                            {!ed.postmanPath ? (
+                                <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
+                                    Belum ada koleksi yang dibuka. Pilih collection di daftar kiri, atau impor lewat panel
+                                    &quot;Impor atau path manual&quot;.
+                                </div>
+                            ) : selected ? (
+                                renderDetail(selected)
+                            ) : (
+                                <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
+                                    Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL dan isian, lalu menjalankannya.
+                                </div>
+                            )}
+                        </div>
 
                         <PostmanResults summary={ed.summary} log={ed.log} />
                     </section>
@@ -289,7 +303,7 @@ export function PostmanView() {
     const { config, loaded, tabs, activeTabId, tabBusy, addTab, switchTab, renameTab, closeTab } = useBotConfig();
 
     if (!loaded) {
-        return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+        return <div className="grid min-h-dvh place-items-center text-sm text-muted">Memuat...</div>;
     }
 
     const tabsBar = (

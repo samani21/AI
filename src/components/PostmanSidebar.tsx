@@ -73,17 +73,17 @@ interface RowProps {
 function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay }: RowProps) {
     return (
         <div
-            className={`flex items-center gap-1.5 border-b border-line px-2 py-1.5 last:border-b-0 ${
-                selected ? 'bg-raised' : 'hover:bg-raised/50'
+            className={`flex items-center gap-1.5 border-b border-line px-2.5 py-2 last:border-b-0 sm:py-1.5 ${
+                selected ? 'bg-sun/10' : 'hover:bg-raised/60'
             }`}
         >
             <button
                 type="button"
                 aria-current={selected ? 'true' : undefined}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs"
+                className="flex min-h-9 min-w-0 flex-1 items-center gap-2 text-left text-xs sm:min-h-0"
                 onClick={onSelect}
             >
-                <span className={`w-12 shrink-0 text-center font-mono text-[10px] ${METHOD_COLOR[req.method] ?? 'text-muted'}`}>
+                <span className={`w-12 shrink-0 text-center font-mono text-[10px] font-semibold ${METHOD_COLOR[req.method] ?? 'text-muted'}`}>
                     {req.method}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-fg">{req.name}</span>
@@ -164,13 +164,13 @@ export function PostmanSidebar({
         ));
 
     return (
-        <div className="space-y-3 rounded-lg border border-line bg-panel p-3">
+        <div className="card-surface space-y-3 rounded-2xl border border-line p-3 sm:p-4">
             <div className="space-y-2">
-                <div className="text-xs font-semibold text-fg">Collection</div>
+                <div className="font-display text-sm font-semibold text-fg">Collection</div>
                 {list.length === 0 ? (
                     <p className="text-xs text-muted">Belum ada collection di repo BE. Impor lewat panel di bawah.</p>
                 ) : (
-                    <ul className="max-h-36 space-y-1 overflow-y-auto">
+                    <ul className="space-y-1.5 sm:max-h-40 sm:overflow-y-auto">
                         {list.map((path) => {
                             const active = path === currentPath;
                             return (
@@ -180,9 +180,9 @@ export function PostmanSidebar({
                                         title={path}
                                         aria-current={active ? 'true' : undefined}
                                         disabled={busy}
-                                        className={`w-full truncate rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                        className={`min-h-10 w-full truncate rounded-xl border px-3 py-2 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 sm:min-h-0 sm:py-1.5 ${
                                             active
-                                                ? 'border-sun/60 bg-raised text-fg'
+                                                ? 'border-sun/60 bg-sun/10 font-medium text-fg'
                                                 : 'border-line text-muted hover:border-sun/40 hover:text-fg'
                                         }`}
                                         onClick={() => {
@@ -197,7 +197,9 @@ export function PostmanSidebar({
                     </ul>
                 )}
                 <details>
-                    <summary className="cursor-pointer text-[11px] text-muted hover:text-fg">Impor atau path manual</summary>
+                    <summary className="flex min-h-9 cursor-pointer items-center text-xs text-muted hover:text-fg">
+                        Impor atau path manual
+                    </summary>
                     <div className="mt-2">{extra}</div>
                 </details>
             </div>
@@ -210,7 +212,7 @@ export function PostmanSidebar({
 
                     <div className="relative">
                         <Search
-                            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted"
+                            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
                             aria-hidden
                         />
                         <input
@@ -218,7 +220,7 @@ export function PostmanSidebar({
                             placeholder="cari endpoint"
                             aria-label="Cari endpoint"
                             spellCheck={false}
-                            className="w-full rounded-md border border-line bg-ink py-1.5 pr-2 pl-8 text-xs text-fg placeholder:text-muted focus:border-sun/60 focus:outline-none"
+                            className="h-11 w-full rounded-xl border border-line bg-ink/60 pr-3 pl-9 text-xs text-fg placeholder:text-muted focus:border-sun focus:ring-4 focus:ring-sun/20 focus:outline-none sm:h-9"
                             onChange={(e) => setQuery(e.target.value)}
                         />
                     </div>
@@ -231,7 +233,7 @@ export function PostmanSidebar({
                     )}
                     {loadError && <p className="text-xs text-fail">{loadError}</p>}
 
-                    <div className="max-h-[calc(100vh-26rem)] min-h-40 space-y-2 overflow-y-auto">
+                    <div className="min-h-40 space-y-2 lg:max-h-[calc(100dvh-27rem)] lg:overflow-y-auto">
                         {sections.map((section) => {
                             if (!section.items.some(matches)) return null;
                             const editedCount = section.items.filter((r) => isEdited(r)).length;
@@ -241,9 +243,9 @@ export function PostmanSidebar({
                                 <details
                                     key={`${section.key}|${section.name}`}
                                     open={needle !== '' || containsSelected ? true : undefined}
-                                    className="overflow-hidden rounded-lg border border-line bg-ink"
+                                    className="overflow-hidden rounded-xl border border-line bg-ink/40"
                                 >
-                                    <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 text-xs font-semibold hover:bg-raised/50">
+                                    <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-semibold hover:bg-raised/60">
                                         <span className="min-w-0 flex-1 truncate text-fg">{section.name}</span>
                                         <span className="shrink-0 text-[11px] text-muted">
                                             {section.items.length}
@@ -278,7 +280,7 @@ export function PostmanSidebar({
                                                           }
                                                           className="border-b border-line last:border-b-0"
                                                       >
-                                                          <summary className="flex cursor-pointer list-none items-center gap-2 bg-panel px-2.5 py-1.5 text-xs font-semibold hover:bg-raised/50">
+                                                          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 bg-panel px-3 py-1.5 text-xs font-semibold hover:bg-raised/60">
                                                               <span className="min-w-0 flex-1 truncate text-fg">{group.label}</span>
                                                               <span className="shrink-0 text-[11px] text-muted">
                                                                   {group.items.length}

@@ -3,14 +3,14 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 const VARIANTS = {
     primary: 'btn-primary font-semibold',
-    secondary: 'border border-line bg-raised text-fg hover:border-sun/50',
+    secondary: 'border border-line bg-panel text-fg hover:border-muted/60 hover:bg-raised',
     ghost: 'text-muted hover:bg-raised hover:text-fg',
     danger: 'border border-fail/40 bg-fail/10 text-fail hover:bg-fail/20',
 } as const;
 
 /** Di layar kecil tombol lebih tinggi (sasaran sentuh nyaman), di desktop kembali ringkas. */
 const SIZES = {
-    sm: 'h-10 px-4 text-xs sm:h-8 sm:px-3.5',
+    sm: 'h-10 px-3.5 text-xs sm:h-8',
     md: 'h-11 px-5 text-sm sm:h-10',
     lg: 'h-12 px-6 text-sm',
 } as const;
@@ -38,7 +38,7 @@ export function Button({
             {...rest}
             type={type}
             disabled={disabled || loading}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-all enabled:active:scale-[0.97] disabled:cursor-not-allowed ${
+            className={`inline-flex items-center justify-center gap-2 rounded-xl font-medium whitespace-nowrap transition-all enabled:active:scale-[0.97] disabled:cursor-not-allowed ${
                 loading ? 'disabled:cursor-progress' : 'disabled:opacity-40'
             } ${SIZES[size]} ${VARIANTS[variant]} ${className}`}
         >

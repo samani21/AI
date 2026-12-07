@@ -4,8 +4,9 @@ import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { PostmanStepView } from './PostmanStepView';
 
-const INPUT =
-    'w-full rounded-md border border-line bg-ink px-2 py-1 font-mono text-xs text-fg placeholder:text-muted focus:border-sun/60 focus:outline-none';
+const INPUT_BASE =
+    'rounded-lg border border-line bg-ink/60 px-2.5 py-2 font-mono text-xs text-fg placeholder:text-muted focus:border-sun focus:ring-4 focus:ring-sun/20 focus:outline-none sm:py-1.5';
+const INPUT = `w-full ${INPUT_BASE}`;
 
 const URL_PREFIX_RE = /^(\{\{\s*([A-Za-z_][\w.-]*)\s*\}\})([\s\S]*)$/;
 
@@ -66,77 +67,83 @@ interface RowProps {
     onUpload: (index: number, file: File) => void;
 }
 
+/** Di HP satu field jadi kartu kecil dua baris; mulai sm kembali satu baris lima kolom. */
 function FieldRow({ field, index, allowFile, uploading, onPatch, onRemove, onUpload }: RowProps) {
     const missingFile = field.kind === 'file' && field.needsUpload && !field.filePath;
 
     return (
-        <li className="grid grid-cols-[auto_1fr_auto_2fr_auto] items-center gap-2">
-            <input
-                type="checkbox"
-                checked={field.enabled}
-                aria-label={`Aktifkan field ${field.key || index + 1}`}
-                onChange={(e) => onPatch(index, { enabled: e.target.checked })}
-            />
-            <input
-                className={INPUT}
-                value={field.key}
-                placeholder="nama field"
-                aria-label="Nama field"
-                onChange={(e) => onPatch(index, { key: e.target.value })}
-            />
-
-            {allowFile ? (
-                <select
-                    className={`${INPUT} w-auto`}
-                    value={field.kind}
-                    aria-label="Jenis field"
-                    onChange={(e) => onPatch(index, { kind: e.target.value === 'file' ? 'file' : 'text' })}
-                >
-                    <option value="text">Teks</option>
-                    <option value="file">File</option>
-                </select>
-            ) : (
-                <span className="text-xs text-muted">Teks</span>
-            )}
-
-            {field.kind === 'file' ? (
-                <label
-                    className={`flex cursor-pointer items-center gap-2 rounded-md border px-2 py-1 text-xs focus-within:border-sun/60 ${missingFile ? 'border-fail/60 text-fail' : 'border-line text-muted hover:text-fg'
-                        }`}
-                >
-                    <Paperclip className="size-3.5 shrink-0" aria-hidden />
-                    <span className="truncate">
-                        {uploading ? 'Mengunggah...' : field.fileName || 'Pilih file'}
-                        {missingFile && field.fileName ? ' (tidak terbaca, unggah ulang)' : ''}
-                    </span>
-                    <input
-                        type="file"
-                        className="sr-only"
-                        onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) onUpload(index, file);
-                            e.target.value = '';
-                        }}
-                    />
-                </label>
-            ) : (
+        <li className="flex flex-col gap-2 rounded-xl border border-line bg-ink/30 p-2.5 sm:grid sm:grid-cols-[auto_1fr_auto_2fr_auto] sm:items-center sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="flex items-center gap-2 sm:contents">
                 <input
-                    className={INPUT}
-                    value={field.value}
-                    placeholder="nilai"
-                    aria-label="Nilai field"
-                    onChange={(e) => onPatch(index, { value: e.target.value })}
+                    type="checkbox"
+                    checked={field.enabled}
+                    className="size-4 shrink-0 accent-[var(--color-sun)]"
+                    aria-label={`Aktifkan field ${field.key || index + 1}`}
+                    onChange={(e) => onPatch(index, { enabled: e.target.checked })}
                 />
-            )}
+                <input
+                    className={`min-w-0 flex-1 ${INPUT_BASE}`}
+                    value={field.key}
+                    placeholder="nama field"
+                    aria-label="Nama field"
+                    onChange={(e) => onPatch(index, { key: e.target.value })}
+                />
+                <button
+                    type="button"
+                    aria-label="Hapus field"
+                    className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-fail sm:order-last sm:size-7"
+                    onClick={() => onRemove(index)}
+                >
+                    <Trash2 className="size-4" aria-hidden />
+                </button>
+            </div>
 
-            <button
-                type="button"
-                aria-label="Hapus field"
-                className="rounded p-1 text-muted hover:text-fail"
-                onClick={() => onRemove(index)}
-            >
-                <Trash2 className="size-3.5" aria-hidden />
-            </button>
+            <div className="flex items-center gap-2 sm:contents">
+                {allowFile ? (
+                    <select
+                        className={`shrink-0 ${INPUT_BASE}`}
+                        value={field.kind}
+                        aria-label="Jenis field"
+                        onChange={(e) => onPatch(index, { kind: e.target.value === 'file' ? 'file' : 'text' })}
+                    >
+                        <option value="text">Teks</option>
+                        <option value="file">File</option>
+                    </select>
+                ) : (
+                    <span className="shrink-0 text-xs text-muted">Teks</span>
+                )}
+
+                {field.kind === 'file' ? (
+                    <label
+                        className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1 text-xs focus-within:border-sun sm:min-h-0 ${
+                            missingFile ? 'border-fail/60 text-fail' : 'border-line text-muted hover:text-fg'
+                        }`}
+                    >
+                        <Paperclip className="size-3.5 shrink-0" aria-hidden />
+                        <span className="truncate">
+                            {uploading ? 'Mengunggah...' : field.fileName || 'Pilih file'}
+                            {missingFile && field.fileName ? ' (tidak terbaca, unggah ulang)' : ''}
+                        </span>
+                        <input
+                            type="file"
+                            className="sr-only"
+                            onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) onUpload(index, file);
+                                e.target.value = '';
+                            }}
+                        />
+                    </label>
+                ) : (
+                    <input
+                        className={`min-w-0 flex-1 ${INPUT_BASE}`}
+                        value={field.value}
+                        placeholder="nilai"
+                        aria-label="Nilai field"
+                        onChange={(e) => onPatch(index, { value: e.target.value })}
+                    />
+                )}
+            </div>
         </li>
     );
 }
@@ -173,7 +180,7 @@ export function PostmanRequestCard({
 
     const actions = (
         <div className="flex flex-wrap items-center gap-2">
-            {edited && <span className="rounded border border-sun/60 px-1.5 text-[10px] text-sun">diubah</span>}
+            {edited && <span className="rounded-md border border-sun/60 px-1.5 text-[10px] text-sun">diubah</span>}
             <Button
                 disabled={busy || (!edited && !envDirty)}
                 loading={saving}
@@ -196,11 +203,11 @@ export function PostmanRequestCard({
 
     return (
         <Card title={`${request.method} ${request.name}`} actions={actions}>
-            <div className="space-y-4">
+            <div className="space-y-5">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
-                    {request.folder && <span className="truncate">{request.folder}</span>}
+                    {request.folder && <span className="min-w-0 truncate">{request.folder}</span>}
                     <span
-                        className={`rounded border px-1.5 text-[10px] ${production ? 'border-fail/60 text-fail' : 'border-line text-muted'}`}
+                        className={`rounded-md border px-1.5 text-[10px] ${production ? 'border-fail/60 text-fail' : 'border-line text-muted'}`}
                     >
                         env {envLabel}
                     </span>
@@ -214,14 +221,14 @@ export function PostmanRequestCard({
                         {prefix !== '' && (
                             <span
                                 title={`${prefix} diatur di env ${envLabel}`}
-                                className="flex shrink-0 items-center rounded-l-md border border-r-0 border-line bg-raised px-2 font-mono text-xs text-muted"
+                                className="flex max-w-[45%] shrink-0 items-center truncate rounded-l-lg border border-r-0 border-line bg-raised px-2.5 font-mono text-xs text-muted"
                             >
                                 {prefix}
                             </span>
                         )}
                         <input
                             id="postman-url"
-                            className={`${INPUT} ${prefix !== '' ? 'rounded-l-none' : ''}`}
+                            className={`min-w-0 flex-1 ${INPUT_BASE} ${prefix !== '' ? 'rounded-l-none' : ''}`}
                             value={rest}
                             spellCheck={false}
                             autoComplete="off"
@@ -243,9 +250,12 @@ export function PostmanRequestCard({
                 {usedVars.length > 0 && (
                     <div className="space-y-2">
                         <div className="text-xs font-semibold text-fg">Variabel di endpoint ini</div>
-                        <ul className="space-y-2">
+                        <ul className="space-y-3 sm:space-y-2">
                             {usedVars.map((v) => (
-                                <li key={v.key} className="grid grid-cols-[minmax(6rem,1fr)_3fr] items-center gap-2">
+                                <li
+                                    key={v.key}
+                                    className="grid grid-cols-1 items-center gap-1 sm:grid-cols-[minmax(6rem,1fr)_3fr] sm:gap-2"
+                                >
                                     <label htmlFor={`postman-var-${v.key}`} className="truncate font-mono text-[11px] text-muted">
                                         {v.key}
                                     </label>

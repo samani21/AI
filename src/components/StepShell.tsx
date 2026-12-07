@@ -26,18 +26,18 @@ export function StepShell({ step, title, summary, done, open, canClose, onOpen, 
           type="button"
           aria-expanded={false}
           onClick={onOpen}
-          className="card-surface flex w-full items-center gap-3 rounded-2xl border border-line px-4 py-3.5 text-left transition-colors hover:border-sun/40 enabled:active:scale-[0.99]"
+          className="card-surface card-hover flex w-full items-center gap-3.5 rounded-2xl border border-line px-4 py-3.5 text-left enabled:active:scale-[0.99]"
         >
           <span
             aria-hidden
-            className={`grid size-8 shrink-0 place-items-center rounded-full font-mono text-xs font-semibold ${
+            className={`grid size-9 shrink-0 place-items-center rounded-lg font-mono text-sm font-semibold ${
               done ? 'bg-pass/15 text-pass' : 'bg-raised text-muted'
             }`}
           >
             {done ? <Check className="size-4" /> : step}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium text-fg">{title}</span>
+            <span className="block font-display text-sm font-semibold text-fg">{title}</span>
             <span className="block truncate text-xs text-muted">{summary}</span>
           </span>
           <ChevronDown className="size-4 shrink-0 text-muted" aria-hidden />
@@ -51,7 +51,7 @@ export function StepShell({ step, title, summary, done, open, canClose, onOpen, 
             <button
               type="button"
               onClick={onClose}
-              className="min-h-10 rounded-full px-4 text-xs font-medium text-muted transition-colors hover:text-fg"
+              className="min-h-10 rounded-xl px-4 text-xs font-medium text-muted transition-colors hover:bg-raised hover:text-fg"
             >
               Ciutkan langkah {step}
             </button>

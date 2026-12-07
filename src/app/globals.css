@@ -5,8 +5,8 @@
 @theme inline {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
-  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
-  --font-pixel: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
+  --font-pixel: var(--font-jakarta), var(--font-inter), ui-sans-serif, sans-serif;
 }
 
 /* Nama warna lama dipertahankan. Nilainya diambil dari variabel --c-* yang berganti per tema
@@ -19,6 +19,7 @@
   --color-fg: var(--c-fg);
   --color-muted: var(--c-muted);
   --color-sun: var(--c-sun);
+  --color-on-sun: var(--c-on-sun);
   --color-pass: var(--c-pass);
   --color-fail: var(--c-fail);
   --color-be: var(--c-be);
@@ -27,45 +28,45 @@
 }
 
 @layer base {
-  /* Gelap "tinta": hitam netral, satu aksen hijau limau untuk aksi utama.
+  /* Gelap "biru malam": satu aksen indigo muda untuk aksi utama.
      --c-on-sun adalah warna teks di atas aksen. */
   :root {
     color-scheme: dark;
-    --c-ink: #09090b;
-    --c-panel: #111113;
-    --c-raised: #1a1a1d;
-    --c-line: #27272b;
-    --c-fg: #fafafa;
-    --c-muted: #a1a1aa;
-    --c-sun: #c6f432;
-    --c-on-sun: #121400;
-    --c-pass: #4ade80;
+    --c-ink: #0b0e17;
+    --c-panel: #121623;
+    --c-raised: #1a1f30;
+    --c-line: #262c42;
+    --c-fg: #eef0f8;
+    --c-muted: #9aa3bd;
+    --c-sun: #a5b4fc;
+    --c-on-sun: #0d1030;
+    --c-pass: #34d399;
     --c-fail: #fb7185;
-    --c-be: #5eead4;
-    --c-fe: #60a5fa;
+    --c-be: #2dd4bf;
+    --c-fe: #38bdf8;
     --c-pm: #fbbf24;
-    --glow-sun: rgba(198, 244, 50, 0.3);
-    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 10px 28px -18px rgba(0, 0, 0, 0.85);
+    --glow-sun: rgba(165, 180, 252, 0.28);
+    --card-shadow: 0 0 0 1px rgba(255, 255, 255, 0.02) inset, 0 18px 40px -26px rgba(0, 0, 0, 0.75);
   }
 
-  /* Terang: putih tulang, aksen hijau zaitun tua agar teks putih di atasnya terbaca. */
+  /* Terang: putih kebiruan, aksen indigo tua agar teks putih di atasnya terbaca. */
   :root[data-theme='light'] {
     color-scheme: light;
-    --c-ink: #f7f7f2;
+    --c-ink: #f4f5fb;
     --c-panel: #ffffff;
-    --c-raised: #f0f0e8;
-    --c-line: #e1e1d6;
-    --c-fg: #18181b;
-    --c-muted: #62625a;
-    --c-sun: #4d7c0f;
+    --c-raised: #eceef8;
+    --c-line: #dcdfee;
+    --c-fg: #151827;
+    --c-muted: #5b6280;
+    --c-sun: #4f46e5;
     --c-on-sun: #ffffff;
-    --c-pass: #15803d;
+    --c-pass: #047857;
     --c-fail: #e11d48;
     --c-be: #0f766e;
-    --c-fe: #1d4ed8;
+    --c-fe: #0369a1;
     --c-pm: #b45309;
-    --glow-sun: rgba(77, 124, 15, 0.25);
-    --card-shadow: 0 1px 2px rgba(30, 30, 20, 0.05), 0 12px 26px -20px rgba(30, 30, 20, 0.28);
+    --glow-sun: rgba(79, 70, 229, 0.25);
+    --card-shadow: 0 1px 2px rgba(25, 30, 70, 0.05), 0 14px 30px -22px rgba(25, 30, 70, 0.3);
   }
 
   html {
@@ -75,13 +76,10 @@
 
   body {
     background-color: var(--c-ink);
-    background-image: radial-gradient(
-      36rem 16rem at 50% -8%,
-      color-mix(in srgb, var(--c-sun) 7%, transparent),
-      transparent 70%
-    );
+    background-image:
+      radial-gradient(42rem 22rem at 8% -10%, color-mix(in srgb, var(--c-sun) 11%, transparent), transparent 70%),
+      radial-gradient(36rem 20rem at 100% 0%, color-mix(in srgb, var(--c-be) 7%, transparent), transparent 70%);
     background-repeat: no-repeat;
-    background-attachment: fixed;
     color: var(--c-fg);
     font-family: var(--font-sans);
     font-feature-settings: 'cv11', 'ss01';
@@ -116,7 +114,7 @@
 
 @layer components {
   .font-display {
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   .card-surface {
@@ -124,22 +122,34 @@
     box-shadow: var(--card-shadow);
   }
 
+  /* Hover kartu hanya di perangkat berkursor, supaya tidak "menempel" di layar sentuh. */
+  @media (hover: hover) {
+    .card-hover {
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+
+    .card-hover:hover {
+      border-color: color-mix(in srgb, var(--c-sun) 45%, var(--c-line));
+      transform: translateY(-1px);
+    }
+  }
+
   /* Tombol utama: warna solid, teks mengikuti --c-on-sun. */
   .btn-primary {
     background-color: var(--c-sun);
     color: var(--c-on-sun);
-    box-shadow: 0 8px 20px -10px var(--glow-sun);
+    box-shadow: 0 8px 22px -12px var(--glow-sun);
   }
 
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.06);
+    filter: brightness(1.07);
   }
 
   /* Dipakai untuk lencana (logo): warna solid beraksen. */
   .logo-glow {
     background-color: var(--c-sun);
     color: var(--c-on-sun);
-    box-shadow: 0 6px 18px -8px var(--glow-sun);
+    box-shadow: 0 8px 22px -12px var(--glow-sun);
   }
 
   /* Bilah yang bisa digeser (menu halaman, tab project) tanpa scrollbar yang mengganggu di mobile. */

@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LogOut, Settings2, Sparkles } from 'lucide-react';
+import { Bot, LogOut, Settings2 } from 'lucide-react';
 import { clearToken } from '@/lib/authClient';
 import { ROLE_TEXT } from '@/lib/repoDefaults';
 import type { BotConfig, RepoConfig } from '@/lib/types';
@@ -25,8 +25,8 @@ const repoName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 function Logo() {
     return (
-        <div className="logo-glow grid size-9 shrink-0 place-items-center rounded-xl sm:size-10">
-            <Sparkles className="size-5" aria-hidden />
+        <div className="logo-glow grid size-10 shrink-0 place-items-center rounded-xl">
+            <Bot className="size-5" aria-hidden />
         </div>
     );
 }
@@ -67,13 +67,13 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
     };
 
     return (
-        <header className="relative z-30 border-b border-line bg-ink/80 backdrop-blur-xl md:sticky md:top-0">
+        <header className="relative z-30 border-b border-line bg-ink/85 backdrop-blur-xl md:sticky md:top-0">
             {tabs}
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6 sm:py-3.5">
-                <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none lg:gap-3.5">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6">
+                <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none">
                     <Logo />
                     <div className="min-w-0">
-                        <h1 className="truncate font-display text-base leading-none font-semibold text-fg sm:text-lg">
+                        <h1 className="truncate font-display text-base leading-none font-bold text-fg sm:text-lg">
                             {config?.project || 'AI Bot Pribadi'}
                         </h1>
                         <p className="mt-1.5 hidden text-xs text-muted sm:block">
@@ -94,10 +94,8 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                                 ref={active ? activeRef : undefined}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
-                                className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all lg:px-3 lg:py-1.5 ${
-                                    active
-                                        ? 'bg-sun/15 text-fg shadow-sm ring-1 ring-sun/30'
-                                        : 'text-muted hover:bg-raised hover:text-fg'
+                                className={`flex min-h-10 shrink-0 items-center rounded-lg px-3.5 text-xs font-medium whitespace-nowrap transition-colors lg:min-h-8 lg:px-3 ${
+                                    active ? 'bg-fg text-ink' : 'text-muted hover:bg-raised hover:text-fg'
                                 }`}
                             >
                                 {item.label}
@@ -108,7 +106,7 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
 
                 <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     {chips.length > 0 && (
-                        <div className="hidden items-center gap-2 md:flex">
+                        <div className="hidden items-center gap-2 xl:flex">
                             {chips.map((repo) => (
                                 <RepoChip key={repo.id} repo={repo} />
                             ))}
@@ -137,10 +135,6 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                     </Button>
                 </div>
             </div>
-            <div
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-linear-to-r from-transparent via-sun/40 to-transparent"
-            />
         </header>
     );
 }

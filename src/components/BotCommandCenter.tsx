@@ -200,67 +200,72 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
     <div className="min-h-dvh">
       <AppHeader config={config} tabs={tabsBar} onOpenSettings={() => setShowSettings(true)} />
 
-      <main className="mx-auto max-w-3xl space-y-3 px-4 pt-4 pb-44 sm:space-y-4 sm:px-6 sm:pt-6">
-        <StepShell {...stepProps(1)}>
-          <PasteCard
-            value={rawClaudeText}
-            parsed={parsed}
-            repos={config.repos}
-            onChange={setRawClaudeText}
-            onClear={handleClear}
-            onPasteClipboard={handlePasteClipboard}
-          />
-        </StepShell>
+      {/* HP: satu kolom + panel bawah. Desktop (lg): rel progres di kiri, langkah di kanan. */}
+      <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <aside className="lg:sticky lg:top-28">
+          <ActionBar done={stepsDone} current={current} action={action} onJump={jumpToStep} />
+        </aside>
 
-        <StepShell {...stepProps(2)}>
-          <ApplyFilesCard
-            files={parsed.files}
-            skipped={parsed.skipped}
-            repos={config.repos}
-            results={bot.applyResults}
-            busy={bot.busyAction === 'APPLY'}
-            disabled={bot.busyAction !== null}
-            onApply={bot.applyFiles}
-          />
-        </StepShell>
+        <main className="min-w-0 space-y-3 pb-44 sm:space-y-4 lg:pb-16">
+          <StepShell {...stepProps(1)}>
+            <PasteCard
+              value={rawClaudeText}
+              parsed={parsed}
+              repos={config.repos}
+              onChange={setRawClaudeText}
+              onClear={handleClear}
+              onPasteClipboard={handlePasteClipboard}
+            />
+          </StepShell>
 
-        <StepShell {...stepProps(3)}>
-          <RunnerCard
-            config={config}
-            parsed={parsed}
-            hasPostmanFile={Boolean(bot.postmanFile)}
-            busyAction={bot.busyAction}
-            auditResults={bot.auditResults}
-            postmanResults={bot.postmanResults}
-            terminalLogs={bot.terminalLogs}
-            onRunCheck={bot.runCheck}
-            onRunSeed={bot.runSeed}
-            onRunPostman={bot.runPostman}
-            onRunAudit={bot.runAudit}
-            onRunBrowser={bot.runBrowser}
-          />
-        </StepShell>
+          <StepShell {...stepProps(2)}>
+            <ApplyFilesCard
+              files={parsed.files}
+              skipped={parsed.skipped}
+              repos={config.repos}
+              results={bot.applyResults}
+              busy={bot.busyAction === 'APPLY'}
+              disabled={bot.busyAction !== null}
+              onApply={bot.applyFiles}
+            />
+          </StepShell>
 
-        <StepShell {...stepProps(4)}>
-          <TestListCard
-            parsed={parsed}
-            repos={config.repos}
-            chromeEnabled={config.features.chrome}
-            activeTab={activeTab}
-            statuses={bot.statuses}
-            busyAction={bot.busyAction}
-            report={report}
-            onTabChange={setChosenTab}
-            onRunBrowser={bot.runBrowser}
-            onRunTest={bot.runTest}
-            onSetStatus={bot.setStatus}
-            onMarkAll={bot.markAll}
-            onSaveDocs={bot.saveToDocs}
-          />
-        </StepShell>
-      </main>
+          <StepShell {...stepProps(3)}>
+            <RunnerCard
+              config={config}
+              parsed={parsed}
+              hasPostmanFile={Boolean(bot.postmanFile)}
+              busyAction={bot.busyAction}
+              auditResults={bot.auditResults}
+              postmanResults={bot.postmanResults}
+              terminalLogs={bot.terminalLogs}
+              onRunCheck={bot.runCheck}
+              onRunSeed={bot.runSeed}
+              onRunPostman={bot.runPostman}
+              onRunAudit={bot.runAudit}
+              onRunBrowser={bot.runBrowser}
+            />
+          </StepShell>
 
-      <ActionBar done={stepsDone} current={current} action={action} onJump={jumpToStep} />
+          <StepShell {...stepProps(4)}>
+            <TestListCard
+              parsed={parsed}
+              repos={config.repos}
+              chromeEnabled={config.features.chrome}
+              activeTab={activeTab}
+              statuses={bot.statuses}
+              busyAction={bot.busyAction}
+              report={report}
+              onTabChange={setChosenTab}
+              onRunBrowser={bot.runBrowser}
+              onRunTest={bot.runTest}
+              onSetStatus={bot.setStatus}
+              onMarkAll={bot.markAll}
+              onSaveDocs={bot.saveToDocs}
+            />
+          </StepShell>
+        </main>
+      </div>
 
       <SettingsPanel
         open={showSettings}

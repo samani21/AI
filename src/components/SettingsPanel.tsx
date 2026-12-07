@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Eye, EyeOff, Plus, RefreshCcw, X } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff, Plus, RefreshCcw, X } from 'lucide-react';
 import { emptyRepo, ROLE_BADGE, uniqueId } from '@/lib/repoDefaults';
 import type { BotConfig, RepoConfig } from '@/lib/types';
 import { RepoEditor } from './RepoEditor';
@@ -17,6 +17,10 @@ interface Props {
     onClose: () => void;
     onRerunSetup: () => void;
 }
+
+const LEGEND = 'mb-2 font-mono text-[11px] font-medium tracking-widest text-muted uppercase';
+const CHECK_ROW =
+    'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border border-line bg-ink/40 px-3.5 text-sm transition-colors hover:border-sun/40';
 
 export function SettingsPanel({ open, config, saving, onChange, onSave, onClose, onRerunSetup }: Props) {
     const [revealSecrets, setRevealSecrets] = useState(false);
@@ -41,23 +45,23 @@ export function SettingsPanel({ open, config, saving, onChange, onSave, onClose,
 
     return (
         <div className="fixed inset-0 z-40">
-            <button aria-label="Tutup pengaturan" onClick={onClose} className="absolute inset-0 bg-ink/75" />
+            <button aria-label="Tutup pengaturan" onClick={onClose} className="absolute inset-0 bg-ink/70 backdrop-blur-sm" />
             <aside
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="settings-title"
-                className="drawer-in absolute top-0 right-0 flex h-full w-full max-w-xl flex-col border-l border-line bg-panel"
+                className="drawer-in absolute top-0 right-0 flex h-dvh w-full max-w-xl flex-col border-l border-line bg-panel sm:rounded-l-2xl"
             >
-                <div className="flex items-center justify-between border-b border-line px-6 py-4">
-                    <h2 id="settings-title" className="font-display text-base font-semibold">
+                <div className="flex items-center justify-between border-b border-line px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-4 sm:px-6">
+                    <h2 id="settings-title" className="font-display text-lg font-bold">
                         Pengaturan
                     </h2>
-                    <Button variant="ghost" aria-label="Tutup" onClick={onClose} icon={<X className="size-4" />} />
+                    <Button variant="ghost" size="md" aria-label="Tutup" onClick={onClose} icon={<X className="size-4" />} />
                 </div>
 
-                <div className="flex-1 space-y-8 overflow-y-auto px-6 py-6">
+                <div className="flex-1 space-y-8 overflow-y-auto px-5 py-6 sm:px-6">
                     <fieldset className="space-y-4">
-                        <legend className="mb-1 text-xs font-semibold text-muted">Project</legend>
+                        <legend className={LEGEND}>Project</legend>
                         <Field label="Nama project" htmlFor="cfg-project">
                             <TextInput
                                 id="cfg-project"
@@ -68,15 +72,19 @@ export function SettingsPanel({ open, config, saving, onChange, onSave, onClose,
                     </fieldset>
 
                     <fieldset className="space-y-3">
-                        <legend className="mb-1 text-xs font-semibold text-muted">Repo ({config.repos.length})</legend>
+                        <legend className={LEGEND}>Repo ({config.repos.length})</legend>
                         {config.repos.map((repo, i) => (
-                            <details key={i} className="group rounded-lg border border-line bg-ink/40">
-                                <summary className="flex cursor-pointer list-none items-center gap-2.5 px-3.5 py-3">
+                            <details key={i} className="group rounded-xl border border-line bg-ink/40">
+                                <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3.5 py-3">
                                     <span className={`rounded-md px-1.5 py-0.5 font-mono text-xs ${ROLE_BADGE[repo.role]}`}>{repo.id}</span>
-                                    <span className="text-sm font-medium text-fg">{repo.name || '(tanpa nama)'}</span>
-                                    <span className="ml-auto truncate font-mono text-xs text-muted" title={repo.path}>
+                                    <span className="min-w-0 truncate text-sm font-medium text-fg">{repo.name || '(tanpa nama)'}</span>
+                                    <span className="ml-auto hidden truncate font-mono text-xs text-muted sm:block" title={repo.path}>
                                         {repo.path.split(/[\\/]/).filter(Boolean).pop()}
                                     </span>
+                                    <ChevronDown
+                                        className="size-4 shrink-0 text-muted transition-transform group-open:rotate-180"
+                                        aria-hidden
+                                    />
                                 </summary>
                                 <div className="border-t border-line p-4">
                                     <RepoEditor
@@ -97,30 +105,30 @@ export function SettingsPanel({ open, config, saving, onChange, onSave, onClose,
                         )}
                     </fieldset>
 
-                    <fieldset className="space-y-3">
-                        <legend className="mb-1 text-xs font-semibold text-muted">Fitur</legend>
-                        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <fieldset className="space-y-2.5">
+                        <legend className={LEGEND}>Fitur</legend>
+                        <label className={CHECK_ROW}>
                             <input
                                 type="checkbox"
                                 checked={config.features.postman}
                                 onChange={(e) => onChange({ ...config, features: { ...config.features, postman: e.target.checked } })}
-                                className="accent-[var(--color-sun)]"
+                                className="size-4 accent-[var(--color-sun)]"
                             />
                             Postman (Newman)
                         </label>
-                        <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                        <label className={CHECK_ROW}>
                             <input
                                 type="checkbox"
                                 checked={config.features.chrome}
                                 onChange={(e) => onChange({ ...config, features: { ...config.features, chrome: e.target.checked } })}
-                                className="accent-[var(--color-sun)]"
+                                className="size-4 accent-[var(--color-sun)]"
                             />
                             Uji Chrome (Playwright)
                         </label>
                     </fieldset>
 
                     <fieldset className="space-y-4">
-                        <legend className="mb-1 text-xs font-semibold text-muted">Token</legend>
+                        <legend className={LEGEND}>Token</legend>
                         <Field label="Token admin" htmlFor="cfg-tokenAdmin" hint="Dipakai Newman dan login otomatis di Chrome.">
                             <TextInput
                                 id="cfg-tokenAdmin"
@@ -163,7 +171,7 @@ export function SettingsPanel({ open, config, saving, onChange, onSave, onClose,
                     </fieldset>
                 </div>
 
-                <div className="flex items-center justify-between gap-2 border-t border-line px-6 py-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-5 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
                     <Button variant="ghost" icon={<RefreshCcw className="size-3.5" aria-hidden />} onClick={onRerunSetup}>
                         Setup ulang
                     </Button>

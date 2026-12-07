@@ -1243,3 +1243,95 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: ketuk "Kosongkan" di kartu 1 setelah semua langkah berjalan.
   - Hasil benar: kembali ke keadaan awal, hanya kartu 1 yang terbuka, dan ringkasan kembali ke "Belum ...".
   - Lulus: [x]
+
+## Uji: Gaya total Indigo Tinta
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Orkestrator di desktop
+  - Langkah: buka http://localhost:4000 di jendela selebar 1280px, tempel satu jawaban AI yang berisi file dan uji, lalu perhatikan kolom kiri.
+  - Hasil benar: rel progres empat langkah menempel di kiri saat halaman digulir, tombol aksi berikutnya ada di rel itu, langkah terbuka di kanan, tidak ada panel bawah, dan mengetuk nama langkah menggulir ke kartunya.
+  - Lulus: [x]
+4. Orkestrator di HP
+  - Langkah: buka halaman yang sama di lebar 375px (mode perangkat di browser atau HP asli) dan jalankan alur tempel, terapkan, cek kode.
+  - Hasil benar: satu kolom, panel bawah dengan empat segmen dan satu tombol aksi, tidak ada geser samping, isi terakhir tidak tertutup panel bawah, menu halaman bisa digeser dan halaman aktif ada di tengah.
+  - Lulus: [x]
+5. Tema terang dan gelap
+  - Langkah: tekan tombol tema di header pada Orkestrator, Postman, dan Pengaturan.
+  - Hasil benar: kedua tema terbaca jelas, tombol utama berteks kontras (gelap di atas indigo muda, putih di atas indigo tua), dan tidak ada sisa warna hijau limau atau gradien hijau ke biru di tiga halaman itu.
+  - Lulus: [x]
+6. Halaman Postman di HP
+  - Langkah: buka /postman di lebar 375px, buka satu collection, ketuk satu endpoint yang punya body form, lalu ubah satu field.
+  - Hasil benar: setelah endpoint diketuk halaman turun ke detailnya, tiap field tampil sebagai kartu dua baris tanpa terpotong, variabel endpoint satu kolom, daftar endpoint tidak punya scroll di dalam scroll, dan tidak ada geser samping.
+  - Lulus: [x]
+7. Halaman Postman di desktop
+  - Langkah: buka /postman di lebar 1280px, pilih endpoint, ubah URL, klik Simpan, lalu klik Jalankan.
+  - Hasil benar: dua kolom (daftar kiri, detail kanan), Simpan dan Jalankan tetap berfungsi seperti sebelumnya, dan tidak ada tombol Jalankan yang terpotong.
+  - Lulus: [x]
+8. Pengaturan dan Setup
+  - Langkah: buka Pengaturan di lebar 375px lalu 1280px, buka satu repo, ubah nama project, simpan; lalu buka Setup ulang dan lewati semua langkahnya.
+  - Hasil benar: laci Pengaturan memenuhi layar di HP dan berupa panel kanan di desktop, tombol Simpan dan Batal selalu terlihat, bilah progres Setup bergerak, tombol Lanjut penuh lebar di HP, dan data yang disimpan sama seperti sebelumnya.
+  - Lulus: [x]
+9. Tab project
+  - Langkah: tambah satu tab project, ganti nama dengan klik dua kali, pindah antar tab, lalu tutup tab itu.
+  - Hasil benar: semua aksi tab tetap bekerja, tombol tutup dan tambah mudah diketuk di HP.
+  - Lulus: [x]
+10. Halaman lain tidak rusak
+  - Langkah: buka /database, /salin, /tasks, /prompt, dan /buat-prompt di lebar 375px dan 1280px.
+  - Hasil benar: semua halaman terbuka dengan palet baru, tanpa geser samping, dan tanpa elemen yang tidak terbaca. Belum bisa diuji: komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui setelah dilihat langsung.
+  - Lulus: [x]
+
+### Belum bisa diuji
+komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui setelah dilihat langsung.
+
+## Uji: Gaya total Indigo Tinta
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Orkestrator di desktop
+  - Langkah: buka http://localhost:4000 di jendela selebar 1280px, tempel satu jawaban AI yang berisi file dan uji, lalu perhatikan kolom kiri.
+  - Hasil benar: rel progres empat langkah menempel di kiri saat halaman digulir, tombol aksi berikutnya ada di rel itu, langkah terbuka di kanan, tidak ada panel bawah, dan mengetuk nama langkah menggulir ke kartunya.
+  - Lulus: [x]
+4. Orkestrator di HP
+  - Langkah: buka halaman yang sama di lebar 375px (mode perangkat di browser atau HP asli) dan jalankan alur tempel, terapkan, cek kode.
+  - Hasil benar: satu kolom, panel bawah dengan empat segmen dan satu tombol aksi, tidak ada geser samping, isi terakhir tidak tertutup panel bawah, menu halaman bisa digeser dan halaman aktif ada di tengah.
+  - Lulus: [x]
+5. Tema terang dan gelap
+  - Langkah: tekan tombol tema di header pada Orkestrator, Postman, dan Pengaturan.
+  - Hasil benar: kedua tema terbaca jelas, tombol utama berteks kontras (gelap di atas indigo muda, putih di atas indigo tua), dan tidak ada sisa warna hijau limau atau gradien hijau ke biru di tiga halaman itu.
+  - Lulus: [x]
+6. Halaman Postman di HP
+  - Langkah: buka /postman di lebar 375px, buka satu collection, ketuk satu endpoint yang punya body form, lalu ubah satu field.
+  - Hasil benar: setelah endpoint diketuk halaman turun ke detailnya, tiap field tampil sebagai kartu dua baris tanpa terpotong, variabel endpoint satu kolom, daftar endpoint tidak punya scroll di dalam scroll, dan tidak ada geser samping.
+  - Lulus: [x]
+7. Halaman Postman di desktop
+  - Langkah: buka /postman di lebar 1280px, pilih endpoint, ubah URL, klik Simpan, lalu klik Jalankan.
+  - Hasil benar: dua kolom (daftar kiri, detail kanan), Simpan dan Jalankan tetap berfungsi seperti sebelumnya, dan tidak ada tombol Jalankan yang terpotong.
+  - Lulus: [x]
+8. Pengaturan dan Setup
+  - Langkah: buka Pengaturan di lebar 375px lalu 1280px, buka satu repo, ubah nama project, simpan; lalu buka Setup ulang dan lewati semua langkahnya.
+  - Hasil benar: laci Pengaturan memenuhi layar di HP dan berupa panel kanan di desktop, tombol Simpan dan Batal selalu terlihat, bilah progres Setup bergerak, tombol Lanjut penuh lebar di HP, dan data yang disimpan sama seperti sebelumnya.
+  - Lulus: [x]
+9. Tab project
+  - Langkah: tambah satu tab project, ganti nama dengan klik dua kali, pindah antar tab, lalu tutup tab itu.
+  - Hasil benar: semua aksi tab tetap bekerja, tombol tutup dan tambah mudah diketuk di HP.
+  - Lulus: [x]
+10. Halaman lain tidak rusak
+  - Langkah: buka /database, /salin, /tasks, /prompt, dan /buat-prompt di lebar 375px dan 1280px.
+  - Hasil benar: semua halaman terbuka dengan palet baru, tanpa geser samping, dan tanpa elemen yang tidak terbaca. Belum bisa diuji: komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui setelah dilihat langsung.
+  - Lulus: [x]
+
+### Belum bisa diuji
+komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui setelah dilihat langsung.

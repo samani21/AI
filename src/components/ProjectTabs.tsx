@@ -42,27 +42,27 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
     };
 
     return (
-        <div className="border-b border-line bg-panel/40">
+        <div className="border-b border-line bg-panel/50">
             <div
                 role="tablist"
                 aria-label="Project"
-                className="no-scrollbar mx-auto flex max-w-7xl items-end gap-1 overflow-x-auto px-3 pt-2 sm:px-6"
+                className="no-scrollbar mx-auto flex max-w-7xl items-center gap-1.5 overflow-x-auto px-3 py-2 sm:px-6"
             >
                 {tabs.map((tab) => {
                     const active = tab.id === activeId;
                     return (
                         <div
                             key={tab.id}
-                            className={`relative flex max-w-44 min-w-24 shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-3 py-2 text-xs transition-colors sm:max-w-56 sm:min-w-28 sm:py-1.5 ${
-                                active ? 'border-line bg-ink text-fg' : 'border-transparent text-muted hover:bg-panel hover:text-fg'
+                            className={`flex h-10 max-w-48 min-w-28 shrink-0 items-center gap-2 rounded-xl border pr-1.5 pl-3.5 text-xs transition-colors sm:h-8 sm:max-w-56 sm:min-w-32 ${
+                                active
+                                    ? 'border-line bg-raised text-fg shadow-sm'
+                                    : 'border-transparent text-muted hover:bg-raised/60 hover:text-fg'
                             }`}
                         >
-                            {active && (
-                                <span
-                                    aria-hidden
-                                    className="pointer-events-none absolute inset-x-2 top-0 h-0.5 rounded-full bg-linear-to-r from-sun to-fe"
-                                />
-                            )}
+                            <span
+                                aria-hidden
+                                className={`size-1.5 shrink-0 rounded-full ${active ? 'bg-sun' : 'bg-line'}`}
+                            />
                             {editingId === tab.id ? (
                                 <input
                                     autoFocus
@@ -87,7 +87,7 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                                     aria-selected={active}
                                     disabled={busy}
                                     title={active ? `${tab.name} (klik dua kali untuk ganti nama)` : tab.name}
-                                    className="min-w-0 flex-1 truncate text-left"
+                                    className="h-full min-w-0 flex-1 truncate text-left font-medium"
                                     onClick={() => onSelect(tab.id)}
                                     onDoubleClick={() => {
                                         if (active) startEdit(tab);
@@ -101,10 +101,10 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                                     type="button"
                                     aria-label={`Tutup tab ${tab.name}`}
                                     disabled={busy}
-                                    className="grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-line hover:text-fg sm:size-4"
+                                    className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-line hover:text-fg sm:size-6"
                                     onClick={() => close(tab)}
                                 >
-                                    <X className="size-3" aria-hidden />
+                                    <X className="size-3.5" aria-hidden />
                                 </button>
                             )}
                         </div>
@@ -115,10 +115,10 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                     aria-label="Tambah project baru"
                     title="Project baru"
                     disabled={busy || tabs.length >= 12}
-                    className="mb-1 ml-1 grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-fg sm:size-6"
+                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-dashed border-line text-muted transition-colors hover:border-sun/50 hover:text-fg disabled:opacity-40 sm:size-8"
                     onClick={() => onAdd()}
                 >
-                    <Plus className="size-3.5" aria-hidden />
+                    <Plus className="size-4" aria-hidden />
                 </button>
             </div>
         </div>

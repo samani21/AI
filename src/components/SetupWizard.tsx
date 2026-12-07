@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Minus, Plus, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Bot, Check, Minus, Plus } from 'lucide-react';
 import { emptyRepo, REPO_STACKS, ROLE_BADGE, uniqueId } from '@/lib/repoDefaults';
 import type { BotConfig, RepoConfig, RepoRole } from '@/lib/types';
 import { RepoEditor } from './RepoEditor';
@@ -11,6 +11,8 @@ import { requestRepoPrompt } from '@/hooks/useRepoPrompt';
 
 const MAX_REPOS = 8;
 const DEFAULT_ROLES: RepoRole[] = ['backend', 'frontend'];
+const CHECK_ROW =
+    'flex min-h-14 cursor-pointer items-start gap-3 rounded-xl border border-line bg-ink/40 p-3.5 transition-colors hover:border-sun/40';
 
 type Step =
     | { type: 'project' }
@@ -89,38 +91,50 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
     const labelFor = (s: Step) =>
         s.type === 'project' ? 'Project' : s.type === 'count' ? 'Jumlah repo' : s.type === 'repo' ? `Repo ${s.index + 1}` : s.type === 'access' ? 'Fitur' : 'Ringkasan';
 
+    const progress = Math.round(((Math.min(stepIndex, steps.length - 1) + 1) / steps.length) * 100);
+
     return (
-        <div className="min-h-screen px-4 py-10">
+        <div className="min-h-dvh px-4 py-8 sm:py-12">
             <div className="mx-auto max-w-2xl">
-                <div className="mb-8 flex items-center gap-3.5">
-                    <div className="grid size-11 place-items-center rounded-xl bg-linear-to-br from-sun to-fe text-ink shadow-[0_10px_30px_-10px_rgba(154,155,255,0.8)]">
-                        <Sparkles className="size-5" aria-hidden />
+                <div className="mb-6 flex items-center gap-3.5 sm:mb-8">
+                    <div className="logo-glow grid size-12 shrink-0 place-items-center rounded-xl">
+                        <Bot className="size-6" aria-hidden />
                     </div>
-                    <div>
-                        <h1 className="font-display text-2xl font-semibold leading-none text-fg">Setup AI Bot Pribadi</h1>
-                        <p className="mt-1.5 text-sm text-muted">Beberapa langkah singkat supaya bot paham project Anda.</p>
+                    <div className="min-w-0">
+                        <h1 className="font-display text-xl leading-tight font-bold text-fg sm:text-2xl">Setup AI Bot Pribadi</h1>
+                        <p className="mt-1 text-sm text-muted">Beberapa langkah singkat supaya bot paham project Anda.</p>
                     </div>
                 </div>
 
-                <ol className="mb-6 flex flex-wrap gap-1.5" aria-label="Langkah setup">
-                    {steps.map((s, i) => (
-                        <li
-                            key={i}
-                            aria-current={i === stepIndex ? 'step' : undefined}
-                            className={`rounded-full border px-3 py-1 text-xs ${i === stepIndex
-                                ? 'border-sun/60 bg-sun/10 text-fg'
-                                : i < stepIndex
-                                    ? 'border-line text-muted'
-                                    : 'border-line/60 text-muted/60'
+                <div className="mb-6" aria-label="Langkah setup">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden>
+                        <div className="h-full rounded-full bg-sun transition-all duration-300" style={{ width: `${progress}%` }} />
+                    </div>
+                    <p className="mt-2 text-xs text-muted" aria-live="polite">
+                        Langkah {Math.min(stepIndex, steps.length - 1) + 1} dari {steps.length}
+                        <span className="text-fg"> · {labelFor(step)}</span>
+                    </p>
+                    <ol className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
+                        {steps.map((s, i) => (
+                            <li
+                                key={i}
+                                aria-current={i === stepIndex ? 'step' : undefined}
+                                className={`rounded-lg border px-3 py-1 text-xs ${
+                                    i === stepIndex
+                                        ? 'border-sun/60 bg-sun/10 text-fg'
+                                        : i < stepIndex
+                                          ? 'border-line text-muted'
+                                          : 'border-line/60 text-muted/60'
                                 }`}
-                        >
-                            {i < stepIndex && <Check className="mr-1 inline size-3 text-pass" aria-hidden />}
-                            {labelFor(s)}
-                        </li>
-                    ))}
-                </ol>
+                            >
+                                {i < stepIndex && <Check className="mr-1 inline size-3 text-pass" aria-hidden />}
+                                {labelFor(s)}
+                            </li>
+                        ))}
+                    </ol>
+                </div>
 
-                <section key={stepIndex} className="step-in rounded-xl border border-line bg-panel/85 p-6">
+                <section key={stepIndex} className="step-in card-surface rounded-2xl border border-line p-5 sm:p-6">
                     {step.type === 'project' && (
                         <div className="space-y-4">
                             <h2 className="font-display text-lg font-semibold">Apa nama project Anda?</h2>
@@ -152,7 +166,7 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                                     icon={<Minus className="size-4" aria-hidden />}
                                     onClick={() => setDraft((d) => ({ ...d, repos: resizeRepos(d.repos, d.repos.length - 1) }))}
                                 />
-                                <span className="w-12 text-center font-display text-4xl font-semibold text-fg" aria-live="polite">
+                                <span className="w-14 text-center font-display text-4xl font-bold text-fg" aria-live="polite">
                                     {draft.repos.length}
                                 </span>
                                 <Button
@@ -192,24 +206,24 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                                 <h2 className="font-display text-lg font-semibold">Fitur dan akses</h2>
                                 <p className="mt-1 text-sm text-muted">Semua opsional. Bisa diubah lagi di Pengaturan.</p>
                             </div>
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-ink/50 p-3">
+                            <label className={CHECK_ROW}>
                                 <input
                                     type="checkbox"
                                     checked={draft.features.postman}
                                     onChange={(e) => setDraft((d) => ({ ...d, features: { ...d.features, postman: e.target.checked } }))}
-                                    className="mt-1 accent-[var(--color-sun)]"
+                                    className="mt-1 size-4 accent-[var(--color-sun)]"
                                 />
                                 <span>
                                     <span className="block text-sm font-medium text-fg">Postman (Newman)</span>
                                     <span className="text-xs text-muted">Halaman Postman dan uji collection. Collection disimpan di folder postman/ pada repo backend.</span>
                                 </span>
                             </label>
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-ink/50 p-3">
+                            <label className={CHECK_ROW}>
                                 <input
                                     type="checkbox"
                                     checked={draft.features.chrome}
                                     onChange={(e) => setDraft((d) => ({ ...d, features: { ...d.features, chrome: e.target.checked } }))}
-                                    className="mt-1 accent-[var(--color-sun)]"
+                                    className="mt-1 size-4 accent-[var(--color-sun)]"
                                 />
                                 <span>
                                     <span className="block text-sm font-medium text-fg">Uji Chrome (Playwright)</span>
@@ -266,7 +280,7 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                             </p>
                             <ul className="space-y-2">
                                 {draft.repos.map((r) => (
-                                    <li key={r.id} className="rounded-lg border border-line bg-ink/50 px-3 py-2.5">
+                                    <li key={r.id} className="rounded-xl border border-line bg-ink/40 px-3.5 py-3">
                                         <div className="flex items-center gap-2.5">
                                             <span className={`rounded-md px-1.5 py-0.5 font-mono text-xs ${ROLE_BADGE[r.role]}`}>{r.id}</span>
                                             <span className="text-sm font-medium text-fg">{r.name}</span>
@@ -286,12 +300,12 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                             <p className="text-xs text-muted">
                                 Fitur aktif: {[draft.features.postman && 'Postman', draft.features.chrome && 'Uji Chrome'].filter(Boolean).join(', ') || 'tidak ada'}.
                             </p>
-                            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line bg-ink/50 p-3">
+                            <label className={CHECK_ROW}>
                                 <input
                                     type="checkbox"
                                     checked={makePrompts}
                                     onChange={(e) => setMakePrompts(e.target.checked)}
-                                    className="mt-1 accent-[var(--color-sun)]"
+                                    className="mt-1 size-4 accent-[var(--color-sun)]"
                                 />
                                 <span>
                                     <span className="block text-sm font-medium text-fg">Buat prompt tiap repo setelah disimpan</span>
@@ -306,27 +320,40 @@ export function SetupWizard({ initial, saving, onFinish, onCancel }: Props) {
                     )}
                 </section>
 
-                <div className="mt-5 flex items-center justify-between">
+                <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex gap-2">
                         {stepIndex > 0 && (
-                            <Button size="md" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => setStepIndex((i) => i - 1)}>
+                            <Button
+                                size="md"
+                                className="flex-1 sm:flex-none"
+                                icon={<ArrowLeft className="size-4" aria-hidden />}
+                                onClick={() => setStepIndex((i) => i - 1)}
+                            >
                                 Kembali
                             </Button>
                         )}
                         {onCancel && (
-                            <Button size="md" variant="ghost" onClick={onCancel}>
+                            <Button size="md" variant="ghost" className="flex-1 sm:flex-none" onClick={onCancel}>
                                 Batal
                             </Button>
                         )}
                     </div>
                     {isLast ? (
-                        <Button size="md" variant="primary" loading={saving} icon={<Check className="size-4" aria-hidden />} onClick={finish}>
+                        <Button
+                            size="md"
+                            variant="primary"
+                            className="w-full sm:w-auto"
+                            loading={saving}
+                            icon={<Check className="size-4" aria-hidden />}
+                            onClick={finish}
+                        >
                             Simpan dan mulai
                         </Button>
                     ) : (
                         <Button
                             size="md"
                             variant="primary"
+                            className="w-full sm:w-auto"
                             disabled={!canNext}
                             icon={<ArrowRight className="size-4" aria-hidden />}
                             onClick={() => setStepIndex((i) => i + 1)}
