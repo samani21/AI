@@ -53,12 +53,12 @@ function actionLabel(key: string, repos: RepoConfig[]): string {
 
 function Group({ title, role, children }: { title: string; role: RepoRole; children: ReactNode }) {
     return (
-        <div className="rounded-lg border border-line bg-ink p-3">
+        <div className="rounded-xl border border-line bg-raised/40 p-3.5">
             <div className={`mb-2.5 flex items-center gap-2 text-xs font-semibold ${ROLE_TEXT[role]}`}>
                 {ROLE_ICON[role]}
                 {title}
             </div>
-            <div className="flex flex-wrap gap-2">{children}</div>
+            <div className="flex flex-wrap gap-2 *:flex-1 sm:*:flex-none">{children}</div>
         </div>
     );
 }
@@ -66,8 +66,8 @@ function Group({ title, role, children }: { title: string; role: RepoRole; child
 function AuditPanel({ title, results }: { title: string; results: AuditRuleResult[] }) {
     const clean = results.filter((r) => r.passed).length;
     return (
-        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink">
-            <div className="flex items-center gap-2 border-b border-line px-3 py-2 text-xs font-semibold">
+        <div className="mt-4 overflow-hidden rounded-xl border border-line bg-raised/40">
+            <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 text-xs font-semibold">
                 <ShieldCheck className={`size-4 ${clean === results.length ? 'text-pass' : 'text-fail'}`} aria-hidden />
                 Audit {title}: {clean} dari {results.length} aturan bersih
             </div>
@@ -127,7 +127,7 @@ function PostmanPanel({ summary }: { summary: PostmanSummary }) {
     const allGood = summary.failedAssertions === 0 && failedRequests === 0;
 
     return (
-        <div className="mt-4 overflow-hidden rounded-lg border border-line bg-ink">
+        <div className="mt-4 overflow-hidden rounded-xl border border-line bg-raised/40">
             <div className="space-y-2 border-b border-line px-3 py-2.5">
                 <div className="flex items-center justify-between text-xs font-semibold">
                     <span>
@@ -146,10 +146,10 @@ function PostmanPanel({ summary }: { summary: PostmanSummary }) {
                 </div>
             </div>
             {requests.length > 0 && (
-                <ul className="max-h-44 divide-y divide-line overflow-y-auto border-b border-line">
+                <ul className="divide-y divide-line border-b border-line sm:max-h-44 sm:overflow-y-auto">
                     {requests.map((req, idx) => (
                         <li key={idx} className="flex items-start justify-between gap-3 px-3 py-1.5 text-xs">
-                            <span className="text-muted">
+                            <span className="min-w-0 text-muted">
                                 <span className="font-mono text-[11px]">{req.method}</span> <span className="text-fg">{req.name}</span>
                             </span>
                             <span className="flex shrink-0 items-center gap-2">
@@ -164,10 +164,10 @@ function PostmanPanel({ summary }: { summary: PostmanSummary }) {
                     ))}
                 </ul>
             )}
-            <ul className="max-h-44 divide-y divide-line overflow-y-auto">
+            <ul className="divide-y divide-line sm:max-h-44 sm:overflow-y-auto">
                 {summary.details.map((item, idx) => (
                     <li key={idx} className="flex items-start justify-between gap-3 px-3 py-1.5 text-xs">
-                        <span className="text-muted">
+                        <span className="min-w-0 text-muted">
                             <span className="text-fg">{item.itemName}</span> {item.assertion}
                             {!item.passed && item.error && <span className="mt-0.5 block text-fail">{item.error}</span>}
                         </span>
@@ -294,12 +294,12 @@ export function RunnerCard({
             {postmanResults && <PostmanPanel summary={postmanResults} />}
 
             {(terminalLogs || busy) && (
-                <div className="mt-4 overflow-hidden rounded-lg border border-line bg-black/40">
+                <div className="mt-4 overflow-hidden rounded-xl border border-line bg-black/40">
                     <div className="flex items-center gap-2 border-b border-line px-3 py-1.5 text-xs text-muted">
                         {busy ? <Loader2 className="size-3.5 animate-spin text-sun" aria-hidden /> : <Terminal className="size-3.5" aria-hidden />}
                         {busy ? `Berjalan: ${actionLabel(busyAction!, config.repos)}` : 'Keluaran terakhir'}
                     </div>
-                    <pre aria-live="polite" className="max-h-44 overflow-auto p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-pass">
+                    <pre aria-live="polite" className="max-h-56 overflow-auto p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-pass">
                         {terminalLogs}
                     </pre>
                 </div>

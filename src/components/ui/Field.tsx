@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
 const BASE =
-    'w-full rounded-lg border border-line bg-ink/60 px-3 text-sm text-fg shadow-sm placeholder:text-muted/60 transition-all hover:border-muted/50 focus:border-sun/60 focus:bg-ink/80 focus:ring-4 focus:ring-sun/15 focus:outline-none';
+    'w-full rounded-xl border border-line bg-raised/40 px-3.5 text-sm text-fg placeholder:text-muted/60 transition-all hover:border-muted/50 focus:border-sun/60 focus:bg-raised/70 focus:ring-4 focus:ring-sun/15 focus:outline-none';
 
 interface FieldProps {
     label: string;
@@ -22,9 +22,9 @@ export function Field({ label, htmlFor, hint, children }: FieldProps) {
     );
 }
 
-/** Tinggi isian 44px di layar kecil (sasaran sentuh), 40px di desktop. */
+/** Tinggi isian 48px di layar kecil (sasaran sentuh), 40px di desktop. */
 export function TextInput({ className = '', ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-    return <input autoComplete="off" spellCheck={false} {...rest} className={`h-11 sm:h-10 ${BASE} ${className}`} />;
+    return <input autoComplete="off" spellCheck={false} {...rest} className={`h-12 sm:h-10 ${BASE} ${className}`} />;
 }
 
 export function TextArea({ className = '', ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {

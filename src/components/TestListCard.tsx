@@ -15,7 +15,7 @@ const STRIP_TONE: Record<StripState, string> = { pass: 'bg-pass', fail: 'bg-fail
 
 function ProgressStrip({ states, label }: { states: StripState[]; label: string }) {
     return (
-        <div role="img" aria-label={label} className="flex gap-0.5">
+        <div role="img" aria-label={label} className="flex flex-wrap gap-0.5">
             {states.slice(0, 24).map((s, i) => (
                 <span key={i} className={`h-1.5 w-3 rounded-full ${STRIP_TONE[s]}`} />
             ))}
@@ -54,22 +54,22 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
     const browserErrors = browser?.errors ?? [];
     const showPlay = plan.commands.length > 0 || plan.blocked !== null;
     const segment = (active: boolean, tone: string) =>
-        `flex h-7 items-center gap-1 px-2.5 text-xs font-medium transition-colors ${active ? tone : 'text-muted hover:text-fg'}`;
+        `flex h-10 flex-1 items-center justify-center gap-1 px-3 text-xs font-medium transition-colors sm:h-8 sm:flex-none ${active ? tone : 'text-muted hover:text-fg'}`;
 
     return (
-        <li className="rounded-lg border border-line bg-ink p-3.5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+        <li className="rounded-xl border border-line bg-raised/40 p-3.5 sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-fg">
                         <span className="mr-2 font-mono text-muted">{item.number}</span>
                         {item.title}
                     </p>
                     {details.length > 0 && (
-                        <dl className="mt-2 grid grid-cols-[6.5rem_1fr] gap-x-3 gap-y-1 text-xs leading-relaxed">
+                        <dl className="mt-2 grid grid-cols-1 gap-y-0.5 text-xs leading-relaxed sm:grid-cols-[6.5rem_1fr] sm:gap-x-3 sm:gap-y-1">
                             {details.map((d, idx) => (
                                 <div key={idx} className="contents">
                                     <dt className="text-muted">{d.label}</dt>
-                                    <dd className="text-fg/85">{d.value}</dd>
+                                    <dd className="mb-1.5 text-fg/85 sm:mb-0">{d.value}</dd>
                                 </div>
                             ))}
                         </dl>
@@ -84,7 +84,7 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                     )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:justify-end">
                     {showPlay && (
                         <Button
                             loading={runningTest}
@@ -100,7 +100,11 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                             {browser ? 'Jalankan di Chrome' : 'Tes di Chrome'}
                         </Button>
                     )}
-                    <div role="group" aria-label={`Hasil uji ${item.number}`} className="flex overflow-hidden rounded-lg border border-line">
+                    <div
+                        role="group"
+                        aria-label={`Hasil uji ${item.number}`}
+                        className="flex w-full overflow-hidden rounded-xl border border-line sm:w-auto"
+                    >
                         <button
                             type="button"
                             aria-pressed={status === true}
@@ -197,16 +201,21 @@ export function TestListCard({
                 )
             }
         >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div role="tablist" aria-label="Repo yang diuji" className="inline-flex flex-wrap rounded-lg border border-line bg-ink p-0.5 text-xs">
+            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div
+                    role="tablist"
+                    aria-label="Repo yang diuji"
+                    className="no-scrollbar flex max-w-full overflow-x-auto rounded-xl border border-line bg-raised/40 p-1 text-xs"
+                >
                     {repos.map((repo) => (
                         <button
                             key={repo.id}
                             role="tab"
                             aria-selected={activeTab === repo.id}
                             onClick={() => onTabChange(repo.id)}
-                            className={`rounded-md px-3 py-1.5 font-medium transition-colors ${activeTab === repo.id ? ROLE_BADGE[repo.role] : 'text-muted hover:text-fg'
-                                }`}
+                            className={`shrink-0 rounded-lg px-3.5 py-2 font-medium whitespace-nowrap transition-colors ${
+                                activeTab === repo.id ? ROLE_BADGE[repo.role] : 'text-muted hover:text-fg'
+                            }`}
                         >
                             Uji {repo.name} ({parsed.tests[repo.id]?.length ?? 0})
                         </button>
@@ -214,7 +223,7 @@ export function TestListCard({
                 </div>
 
                 {tests.length > 0 && (
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-col gap-1.5 sm:items-end">
                         <ProgressStrip states={states} label={`${pass} lulus, ${fail} gagal, ${pending} belum dicek`} />
                         <span className="text-xs text-muted">
                             <span className="text-pass">{pass} lulus</span>, <span className="text-fail">{fail} gagal</span>, {pending} belum
@@ -224,15 +233,15 @@ export function TestListCard({
             </div>
 
             {tests.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-8 text-center">
+                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-8 text-center">
                     <ListChecks className="size-6 text-muted" aria-hidden />
                     <p className="text-sm text-fg">Belum ada uji {activeRepo?.name ?? ''}</p>
-                    <p className="max-w-xs text-xs text-muted">
+                    <p className="max-w-xs px-4 text-xs text-muted">
                         Uji dikenali dari baris Langkah, Hasil benar, dan Lulus di jawaban Claude.
                     </p>
                 </div>
             ) : (
-                <ul className="max-h-96 space-y-2.5 overflow-y-auto pr-1">
+                <ul className="space-y-2.5 sm:max-h-[32rem] sm:overflow-y-auto sm:pr-1">
                     {tests.map((item) => (
                         <TestItemCard
                             key={item.number}
@@ -250,7 +259,7 @@ export function TestListCard({
                 </ul>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+            <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="max-w-sm text-xs text-muted">
                     {logFiles.length > 0 ? (
                         <>
@@ -258,7 +267,7 @@ export function TestListCard({
                             {logFiles.map((f, i) => (
                                 <span key={`${f}-${i}`}>
                                     {i > 0 && ' dan '}
-                                    <span className="font-mono text-fg">{f}</span>
+                                    <span className="font-mono break-all text-fg">{f}</span>
                                 </span>
                             ))}
                             . Uji yang belum ditandai dicatat sebagai lulus.
@@ -267,8 +276,9 @@ export function TestListCard({
                         'Belum ada file catatan uji. Atur di Pengaturan pada tiap repo.'
                     )}
                 </p>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Button
+                        className="w-full sm:w-auto"
                         icon={
                             copyState === 'ok' ? (
                                 <Check className="size-3.5 text-pass" aria-hidden />
@@ -285,6 +295,7 @@ export function TestListCard({
                         {copyLabel}
                     </Button>
                     <Button
+                        className="w-full sm:w-auto"
                         variant="primary"
                         loading={busyAction === 'WRITE_DOCS'}
                         disabled={busy || !hasAnyTest || logFiles.length === 0}

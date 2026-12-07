@@ -3,7 +3,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Settings2, Sparkles } from 'lucide-react';
+import { LogOut, Settings2, Sparkles } from 'lucide-react';
+import { clearToken } from '@/lib/authClient';
 import { ROLE_TEXT } from '@/lib/repoDefaults';
 import type { BotConfig, RepoConfig } from '@/lib/types';
 import { Button } from './ui/Button';
@@ -24,7 +25,7 @@ const repoName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 function Logo() {
     return (
-        <div className="logo-glow grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-sun to-fe text-ink sm:size-10">
+        <div className="logo-glow grid size-9 shrink-0 place-items-center rounded-xl sm:size-10">
             <Sparkles className="size-5" aria-hidden />
         </div>
     );
@@ -60,6 +61,11 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
         activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
     }, [pathname]);
 
+    const handleLogout = () => {
+        clearToken();
+        window.location.reload();
+    };
+
     return (
         <header className="relative z-30 border-b border-line bg-ink/80 backdrop-blur-xl md:sticky md:top-0">
             {tabs}
@@ -67,7 +73,7 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                 <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none lg:gap-3.5">
                     <Logo />
                     <div className="min-w-0">
-                        <h1 className="truncate bg-linear-to-r from-fg to-sun bg-clip-text font-display text-base leading-none font-semibold text-transparent sm:text-lg">
+                        <h1 className="truncate font-display text-base leading-none font-semibold text-fg sm:text-lg">
                             {config?.project || 'AI Bot Pribadi'}
                         </h1>
                         <p className="mt-1.5 hidden text-xs text-muted sm:block">
@@ -120,6 +126,15 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                             <span className="hidden sm:inline">Pengaturan</span>
                         </Button>
                     )}
+                    <Button
+                        size="md"
+                        variant="ghost"
+                        aria-label="Keluar"
+                        icon={<LogOut className="size-4" aria-hidden />}
+                        onClick={handleLogout}
+                    >
+                        <span className="hidden sm:inline">Keluar</span>
+                    </Button>
                 </div>
             </div>
             <div

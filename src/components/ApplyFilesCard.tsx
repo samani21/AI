@@ -48,10 +48,10 @@ export function ApplyFilesCard({ files, skipped = [], repos, results, busy, disa
       }
     >
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line py-8 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-8 text-center">
           <FileCode2 className="size-6 text-muted" aria-hidden />
           <p className="text-sm text-fg">Belum ada file kode</p>
-          <p className="max-w-xs text-xs text-muted">
+          <p className="max-w-xs px-4 text-xs text-muted">
             Tempel jawaban Claude di langkah 1. Blok kode dengan nama file akan muncul di sini.
           </p>
         </div>
@@ -63,12 +63,12 @@ export function ApplyFilesCard({ files, skipped = [], repos, results, busy, disa
               {errCount > 0 && <span className="text-fail"> dan {errCount} gagal</span>}
             </p>
           )}
-          <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1">
+          <ul className="space-y-1.5 sm:max-h-64 sm:overflow-y-auto sm:pr-1">
             {files.map((file) => {
               const applied = results.find((r) => r.path === file.path && r.target === file.target);
               const { dir, name } = splitPath(file.path);
               return (
-                <li key={file.id} className="rounded-lg border border-line bg-ink px-3 py-2">
+                <li key={file.id} className="rounded-xl border border-line bg-raised/40 px-3 py-2.5">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-xs ${badgeFor(file.target, repos)}`}>
@@ -97,7 +97,7 @@ export function ApplyFilesCard({ files, skipped = [], repos, results, busy, disa
                   return (
                     <li
                       key={`${file.target}-${file.path}`}
-                      className="rounded-lg border border-amber-500/40 bg-ink px-3 py-2"
+                      className="rounded-xl border border-amber-500/40 bg-raised/40 px-3 py-2.5"
                     >
                       <div className="flex items-center gap-2.5">
                         <TriangleAlert className="size-4 shrink-0 text-amber-400" aria-hidden />

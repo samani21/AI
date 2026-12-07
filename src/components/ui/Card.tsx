@@ -8,29 +8,22 @@ interface CardProps {
     className?: string;
 }
 
-/** Kartu langkah. Nomor dipakai karena alur memang berurutan: tempel, terapkan, uji, catat. */
+/** Kartu langkah. Label kecil "Langkah n" dipakai karena alur memang berurutan: tempel, terapkan, uji, catat. */
 export function Card({ step, title, actions, children, className = '' }: CardProps) {
     return (
-        <section className={`card-surface relative min-w-0 overflow-hidden rounded-2xl border border-line ${className}`}>
-            <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-linear-to-r from-transparent via-sun/60 to-transparent"
-            />
-            <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-raised/30 px-4 py-3 sm:px-5 sm:py-3.5">
-                <div className="flex min-w-0 items-center gap-3">
+        <section className={`card-surface min-w-0 overflow-hidden rounded-3xl border border-line ${className}`}>
+            <header className="flex flex-wrap items-end justify-between gap-x-3 gap-y-3 px-5 pt-5 sm:px-6 sm:pt-6">
+                <div className="min-w-0">
                     {step !== undefined && (
-                        <span
-                            aria-hidden
-                            className="logo-glow grid size-7 shrink-0 place-items-center rounded-full bg-linear-to-br from-sun to-fe font-display text-sm font-semibold text-ink"
-                        >
-                            {step}
-                        </span>
+                        <p className="mb-1 font-mono text-[11px] font-medium tracking-widest text-sun uppercase">
+                            Langkah {step}
+                        </p>
                     )}
-                    <h2 className="min-w-0 font-display text-sm font-semibold text-fg sm:text-[0.95rem]">{title}</h2>
+                    <h2 className="min-w-0 font-display text-lg font-semibold text-fg sm:text-xl">{title}</h2>
                 </div>
                 {actions}
             </header>
-            <div className="p-4 sm:p-5">{children}</div>
+            <div className="p-5 sm:p-6">{children}</div>
         </section>
     );
 }

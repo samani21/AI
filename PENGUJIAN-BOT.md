@@ -976,3 +976,270 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: Aktifkan pengaturan sistem "kurangi gerakan" (reduce motion), muat ulang halaman, lalu buka Pengaturan dan tekan tombol utama.
   - Hasil benar: laci dan tombol tidak beranimasi panjang, fungsi tetap bekerja.
   - Lulus: [x]
+
+## Uji: Perbaikan lint login
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error, error `react-hooks/set-state-in-effect` di AuthGate hilang.
+  - Lulus: [x]
+3. Insights Next.js tidak muncul lagi
+  - Langkah: Jalankan ulang server dev, buka http://localhost:4000, lalu lihat lencana Next.js di pojok layar.
+  - Hasil benar: Tidak ada Insights "could not validate that a segment has instant navigation" untuk `/`.
+  - Lulus: [x]
+4. Login dan refresh tetap jalan
+  - Langkah: Buka http://localhost:4000 di tab baru, login dengan username dan password yang benar, lalu tekan refresh.
+  - Hasil benar: Setelah login Orkestrator tampil, dan setelah refresh langsung masuk tanpa login lagi.
+  - Lulus: [x]
+5. Tutup tab minta login lagi
+  - Langkah: Tutup tab bot, lalu buka http://localhost:4000 di tab baru.
+  - Hasil benar: Kartu Masuk muncul lagi.
+  - Lulus: [x]
+
+## Uji: Perbaikan Insights dan proxy login
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error lint.
+  - Lulus: [x]
+3. Insights untuk rute / hilang
+  - Langkah: Hentikan server dev, jalankan ulang dengan `npm run dev -- -p 4000` di terminal sendiri, buka http://localhost:4000, login, lalu lihat pojok kiri bawah layar dan terminal.
+  - Hasil benar: Tidak ada lencana "1 Insight" dan tidak ada pesan "Could not validate that a segment in your UI has instant navigation" untuk rute `/`.
+  - Lulus: [x]
+4. Peringatan middleware hilang
+  - Langkah: Lihat keluaran terminal server dev saat start.
+  - Hasil benar: Tidak ada peringatan bahwa konvensi berkas "middleware" sudah usang.
+  - Lulus: [x]
+5. Login dan refresh tetap jalan
+  - Langkah: Di tab baru login dengan username dan password yang benar, lalu tekan refresh.
+  - Hasil benar: Orkestrator tampil normal, dan setelah refresh langsung masuk tanpa login lagi.
+  - Lulus: [x]
+6. API tanpa login tetap ditolak
+  - Langkah: Di tab baru yang belum login, buka http://localhost:4000/api/config langsung di address bar.
+  - Hasil benar: Respons JSON dengan success false dan pesan belum login, status 401.
+  - Lulus: [x]
+
+## Uji: Perbaikan Insights dan proxy login
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error lint.
+  - Lulus: [x]
+3. Insights untuk rute / hilang
+  - Langkah: Hentikan server dev, jalankan ulang dengan `npm run dev -- -p 4000` di terminal sendiri, buka http://localhost:4000, login, lalu lihat pojok kiri bawah layar dan terminal.
+  - Hasil benar: Tidak ada lencana "1 Insight" dan tidak ada pesan "Could not validate that a segment in your UI has instant navigation" untuk rute `/`.
+  - Lulus: [x]
+4. Peringatan middleware hilang
+  - Langkah: Lihat keluaran terminal server dev saat start.
+  - Hasil benar: Tidak ada peringatan bahwa konvensi berkas "middleware" sudah usang.
+  - Lulus: [x]
+5. Login dan refresh tetap jalan
+  - Langkah: Di tab baru login dengan username dan password yang benar, lalu tekan refresh.
+  - Hasil benar: Orkestrator tampil normal, dan setelah refresh langsung masuk tanpa login lagi.
+  - Lulus: [x]
+6. API tanpa login tetap ditolak
+  - Langkah: Di tab baru yang belum login, buka http://localhost:4000/api/config langsung di address bar.
+  - Hasil benar: Respons JSON dengan success false dan pesan belum login, status 401.
+  - Lulus: [x]
+
+## Uji: Sisa uji login
+### BOT
+1. Password salah ditolak dan dikunci
+  - Langkah: Di tab baru, isi username benar dan password salah, klik Masuk. Ulangi sampai 5 kali.
+  - Hasil benar: Muncul pesan "Username atau password salah." dan halaman tetap terkunci. Setelah 5 kali salah muncul pesan terlalu banyak percobaan selama sekitar 30 detik.
+  - Lulus: [x]
+2. Tombol Keluar
+  - Langkah: Setelah login, klik Keluar di header.
+  - Hasil benar: Halaman dimuat ulang dan kartu Masuk muncul.
+  - Lulus: [x]
+3. Semua halaman dan ekspor env jalan setelah login
+  - Langkah: Setelah login buka Postman, Database, Salin berkas, Tugas, Prompt, dan Buat prompt, lalu ekspor env di Postman.
+  - Hasil benar: Semua halaman memuat data, tidak ada 401 di konsol browser, berkas ekspor terunduh, dan tidak ada lencana Insights baru di halaman mana pun.
+  - Lulus: [x]
+
+## Uji: Insights di semua halaman
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error lint.
+  - Lulus: [x]
+3. Tidak ada Insights di enam halaman
+  - Langkah: Jalankan ulang server dev, login, lalu buka satu per satu Postman, Database, Salin berkas, Tugas, Prompt, dan Buat prompt. Lihat pojok kiri bawah layar dan terminal di tiap halaman.
+  - Hasil benar: Tidak ada lencana "1 Insight" dan tidak ada pesan "Could not validate that a segment in your UI has instant navigation" di halaman mana pun.
+  - Lulus: [x]
+4. Semua halaman tetap berfungsi
+  - Langkah: Di tiap halaman dari uji 3, pindah tab project lalu muat ulang halaman.
+  - Hasil benar: Data termuat, pindah tab memuat ulang isi halaman, dan tidak ada 401 di konsol browser.
+  - Lulus: [x]
+5. Ekspor env Postman setelah login
+  - Langkah: Di halaman Postman buka sebuah collection, lalu klik Ekspor env.
+  - Hasil benar: Berkas ekspor terunduh tanpa pesan 401.
+  - Lulus: [x]
+6. Tombol Keluar
+  - Langkah: Klik Keluar di header.
+  - Hasil benar: Halaman dimuat ulang dan kartu Masuk muncul.
+  - Lulus: [x]
+
+## Uji: Insights di semua halaman
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error lint.
+  - Lulus: [x]
+3. Tidak ada Insights di enam halaman
+  - Langkah: Jalankan ulang server dev, login, lalu buka satu per satu Postman, Database, Salin berkas, Tugas, Prompt, dan Buat prompt. Lihat pojok kiri bawah layar dan terminal di tiap halaman.
+  - Hasil benar: Tidak ada lencana "1 Insight" dan tidak ada pesan "Could not validate that a segment in your UI has instant navigation" di halaman mana pun.
+  - Lulus: [x]
+4. Semua halaman tetap berfungsi
+  - Langkah: Di tiap halaman dari uji 3, pindah tab project lalu muat ulang halaman.
+  - Hasil benar: Data termuat, pindah tab memuat ulang isi halaman, dan tidak ada 401 di konsol browser.
+  - Lulus: [x]
+5. Ekspor env Postman setelah login
+  - Langkah: Di halaman Postman buka sebuah collection, lalu klik Ekspor env.
+  - Hasil benar: Berkas ekspor terunduh tanpa pesan 401.
+  - Lulus: [x]
+6. Tombol Keluar
+  - Langkah: Klik Keluar di header.
+  - Hasil benar: Halaman dimuat ulang dan kartu Masuk muncul.
+  - Lulus: [x]
+
+## Uji: Tampilan baru v2 bilah aksi
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error lint.
+  - Lulus: [x]
+3. Tampilan desktop satu kolom
+  - Langkah: buka Orkestrator di browser selebar 1400px dalam tema gelap.
+  - Hasil benar: kartu 1 sampai 4 tersusun ke bawah dalam satu kolom di tengah, warna grafit dengan aksen oranye, tombol utama berwarna solid, dan tidak ada ungu atau gradien yang tersisa di logo, nomor langkah, maupun tombol.
+  - Lulus: [x]
+4. Tampilan HP tanpa geser samping
+  - Langkah: buka DevTools, pilih lebar 375px, lalu gulir semua kartu.
+  - Hasil benar: tidak ada geser samping, bilah bawah tidak menutupi tombol di dasar kartu 4, dan tombol di kartu 3 melebar mengisi baris.
+  - Lulus: [x]
+5. Bilah aksi: tempel
+  - Langkah: kosongkan kotak teks, salin satu jawaban Claude, lalu ketuk "Tempel jawaban" di bilah bawah.
+  - Hasil benar: kotak teks terisi, hitungan file dan uji naik, penanda langkah 1 menjadi centang hijau, dan tombol bawah berganti menjadi "Terapkan N" sesuai jumlah file. Bila clipboard ditolak, layar melompat ke kotak teks dan kotak itu terfokus.
+  - Lulus: [x]
+6. Bilah aksi: terapkan, cek, catat
+  - Langkah: ketuk tombol bawah berturut-turut sampai selesai.
+  - Hasil benar: urutannya Terapkan N, Cek kode, lalu Catat hasil. Tombol menampilkan putaran saat berjalan, dan hasilnya sama dengan tombol di kartunya masing-masing.
+  - Lulus: [x]
+7. Penanda langkah bisa diketuk
+  - Langkah: ketuk penanda 1, 2, 3, dan 4 di bilah bawah satu per satu.
+  - Hasil benar: layar melompat ke kartu yang sesuai. Di lebar 375px penanda berupa angka saja, dan di desktop angka disertai namanya.
+  - Lulus: [x]
+8. Tidak ada scroll di dalam scroll di HP
+  - Langkah: di lebar 375px, tempel jawaban Claude yang berisi banyak file, lalu terapkan.
+  - Hasil benar: daftar file di kartu 2 memanjang mengikuti halaman tanpa kotak gulir sendiri. Di desktop daftar itu dibatasi tingginya dan bisa digulir.
+  - Lulus: [x]
+9. Tema terang
+  - Langkah: ganti ke tema terang lewat tombol tema di header, lalu lihat semua kartu dan bilah bawah.
+  - Hasil benar: latar kertas hangat, teks di atas tombol oranye terbaca jelas, dan bilah bawah tetap terlihat.
+  - Lulus: [x]
+
+## Uji: Tampilan baru v2 bilah aksi
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error lint.
+  - Lulus: [x]
+3. Tampilan desktop satu kolom
+  - Langkah: buka Orkestrator di browser selebar 1400px dalam tema gelap.
+  - Hasil benar: kartu 1 sampai 4 tersusun ke bawah dalam satu kolom di tengah, warna grafit dengan aksen oranye, tombol utama berwarna solid, dan tidak ada ungu atau gradien yang tersisa di logo, nomor langkah, maupun tombol.
+  - Lulus: [x]
+4. Tampilan HP tanpa geser samping
+  - Langkah: buka DevTools, pilih lebar 375px, lalu gulir semua kartu.
+  - Hasil benar: tidak ada geser samping, bilah bawah tidak menutupi tombol di dasar kartu 4, dan tombol di kartu 3 melebar mengisi baris.
+  - Lulus: [x]
+5. Bilah aksi: tempel
+  - Langkah: kosongkan kotak teks, salin satu jawaban Claude, lalu ketuk "Tempel jawaban" di bilah bawah.
+  - Hasil benar: kotak teks terisi, hitungan file dan uji naik, penanda langkah 1 menjadi centang hijau, dan tombol bawah berganti menjadi "Terapkan N" sesuai jumlah file. Bila clipboard ditolak, layar melompat ke kotak teks dan kotak itu terfokus.
+  - Lulus: [x]
+6. Bilah aksi: terapkan, cek, catat
+  - Langkah: ketuk tombol bawah berturut-turut sampai selesai.
+  - Hasil benar: urutannya Terapkan N, Cek kode, lalu Catat hasil. Tombol menampilkan putaran saat berjalan, dan hasilnya sama dengan tombol di kartunya masing-masing.
+  - Lulus: [x]
+7. Penanda langkah bisa diketuk
+  - Langkah: ketuk penanda 1, 2, 3, dan 4 di bilah bawah satu per satu.
+  - Hasil benar: layar melompat ke kartu yang sesuai. Di lebar 375px penanda berupa angka saja, dan di desktop angka disertai namanya.
+  - Lulus: [x]
+8. Tidak ada scroll di dalam scroll di HP
+  - Langkah: di lebar 375px, tempel jawaban Claude yang berisi banyak file, lalu terapkan.
+  - Hasil benar: daftar file di kartu 2 memanjang mengikuti halaman tanpa kotak gulir sendiri. Di desktop daftar itu dibatasi tingginya dan bisa digulir.
+  - Lulus: [x]
+9. Tema terang
+  - Langkah: ganti ke tema terang lewat tombol tema di header, lalu lihat semua kartu dan bilah bawah.
+  - Hasil benar: latar kertas hangat, teks di atas tombol oranye terbaca jelas, dan bilah bawah tetap terlihat.
+  - Lulus: [x]
+
+## Uji: Tampilan v3 langkah fokus
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error lint.
+  - Lulus: [x]
+3. Keadaan awal
+  - Langkah: buka Orkestrator dengan kotak teks kosong di lebar 375px, tema gelap.
+  - Hasil benar: hanya kartu "Jawaban Claude" yang terbuka. Langkah 2, 3, dan 4 berupa baris ringkas dengan teks seperti "Belum ada file". Latar hitam netral, aksen hijau limau, tombol berbentuk pil, tidak ada oranye atau ungu tersisa.
+  - Lulus: [x]
+4. Bilah aksi baru
+  - Langkah: lihat panel di bawah layar.
+  - Hasil benar: ada 4 segmen progres, teks "Langkah 1 dari 4 · Tempel", dan satu tombol selebar panel setinggi 48px. Panel tidak menutupi isi kartu paling bawah.
+  - Lulus: [x]
+5. Langkah maju otomatis
+  - Langkah: ketuk "Tempel jawaban" dengan jawaban Claude di clipboard, lalu ketuk tombol bawah satu per satu sampai "Catat hasil".
+  - Hasil benar: setelah tempel, kartu 1 mengecil dengan ringkasan "N file, M uji dikenali" dan kartu 2 terbuka. Setelah Terapkan, kartu 2 mengecil dan kartu 3 terbuka. Segmen yang selesai berwarna hijau, dan teks "Langkah x dari 4" ikut berganti.
+  - Lulus: [x]
+6. Buka dan tutup manual
+  - Langkah: ketuk baris ringkas langkah 1, lalu ketuk "Ciutkan langkah 1".
+  - Hasil benar: kartu 1 terbuka dengan isi dan teksnya masih utuh. Tombol Ciutkan menutupnya lagi menjadi baris ringkas. Ketuk segmen progres nomor 2 membuka kartu 2 dan melompat ke sana.
+  - Lulus: [x]
+7. Langkah yang gagal tetap terlihat
+  - Langkah: terapkan jawaban yang punya file dengan path salah (supaya ada yang gagal), lalu jalankan Cek kode.
+  - Hasil benar: kartu 2 tetap terbuka dan menampilkan pesan galat. Kartu 3 tetap terbuka saat sudah di langkah 4, dengan keluaran cek kode masih terbaca.
+  - Lulus: [x]
+8. Tanpa geser samping di HP
+  - Langkah: di lebar 375px, gulir semua langkah dalam keadaan terbuka.
+  - Hasil benar: tidak ada geser samping, dan tombol di dasar kartu 4 tidak tertutup panel bawah.
+  - Lulus: [x]
+9. Tema terang
+  - Langkah: ganti ke tema terang lewat tombol tema di header.
+  - Hasil benar: latar putih tulang, aksen hijau zaitun tua, teks putih di atas tombol utama terbaca jelas, dan panel bawah tetap terlihat.
+  - Lulus: [x]
+10. Kosongkan
+  - Langkah: ketuk "Kosongkan" di kartu 1 setelah semua langkah berjalan.
+  - Hasil benar: kembali ke keadaan awal, hanya kartu 1 yang terbuka, dan ringkasan kembali ke "Belum ...".
+  - Lulus: [x]
