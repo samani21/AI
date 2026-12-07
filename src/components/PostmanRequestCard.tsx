@@ -1,22 +1,51 @@
-import { useState } from 'react';
-import { Paperclip, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Paperclip, Play, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
 import type { PostmanField, PostmanFieldKind, PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { Button } from './ui/Button';
-import { PostmanPlayButton } from './PostmanPlayButton';
+import { Card } from './ui/Card';
 import { PostmanStepView } from './PostmanStepView';
 
 const INPUT =
     'w-full rounded-md border border-line bg-ink px-2 py-1 font-mono text-xs text-fg placeholder:text-muted focus:border-sun/60 focus:outline-none';
 
+const URL_PREFIX_RE = /^(\{\{\s*([A-Za-z_][\w.-]*)\s*\}\})([\s\S]*)$/;
+
+/**
+ * Pisahkan awalan variabel di URL (mis. "{{base_url}}") dari sisanya.
+ * Awalan dikunci karena nilainya diatur di env; sisanya (path dan query) yang diubah.
+ */
+export function splitUrl(url: string): { prefix: string; prefixKey: string | null; rest: string } {
+    const match = URL_PREFIX_RE.exec(url);
+    if (!match) return { prefix: '', prefixKey: null, rest: url };
+    return { prefix: match[1] ?? '', prefixKey: match[2] ?? null, rest: match[3] ?? '' };
+}
+
+/** Variabel {{...}} yang dipakai endpoint, beserta nilainya di env yang aktif. */
+export interface UsedVar {
+    key: string;
+    value: string;
+    secret: boolean;
+    placeholder: string;
+}
+
 interface Props {
     request: PostmanRequestInfo;
+    /** URL yang sedang diedit (termasuk {{variabel}}). */
+    url: string;
     fields: PostmanField[];
     raw: string;
     edited: boolean;
     step?: PostmanStep;
     busyAction: string | null;
     playing: boolean;
-    playBlocked: boolean;
+    saving: boolean;
+    envLabel: string;
+    production: boolean;
+    /** True bila env punya perubahan yang belum tersimpan (ikut disimpan lewat tombol Simpan). */
+    envDirty: boolean;
+    resolvedUrl: string;
+    usedVars: UsedVar[];
+    onUrl: (value: string) => void;
+    onVar: (key: string, value: string) => void;
     onRaw: (value: string) => void;
     onPatchField: (index: number, patch: Partial<PostmanField>) => void;
     onAddField: (kind: PostmanFieldKind) => void;
@@ -24,6 +53,7 @@ interface Props {
     onUpload: (index: number, file: File) => void;
     onReset: () => void;
     onPlay: () => void;
+    onSave: () => void;
 }
 
 interface RowProps {
@@ -113,13 +143,21 @@ function FieldRow({ field, index, allowFile, uploading, onPatch, onRemove, onUpl
 
 export function PostmanRequestCard({
     request,
+    url,
     fields,
     raw,
     edited,
     step,
     busyAction,
     playing,
-    playBlocked,
+    saving,
+    envLabel,
+    production,
+    envDirty,
+    resolvedUrl,
+    usedVars,
+    onUrl,
+    onVar,
     onRaw,
     onPatchField,
     onAddField,
@@ -127,83 +165,150 @@ export function PostmanRequestCard({
     onUpload,
     onReset,
     onPlay,
+    onSave,
 }: Props) {
-    const [open, setOpen] = useState(false);
     const allowFile = request.mode === 'formdata';
+    const busy = busyAction !== null;
+    const { prefix, rest } = splitUrl(url);
 
-    const handlePlay = () => {
-        setOpen(true);
-        onPlay();
-    };
+    const actions = (
+        <div className="flex flex-wrap items-center gap-2">
+            {edited && <span className="rounded border border-sun/60 px-1.5 text-[10px] text-sun">diubah</span>}
+            <Button
+                disabled={busy || (!edited && !envDirty)}
+                loading={saving}
+                icon={<Save className="size-3.5" aria-hidden />}
+                onClick={onSave}
+            >
+                Simpan
+            </Button>
+            <Button
+                variant="primary"
+                disabled={busy}
+                loading={playing}
+                icon={<Play className="size-3.5" aria-hidden />}
+                onClick={onPlay}
+            >
+                Jalankan
+            </Button>
+        </div>
+    );
 
     return (
-        <details
-            open={open}
-            onToggle={(e) => setOpen(e.currentTarget.open)}
-            className="group border-b border-line last:border-b-0"
-        >
-            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs hover:bg-raised/50">
-                <span className="w-14 shrink-0 rounded bg-raised px-1.5 py-0.5 text-center font-mono text-[10px] text-sun">
-                    {request.method}
-                </span>
-                <span className="flex-1 truncate text-fg">{request.name}</span>
-                {step && (
-                    <span className={`shrink-0 font-mono text-[11px] ${step.passed ? 'text-pass' : 'text-fail'}`}>
-                        {step.status ?? 'ERR'}
+        <Card title={`${request.method} ${request.name}`} actions={actions}>
+            <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                    {request.folder && <span className="truncate">{request.folder}</span>}
+                    <span
+                        className={`rounded border px-1.5 text-[10px] ${production ? 'border-fail/60 text-fail' : 'border-line text-muted'}`}
+                    >
+                        env {envLabel}
                     </span>
-                )}
-                {edited && <span className="shrink-0 rounded border border-sun/60 px-1.5 text-[10px] text-sun">diubah</span>}
-                <PostmanPlayButton
-                    label={`Jalankan ${request.name}`}
-                    loading={playing}
-                    disabled={playBlocked || busyAction !== null}
-                    title={playBlocked ? 'Simpan env dulu' : undefined}
-                    onClick={handlePlay}
-                />
-            </summary>
+                </div>
 
-            <div className="space-y-3 border-t border-line bg-ink px-3 py-3">
-                <div className="break-all font-mono text-[11px] text-muted">{request.url}</div>
+                <div className="space-y-1.5">
+                    <label htmlFor="postman-url" className="block text-xs font-semibold text-fg">
+                        URL endpoint
+                    </label>
+                    <div className="flex items-stretch">
+                        {prefix !== '' && (
+                            <span
+                                title={`${prefix} diatur di env ${envLabel}`}
+                                className="flex shrink-0 items-center rounded-l-md border border-r-0 border-line bg-raised px-2 font-mono text-xs text-muted"
+                            >
+                                {prefix}
+                            </span>
+                        )}
+                        <input
+                            id="postman-url"
+                            className={`${INPUT} ${prefix !== '' ? 'rounded-l-none' : ''}`}
+                            value={rest}
+                            spellCheck={false}
+                            autoComplete="off"
+                            placeholder="/api/v1/..."
+                            onChange={(e) => onUrl(`${prefix}${e.target.value}`)}
+                        />
+                    </div>
+                    {prefix !== '' && (
+                        <p className="text-[11px] text-muted">
+                            {prefix} diatur di Env {envLabel} (panel di atas), bukan di sini. Yang diubah di sini path dan
+                            query-nya.
+                        </p>
+                    )}
+                    {resolvedUrl !== url && (
+                        <div className="font-mono text-[11px] break-all text-fg">{resolvedUrl}</div>
+                    )}
+                </div>
 
-                {!request.editable ? (
-                    <p className="text-xs text-muted">Request {request.method} tidak punya body yang bisa diedit.</p>
-                ) : request.mode === 'raw' ? (
-                    <textarea
-                        className={`${INPUT} min-h-32`}
-                        value={raw}
-                        aria-label="Body raw"
-                        spellCheck={false}
-                        onChange={(e) => onRaw(e.target.value)}
-                    />
-                ) : (
-                    <>
-                        {fields.length === 0 && <p className="text-xs text-muted">Belum ada field body.</p>}
+                {usedVars.length > 0 && (
+                    <div className="space-y-2">
+                        <div className="text-xs font-semibold text-fg">Variabel di endpoint ini</div>
                         <ul className="space-y-2">
-                            {fields.map((field, index) => (
-                                <FieldRow
-                                    key={index}
-                                    field={field}
-                                    index={index}
-                                    allowFile={allowFile}
-                                    uploading={busyAction === `UPLOAD_${request.key}_${index}`}
-                                    onPatch={onPatchField}
-                                    onRemove={onRemoveField}
-                                    onUpload={onUpload}
-                                />
+                            {usedVars.map((v) => (
+                                <li key={v.key} className="grid grid-cols-[minmax(6rem,1fr)_3fr] items-center gap-2">
+                                    <label htmlFor={`postman-var-${v.key}`} className="truncate font-mono text-[11px] text-muted">
+                                        {v.key}
+                                    </label>
+                                    <input
+                                        id={`postman-var-${v.key}`}
+                                        className={INPUT}
+                                        type={v.secret ? 'password' : 'text'}
+                                        value={v.value}
+                                        placeholder={v.placeholder}
+                                        autoComplete="off"
+                                        onChange={(e) => onVar(v.key, e.target.value)}
+                                    />
+                                </li>
                             ))}
                         </ul>
-                        <div className="flex flex-wrap gap-2">
-                            <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={() => onAddField('text')}>
-                                Field teks
-                            </Button>
-                            {allowFile && (
-                                <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={() => onAddField('file')}>
-                                    Field file
-                                </Button>
-                            )}
-                        </div>
-                    </>
+                        <p className="text-[11px] text-muted">
+                            Nilai ini milik env {envLabel}, bukan bagian collection. Ikut tersimpan lewat tombol Simpan.
+                        </p>
+                    </div>
                 )}
+
+                <div className="space-y-2">
+                    <div className="text-xs font-semibold text-fg">Isian</div>
+                    {!request.editable ? (
+                        <p className="text-xs text-muted">Request {request.method} tidak punya body yang bisa diedit.</p>
+                    ) : request.mode === 'raw' ? (
+                        <textarea
+                            className={`${INPUT} min-h-32`}
+                            value={raw}
+                            aria-label="Body raw"
+                            spellCheck={false}
+                            onChange={(e) => onRaw(e.target.value)}
+                        />
+                    ) : (
+                        <>
+                            {fields.length === 0 && <p className="text-xs text-muted">Belum ada field body.</p>}
+                            <ul className="space-y-2">
+                                {fields.map((field, index) => (
+                                    <FieldRow
+                                        key={index}
+                                        field={field}
+                                        index={index}
+                                        allowFile={allowFile}
+                                        uploading={busyAction === `UPLOAD_${request.key}_${index}`}
+                                        onPatch={onPatchField}
+                                        onRemove={onRemoveField}
+                                        onUpload={onUpload}
+                                    />
+                                ))}
+                            </ul>
+                            <div className="flex flex-wrap gap-2">
+                                <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={() => onAddField('text')}>
+                                    Field teks
+                                </Button>
+                                {allowFile && (
+                                    <Button icon={<Plus className="size-3.5" aria-hidden />} onClick={() => onAddField('file')}>
+                                        Field file
+                                    </Button>
+                                )}
+                            </div>
+                        </>
+                    )}
+                </div>
 
                 {edited && (
                     <Button icon={<RotateCcw className="size-3.5" aria-hidden />} onClick={onReset}>
@@ -218,6 +323,6 @@ export function PostmanRequestCard({
                     </div>
                 )}
             </div>
-        </details>
+        </Card>
     );
 }

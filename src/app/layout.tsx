@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Space_Grotesk } from 'next/font/google';
 import './globals.css';
 
@@ -24,6 +24,16 @@ export const metadata: Metadata = {
   description: 'Terapkan jawaban Claude ke repo project apa pun, jalankan pengujian, dan catat hasilnya.',
 };
 
+/** Lebar mengikuti perangkat dan warna bilah browser mobile mengikuti tema sistem. */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#07080d' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f5fb' },
+  ],
+};
+
 /** Dijalankan sebelum halaman tergambar agar tema tersimpan langsung terpasang (tanpa kedipan). Default gelap. */
 const THEME_SCRIPT = `(function(){try{var t=localStorage.getItem('bot-theme');document.documentElement.dataset.theme=t==='light'?'light':'dark';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
 
@@ -38,7 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-dvh antialiased">{children}</body>
     </html>
   );
 }

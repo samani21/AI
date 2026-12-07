@@ -1,44 +1,148 @@
-[
-  {
-    "key": "baseUrl",
-    "value": "https://api-v2.usahaku.store",
-    "secret": false,
-    "enabled": true
+{
+  "version": 2,
+  "envs": {
+    "local": [
+      {
+        "key": "bank_id",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "access_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY2MTI1MjEsImV4cCI6MTc5NjYxMzQyMSwibmJmIjoxNzk2NjEyNTIxLCJqdGkiOiJZU2oxUHNEWGlvbmlDVDZOIiwic3ViIjoiNCIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.mkdBCd9yhyEgtRDvQfEzF1xF50hm6ZilRFD67ZsKvb8",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "outlet_id",
+        "value": "9",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "baseUrl",
+        "value": "http://localhost:8000",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "reset_token",
+        "value": "qM25avjjhzrFt9jglOjHlvTdkIKZeHKYdr9788YuRVZ4GIfUbJaOpwmgMUkxREr9",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "new_password",
+        "value": "BaruAman123",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "email",
+        "value": "eksloba21@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY2MTI1MjEsImV4cCI6MTc5NjYxMzQyMSwibmJmIjoxNzk2NjEyNTIxLCJqdGkiOiJZU2oxUHNEWGlvbmlDVDZOIiwic3ViIjoiNCIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.mkdBCd9yhyEgtRDvQfEzF1xF50hm6ZilRFD67ZsKvb8",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "base_url",
+        "value": "http://localhost:8000",
+        "secret": false,
+        "enabled": true
+      }
+    ],
+    "production": [
+      {
+        "key": "bank_id",
+        "value": "12",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "access_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjgwMDAvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY2MTI1MjEsImV4cCI6MTc5NjYxMzQyMSwibmJmIjoxNzk2NjEyNTIxLCJqdGkiOiJZU2oxUHNEWGlvbmlDVDZOIiwic3ViIjoiNCIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.mkdBCd9yhyEgtRDvQfEzF1xF50hm6ZilRFD67ZsKvb8",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "outlet_id",
+        "value": "9",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "baseUrl",
+        "value": "https://api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "reset_token",
+        "value": "qM25avjjhzrFt9jglOjHlvTdkIKZeHKYdr9788YuRVZ4GIfUbJaOpwmgMUkxREr9",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "new_password",
+        "value": "BaruAman123",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "email",
+        "value": "eksloba21@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2NjE2MTY2LCJleHAiOjE3OTY2MTcwNjYsIm5iZiI6MTc5NjYxNjE2NiwianRpIjoiVkhWNnFaNUlvelcxOG1jeiIsInN1YiI6IjEiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.1DOHkVA6XRXh5Sa_BcYX_rEifXt1clwcxze4rRPey4M",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "base_url",
+        "value": "https://api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      }
+    ]
   },
-  {
-    "key": "password",
-    "value": "UjiJamBuka#2026x",
-    "secret": true,
-    "enabled": true
-  },
-  {
-    "key": "reset_token",
-    "value": "qM25avjjhzrFt9jglOjHlvTdkIKZeHKYdr9788YuRVZ4GIfUbJaOpwmgMUkxREr9",
-    "secret": false,
-    "enabled": true
-  },
-  {
-    "key": "new_password",
-    "value": "BaruAman123",
-    "secret": true,
-    "enabled": true
-  },
-  {
-    "key": "email",
-    "value": "eksloba21@gmail.com",
-    "secret": false,
-    "enabled": true
-  },
-  {
-    "key": "token",
-    "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2NTQwMDQ2LCJleHAiOjE3OTY1NDA5NDYsIm5iZiI6MTc5NjU0MDA0NiwianRpIjoiSlNoNUpRa0d3UlJibFlFYyIsInN1YiI6IjEiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.LSoAEsmltqD_OJM0TxR5w7Fn4GPjcrA_FvWveSXr2tU",
-    "secret": false,
-    "enabled": true
-  },
-  {
-    "key": "base_url",
-    "value": "https://api-v2.usahaku.store",
-    "secret": false,
-    "enabled": true
+  "login": {
+    "postmanRelPath": "postman/Usahaku Store.postman_collection.json",
+    "requestKey": "0/1/0",
+    "requestName": "Login",
+    "identity": {
+      "field": "email",
+      "envVar": "email"
+    },
+    "password": {
+      "field": "password",
+      "envVar": "password"
+    },
+    "maps": [
+      {
+        "path": "data.access_token",
+        "envVar": "token"
+      }
+    ]
   }
-]
+}

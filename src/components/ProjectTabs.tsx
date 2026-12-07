@@ -46,14 +46,14 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
             <div
                 role="tablist"
                 aria-label="Project"
-                className="mx-auto flex max-w-7xl items-end gap-1 overflow-x-auto px-6 pt-2"
+                className="no-scrollbar mx-auto flex max-w-7xl items-end gap-1 overflow-x-auto px-3 pt-2 sm:px-6"
             >
                 {tabs.map((tab) => {
                     const active = tab.id === activeId;
                     return (
                         <div
                             key={tab.id}
-                            className={`relative flex max-w-56 min-w-28 items-center gap-1 rounded-t-lg border border-b-0 px-3 py-1.5 text-xs transition-colors ${
+                            className={`relative flex max-w-44 min-w-24 shrink-0 items-center gap-1 rounded-t-lg border border-b-0 px-3 py-2 text-xs transition-colors sm:max-w-56 sm:min-w-28 sm:py-1.5 ${
                                 active ? 'border-line bg-ink text-fg' : 'border-transparent text-muted hover:bg-panel hover:text-fg'
                             }`}
                         >
@@ -101,7 +101,7 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                                     type="button"
                                     aria-label={`Tutup tab ${tab.name}`}
                                     disabled={busy}
-                                    className="grid size-4 shrink-0 place-items-center rounded text-muted hover:bg-line hover:text-fg"
+                                    className="grid size-6 shrink-0 place-items-center rounded text-muted hover:bg-line hover:text-fg sm:size-4"
                                     onClick={() => close(tab)}
                                 >
                                     <X className="size-3" aria-hidden />
@@ -115,7 +115,7 @@ export function ProjectTabs({ tabs, activeId, busy, onSelect, onAdd, onRename, o
                     aria-label="Tambah project baru"
                     title="Project baru"
                     disabled={busy || tabs.length >= 12}
-                    className="mb-1 ml-1 grid size-6 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-fg"
+                    className="mb-1 ml-1 grid size-8 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-panel hover:text-fg sm:size-6"
                     onClick={() => onAdd()}
                 >
                     <Plus className="size-3.5" aria-hidden />

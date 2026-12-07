@@ -18,6 +18,7 @@ export const ITEM_ID_PREFIX = 'bot:';
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 const MODES = new Set<string>(['formdata', 'urlencoded', 'raw']);
 const MAX_FIELDS = 100;
+const MAX_URL = 2000;
 const KEY_PATTERN = /^\d+(\/\d+)*$/;
 
 interface RawField {
@@ -89,6 +90,18 @@ export async function readCollection(repoBe: string, relPath: string): Promise<R
     }
 }
 
+/** URL endpoint dari client: undefined = tidak diubah; selain itu harus satu baris dan tidak kosong. */
+function parseUrl(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string') throw new HttpError(400, 'URL endpoint tidak valid.');
+    const url = value.trim();
+    if (url === '') throw new HttpError(400, 'URL endpoint tidak boleh kosong.');
+    if (url.length > MAX_URL || /[\r\n]/.test(url)) {
+        throw new HttpError(400, 'URL endpoint terlalu panjang atau berisi baris baru.');
+    }
+    return url;
+}
+
 export function parseOverrides(value: unknown): PostmanOverride[] {
     if (value === undefined || value === null) return [];
     if (!Array.isArray(value)) throw new HttpError(400, 'Format override tidak valid.');
@@ -99,6 +112,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
             throw new HttpError(400, 'Override tidak valid: key atau mode salah.');
         }
         const fields = Array.isArray(o.fields) ? o.fields.slice(0, MAX_FIELDS) : [];
+        const url = parseUrl(o.url);
         return {
             key: o.key,
             mode: o.mode,
@@ -114,6 +128,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
                     needsUpload: false,
                 }),
             ),
+            ...(url !== undefined ? { url } : {}),
         };
     });
 }
@@ -270,7 +285,15 @@ async function applyOverrides(collection: RawCollection, overrides: PostmanOverr
     for (const ov of overrides) {
         const item = findItem(collection, ov.key);
         if (!item?.request) throw new HttpError(400, `Request tidak ditemukan di koleksi: ${ov.key}`);
-        item.request.body = await buildBody(item.request.body, ov, repoBe, item.name ?? ov.key);
+
+        // URL ditulis sebagai teks utuh; Postman dan Newman mengurainya sendiri saat dibuka.
+        if (ov.url !== undefined) item.request.url = ov.url;
+
+        // Body hanya diubah untuk metode yang memang punya body: GET dan sejenisnya dibiarkan.
+        const method = (item.request.method ?? 'GET').toUpperCase();
+        if (BODY_METHODS.has(method)) {
+            item.request.body = await buildBody(item.request.body, ov, repoBe, item.name ?? ov.key);
+        }
     }
 }
 

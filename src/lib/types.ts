@@ -156,14 +156,49 @@ export interface PostmanOverride {
   mode: PostmanBodyMode;
   fields: PostmanField[];
   raw: string;
+  /** URL baru endpoint (termasuk {{variabel}}). Kosong = URL di collection tidak diubah. */
+  url?: string;
 }
 
-/** Variabel env Postman yang disimpan bot (postman-env.json). */
+/** Variabel env Postman yang disimpan bot (postman-env/<idTab>.json). */
 export interface PostmanEnvVar {
   key: string;
   value: string;
   secret: boolean;
   enabled: boolean;
+}
+
+/** Env Postman per tab project. Production tidak memakai nilai bawaan Pengaturan. */
+export type PostmanEnvName = 'local' | 'production';
+
+// ---- Login Postman ----
+/** Satu isian login: nama field di body request dan variabel env yang menyimpan nilainya. */
+export interface PostmanLoginInput {
+  field: string;
+  envVar: string;
+}
+
+/** Pemetaan satu nilai di respons login (mis. "data.access_token") ke variabel env (mis. "token"). */
+export interface PostmanLoginMap {
+  path: string;
+  envVar: string;
+}
+
+export interface PostmanLoginConfig {
+  /** Collection tempat request login berada (key request hanya berlaku di collection ini). */
+  postmanRelPath: string;
+  requestKey: string;
+  requestName: string;
+  /** Email atau username. field kosong = login tidak memakai identitas. */
+  identity: PostmanLoginInput;
+  password: PostmanLoginInput;
+  maps: PostmanLoginMap[];
+}
+
+/** Nilai env yang wajib terisi sebelum login bisa jalan. */
+export interface PostmanLoginNeed {
+  kind: 'identity' | 'password';
+  envVar: string;
 }
 
 // ---- Hasil Play (respons per request) ----
@@ -251,6 +286,7 @@ export interface PostmanUploadResponse extends ApiResponse {
 }
 export interface PostmanEnvResponse extends ApiResponse {
   variables?: PostmanEnvVar[];
+  envName?: PostmanEnvName;
 }
 export interface PostmanRunResponse extends ApiResponse {
   play?: PostmanPlayResult;
@@ -258,6 +294,21 @@ export interface PostmanRunResponse extends ApiResponse {
 export interface PostmanCollectionsResponse extends ApiResponse {
   collections?: string[];
   filePath?: string;
+}
+export interface PostmanLoginResponse extends ApiResponse {
+  /** Pengaturan login tersimpan (null bila belum ada). */
+  config?: PostmanLoginConfig | null;
+  /** True bila login berhasil dan nilai respons sudah ditulis ke env. */
+  loggedIn?: boolean;
+  /** Isian env yang masih kosong dan wajib diisi dulu. */
+  needs?: PostmanLoginNeed[];
+  status?: number | null;
+  /** Isi respons login (untuk contoh respons atau saat login gagal). */
+  responseBody?: string;
+  /** Variabel env yang ditulis oleh login. */
+  applied?: string[];
+  /** Path respons yang tidak ditemukan. */
+  missing?: string[];
 }
 
 // ---- Database (struktur tabel MySQL) ----

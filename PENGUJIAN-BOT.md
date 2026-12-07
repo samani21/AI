@@ -902,3 +902,77 @@ pembaruan Versi otomatis dari entri CHANGELOG lewat prompt-update baru terbukti 
   - Langkah: Tutup semua Chrome, buka lewat `Buka-Chrome-Bot.bat`, lalu klik "Tes di Chrome".
   - Hasil benar: bot memakai Chrome itu, log diawali "Menggunakan Chrome yang sudah terbuka".
   - Lulus: [x]
+
+## Uji: Postman collection di kiri dan URL endpoint bisa diubah
+### BOT
+1. typecheck
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error tipe.
+  - Lulus: [x]
+2. lint
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. daftar collection di kiri
+  - Langkah: Buka halaman Postman lalu lihat kolom kiri.
+  - Hasil benar: Blok "Collection" di atas dan dropdown sudah tidak ada. Di kolom kiri ada daftar semua collection repo BE. Collection yang terbuka ditandai, dan daftar endpoint-nya ada tepat di bawah daftar itu.
+  - Lulus: [x]
+4. klik collection langsung membukanya
+  - Langkah: Klik collection lain di daftar kiri tanpa menekan tombol Buka.
+  - Hasil benar: Collection langsung terbuka, daftar endpoint berganti, dan panel detail kanan kembali ke petunjuk "Pilih endpoint" (pilihan endpoint lama tidak ikut terbawa).
+  - Lulus: [x]
+5. impor dan path manual tetap ada
+  - Langkah: Buka panel "Impor atau path manual" di kolom kiri, lalu isi path collection yang ada dan tekan Buka.
+  - Hasil benar: Collection terbuka. Panel ini tidak lagi punya dropdown pilihan collection.
+  - Lulus: [x]
+6. URL endpoint bisa diubah, bukan base_url
+  - Langkah: Klik endpoint GET dengan query (mis. Cek slug), ubah nilai `slug` di kolom URL endpoint, lalu tekan Jalankan.
+  - Hasil benar: Awalan `{{base_url}}` tampil terkunci di kiri kolom. Hanya path dan query yang bisa diketik. Baris URL terjemahan menampilkan URL baru, request terkirim ke URL baru, dan penanda "diubah" muncul.
+  - Lulus: [x]
+7. base_url tidak ada di daftar variabel endpoint
+  - Langkah: Buka endpoint POST yang memakai `{{base_url}}` dan variabel lain seperti `{{email}}` di body.
+  - Hasil benar: `base_url` tidak muncul di "Variabel di endpoint ini". Variabel lain seperti `email` tetap muncul dan bisa diubah.
+  - Lulus: [x]
+8. URL tersimpan ke collection
+  - Langkah: Ubah URL satu endpoint, tekan Simpan, lalu tekan Muat ulang.
+  - Hasil benar: URL baru tetap ada setelah muat ulang, penanda "diubah" hilang, dan endpoint lain tidak berubah.
+  - Lulus: [x]
+9. endpoint GET tidak mendapat body
+  - Langkah: Ubah URL endpoint GET, tekan Simpan, lalu buka file collection-nya.
+  - Hasil benar: Hanya `url` request itu yang berubah. Request tersebut tidak mendapat properti `body` baru.
+  - Lulus: [x]
+10. body POST tetap bisa diubah dan disimpan
+  - Langkah: Ubah satu isian body endpoint POST tanpa mengubah URL-nya, tekan Simpan, lalu Muat ulang.
+  - Hasil benar: Isian baru tersimpan dan URL endpoint itu tetap seperti semula.
+  - Lulus: [x]
+
+## Uji: Tampilan UI baru dan mobile responsif
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error lint.
+  - Lulus: [x]
+3. Desktop tampil rapi dan perilaku lama utuh
+  - Langkah: Buka http://localhost:4000 di lebar layar 1280px ke atas. Pindah antar halaman lewat menu, ganti tema gelap dan terang, ganti nama tab dengan klik dua kali, tambah dan tutup tab, buka Pengaturan.
+  - Hasil benar: header satu baris dan menempel di atas saat scroll. Kartu terlihat lebih berlapis dan hover kartu halus. Semua fungsi di atas bekerja seperti sebelumnya.
+  - Lulus: [x]
+4. Mobile 375px: tidak ada geser samping dan menu bisa digeser
+  - Langkah: Buka http://localhost:4000 lewat DevTools mode perangkat lebar 375px. Scroll halaman, lalu geser menu halaman ke kiri dan kanan, lalu pindah ke halaman Postman.
+  - Hasil benar: halaman tidak bisa digeser ke samping. Header berupa dua baris (logo dan aksi, lalu menu). Halaman aktif otomatis terlihat di menu. Tombol Pengaturan hanya berupa ikon. Header tidak menempel di layar mobile.
+  - Lulus: [x]
+5. Mobile: sasaran sentuh dan isian nyaman
+  - Langkah: Di lebar 375px, ketuk tombol, isian, tab project, tombol tambah tab, dan tombol tutup tab. Ketuk kotak tempel jawaban.
+  - Hasil benar: tombol dan isian setinggi sekitar 44px, tab dan tombolnya mudah diketuk, dan teks isian terbaca tanpa zoom otomatis di iPhone.
+  - Lulus: [x]
+6. Halaman lain di 375px
+  - Langkah: Di lebar 375px, buka satu per satu halaman Postman, Database, Salin berkas, Tugas, Prompt, dan Buat prompt.
+  - Hasil benar: tidak ada halaman yang bisa digeser ke samping karena header, kartu, dan tab. Bila ada komponen di dalam halaman yang melebar, catat halaman dan komponennya.
+  - Lulus: [x]
+7. Gerak aman untuk reduced motion
+  - Langkah: Aktifkan pengaturan sistem "kurangi gerakan" (reduce motion), muat ulang halaman, lalu buka Pengaturan dan tekan tombol utama.
+  - Hasil benar: laci dan tombol tidak beranimasi panjang, fungsi tetap bekerja.
+  - Lulus: [x]

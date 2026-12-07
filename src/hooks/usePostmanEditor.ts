@@ -7,6 +7,7 @@ import { readPostmanPath, savePostmanPath, subscribePostmanPath } from '@/lib/po
 import type {
     ApiResponse,
     PostmanCollectionsResponse,
+    PostmanEnvName,
     PostmanField,
     PostmanFieldKind,
     PostmanLoadResponse,
@@ -21,6 +22,8 @@ import type {
 interface Draft {
     fields: PostmanField[];
     raw: string;
+    /** URL endpoint (termasuk {{variabel}}); sama dengan URL di collection bila belum diubah. */
+    url: string;
 }
 interface Loaded {
     stamp: string;
@@ -33,8 +36,10 @@ interface Box<T> {
     map: Record<string, T>;
 }
 interface EditorOptions {
+    /** Env yang dipakai saat Play (bawaan: local). */
+    envName?: PostmanEnvName;
     /** Dipanggil saat script mengubah variabel dan env di server ikut diperbarui. */
-    onEnvChanged?: (note: string) => void;
+    onEnvChanged?: (note: string, envName: PostmanEnvName) => void;
 }
 
 const EMPTY_DRAFTS: Record<string, Draft> = {};
@@ -42,6 +47,8 @@ const EMPTY_STEPS: Record<string, PostmanStep> = {};
 const EMPTY_REQUESTS: PostmanRequestInfo[] = [];
 
 const serverSnapshot = (): string | null => null;
+
+const baseDraft = (req: PostmanRequestInfo): Draft => ({ fields: req.fields, raw: req.raw, url: req.url });
 
 const emptyField = (kind: PostmanFieldKind): PostmanField => ({
     key: '',
@@ -77,7 +84,7 @@ function describeResult(label: string, summary: PostmanSummary): string {
 }
 
 /** `tabId` = id tab project aktif; path koleksi disimpan terpisah untuk tiap tab. */
-export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions = {}) {
+export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChanged }: EditorOptions = {}) {
     const postmanPath = useSyncExternalStore(
         subscribePostmanPath,
         () => readPostmanPath(tabId),
@@ -128,21 +135,26 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
     }, [tabId]);
 
     const current = loaded && loaded.stamp === stamp ? loaded : null;
-    const requests = current?.requests ?? EMPTY_REQUESTS;
+    // Muat ulang file yang sama: daftar lama tetap tampil sampai yang baru datang (endpoint terpilih tidak berkedip).
+    const sameFile = loaded !== null && postmanPath !== null && loaded.stamp.startsWith(`${postmanPath}#`);
+    const shown = current ?? (sameFile ? loaded : null);
+    const requests = shown?.requests ?? EMPTY_REQUESTS;
     const loading = stamp !== null && current === null;
 
-    const draftOf = (req: PostmanRequestInfo): Draft => drafts[req.key] ?? { fields: req.fields, raw: req.raw };
+    const draftOf = (req: PostmanRequestInfo): Draft => drafts[req.key] ?? baseDraft(req);
 
     const updateDraft = (req: PostmanRequestInfo, updater: (d: Draft) => Draft) =>
         setDraftBox((prev) => {
             const map = prev.path === postmanPath ? prev.map : EMPTY_DRAFTS;
             return {
                 path: postmanPath,
-                map: { ...map, [req.key]: updater(map[req.key] ?? { fields: req.fields, raw: req.raw }) },
+                map: { ...map, [req.key]: updater(map[req.key] ?? baseDraft(req)) },
             };
         });
 
     const setRaw = (req: PostmanRequestInfo, raw: string) => updateDraft(req, (d) => ({ ...d, raw }));
+
+    const setUrl = (req: PostmanRequestInfo, url: string) => updateDraft(req, (d) => ({ ...d, url }));
 
     const patchField = (req: PostmanRequestInfo, index: number, patch: Partial<PostmanField>) =>
         updateDraft(req, (d) => ({ ...d, fields: d.fields.map((f, i) => (i === index ? { ...f, ...patch } : f)) }));
@@ -153,18 +165,31 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
     const removeField = (req: PostmanRequestInfo, index: number) =>
         updateDraft(req, (d) => ({ ...d, fields: d.fields.filter((_, i) => i !== index) }));
 
-    const resetDraft = (req: PostmanRequestInfo) =>
+    const dropDraft = (key: string) =>
         setDraftBox((prev) => {
             const map = { ...(prev.path === postmanPath ? prev.map : EMPTY_DRAFTS) };
-            delete map[req.key];
+            delete map[key];
             return { path: postmanPath, map };
         });
 
+    const resetDraft = (req: PostmanRequestInfo) => dropDraft(req.key);
+
+    /** URL hanya dikirim bila berbeda dari collection, supaya URL yang tidak diubah tidak ikut ditulis ulang. */
     const overrides = useMemo<PostmanOverride[]>(
         () =>
-            requests
-                .filter((r) => drafts[r.key])
-                .map((r) => ({ key: r.key, mode: r.mode, fields: drafts[r.key].fields, raw: drafts[r.key].raw })),
+            requests.flatMap((r): PostmanOverride[] => {
+                const d = drafts[r.key];
+                if (!d) return [];
+                return [
+                    {
+                        key: r.key,
+                        mode: r.mode,
+                        fields: d.fields,
+                        raw: d.raw,
+                        ...(d.url !== r.url ? { url: d.url } : {}),
+                    },
+                ];
+            }),
         [requests, drafts],
     );
 
@@ -204,14 +229,16 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
     const play = (targetKey: string | undefined, label: string) =>
         withBusy(`PLAY_${targetKey ?? 'ALL'}`, async () => {
             if (!postmanPath) return;
+            const envLabel = envName === 'production' ? 'Production' : 'Local';
             setSummary(null);
-            setLog(`Menjalankan ${label}...\n`);
+            setLog(`Menjalankan ${label} (env ${envLabel})...\n`);
 
             const data = await postJson<PostmanRunResponse>('/api/postman/run', {
                 postmanRelPath: postmanPath,
                 overrides,
                 targetKey,
                 persistVars,
+                envName,
             });
             if (!data.play) {
                 setLog(`[ERROR NEWMAN]\n${data.message || 'Gagal menjalankan Newman.'}`);
@@ -226,21 +253,35 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
             }));
             setSummary(result.summary);
 
-            const lines = [describeResult(label, result.summary)];
+            const lines = [describeResult(`${label} (env ${envLabel})`, result.summary)];
             if (result.changedVars.length > 0) {
                 const note = `Env diperbarui oleh script: ${result.changedVars.join(', ')}.`;
                 lines.push(note);
-                onEnvChanged?.(note);
+                onEnvChanged?.(note, envName);
             }
             setLog(lines.join('\n'));
         });
 
+    /** Simpan semua endpoint yang diubah ke collection. */
     const save = () =>
         withBusy('SAVE', async () => {
             if (!postmanPath) return;
             const data = await postJson<ApiResponse>('/api/postman/save', { postmanRelPath: postmanPath, overrides });
             setLog(data.success ? (data.message ?? 'Tersimpan.') : `[ERROR SIMPAN]\n${data.message}`);
             if (data.success) reload();
+        });
+
+    /** Simpan satu endpoint saja; perubahan endpoint lain tetap utuh sebagai draf. */
+    const saveRequest = (req: PostmanRequestInfo) =>
+        withBusy(`SAVE_${req.key}`, async () => {
+            if (!postmanPath) return;
+            const only = overrides.filter((o) => o.key === req.key);
+            if (only.length === 0) return;
+            const data = await postJson<ApiResponse>('/api/postman/save', { postmanRelPath: postmanPath, overrides: only });
+            setLog(data.success ? (data.message ?? 'Tersimpan.') : `[ERROR SIMPAN]\n${data.message}`);
+            if (!data.success) return;
+            dropDraft(req.key);
+            setReloadKey((n) => n + 1);
         });
 
     const exportFile = (kind: 'collection' | 'environment') =>
@@ -301,6 +342,7 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
         setIncludeSecrets,
         setPersistVars,
         setRaw,
+        setUrl,
         patchField,
         addField,
         removeField,
@@ -310,6 +352,7 @@ export function usePostmanEditor(tabId: string, { onEnvChanged }: EditorOptions 
         openPath,
         play,
         save,
+        saveRequest,
         exportFile,
         importCollection,
     };

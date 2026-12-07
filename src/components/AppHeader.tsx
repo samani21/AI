@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Settings2, Sparkles } from 'lucide-react';
@@ -24,7 +24,7 @@ const repoName = (p: string) => p.split(/[\\/]/).filter(Boolean).pop() ?? p;
 
 function Logo() {
     return (
-        <div className="logo-glow grid size-10 place-items-center rounded-xl bg-linear-to-br from-sun to-fe text-ink">
+        <div className="logo-glow grid size-9 shrink-0 place-items-center rounded-xl bg-linear-to-br from-sun to-fe text-ink sm:size-10">
             <Sparkles className="size-5" aria-hidden />
         </div>
     );
@@ -50,35 +50,47 @@ interface Props {
 
 export function AppHeader({ config, onOpenSettings, tabs }: Props) {
     const pathname = usePathname();
+    const activeRef = useRef<HTMLAnchorElement | null>(null);
     const nav = NAV.filter((item) => item.href !== '/postman' || !config || config.features.postman);
     const chips = config?.repos.slice(0, MAX_CHIPS) ?? [];
     const extra = (config?.repos.length ?? 0) - chips.length;
 
+    // Di mobile menu bisa digeser; halaman aktif dibawa ke tengah supaya selalu terlihat.
+    useEffect(() => {
+        activeRef.current?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    }, [pathname]);
+
     return (
-        <header className="sticky top-0 z-30 border-b border-line bg-ink/75 backdrop-blur-xl">
+        <header className="relative z-30 border-b border-line bg-ink/80 backdrop-blur-xl md:sticky md:top-0">
             {tabs}
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-3.5">
-                <div className="flex items-center gap-3.5">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 py-3 sm:px-6 sm:py-3.5">
+                <div className="flex min-w-0 flex-1 items-center gap-3 lg:flex-none lg:gap-3.5">
                     <Logo />
-                    <div>
-                        <h1 className="bg-linear-to-r from-fg to-sun bg-clip-text font-display text-lg leading-none font-semibold text-transparent">
+                    <div className="min-w-0">
+                        <h1 className="truncate bg-linear-to-r from-fg to-sun bg-clip-text font-display text-base leading-none font-semibold text-transparent sm:text-lg">
                             {config?.project || 'AI Bot Pribadi'}
                         </h1>
-                        <p className="mt-1.5 text-xs text-muted">Terapkan jawaban Claude, uji, lalu catat hasilnya</p>
+                        <p className="mt-1.5 hidden text-xs text-muted sm:block">
+                            Terapkan jawaban Claude, uji, lalu catat hasilnya
+                        </p>
                     </div>
                 </div>
 
-                <nav aria-label="Halaman" className="flex items-center gap-1 rounded-xl border border-line bg-panel/70 p-1">
+                <nav
+                    aria-label="Halaman"
+                    className="no-scrollbar order-last -mx-1 flex w-[calc(100%+0.5rem)] items-center gap-1 overflow-x-auto rounded-xl border border-line bg-panel/70 p-1 lg:order-none lg:mx-0 lg:w-auto"
+                >
                     {nav.map((item) => {
                         const active = pathname === item.href;
                         return (
                             <Link
                                 key={item.href}
+                                ref={active ? activeRef : undefined}
                                 href={item.href}
                                 aria-current={active ? 'page' : undefined}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                                className={`shrink-0 rounded-lg px-3.5 py-2 text-xs font-medium whitespace-nowrap transition-all lg:px-3 lg:py-1.5 ${
                                     active
-                                        ? 'bg-sun/15 text-fg ring-1 ring-sun/30'
+                                        ? 'bg-sun/15 text-fg shadow-sm ring-1 ring-sun/30'
                                         : 'text-muted hover:bg-raised hover:text-fg'
                                 }`}
                             >
@@ -88,7 +100,7 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                     })}
                 </nav>
 
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-2 sm:gap-3">
                     {chips.length > 0 && (
                         <div className="hidden items-center gap-2 md:flex">
                             {chips.map((repo) => (
@@ -99,8 +111,13 @@ export function AppHeader({ config, onOpenSettings, tabs }: Props) {
                     )}
                     <ThemeToggle />
                     {onOpenSettings && (
-                        <Button size="md" icon={<Settings2 className="size-4" aria-hidden />} onClick={onOpenSettings}>
-                            Pengaturan
+                        <Button
+                            size="md"
+                            aria-label="Pengaturan"
+                            icon={<Settings2 className="size-4" aria-hidden />}
+                            onClick={onOpenSettings}
+                        >
+                            <span className="hidden sm:inline">Pengaturan</span>
                         </Button>
                     )}
                 </div>

@@ -1,5 +1,5 @@
 import { readBotConfig } from '@/lib/config';
-import { importCollection, listCollectionFiles } from '@/lib/postmanFiles';
+import { importCollection, listCollectionFiles, mergeCollectionFile } from '@/lib/postmanFiles';
 import { HttpError, errorMessage, fail, ok } from '@/lib/response';
 
 interface CollectionsRequest {
@@ -21,11 +21,22 @@ export async function POST(req: Request) {
         if (body.action === 'import') {
             if (typeof body.text !== 'string' || body.text.trim() === '') throw new HttpError(400, 'Isi collection kosong.');
             const fileName = typeof body.fileName === 'string' ? body.fileName : '';
-            const filePath = await importCollection(config.repoBe, body.text, fileName, body.overwrite === true);
+
+            // overwrite = true: berkas sendiri sesuai nama, tidak digabung (perilaku lama). Selain itu digabung.
+            if (body.overwrite === true) {
+                const filePath = await importCollection(config.repoBe, body.text, fileName, true);
+                return ok({
+                    filePath,
+                    collections: await listCollectionFiles(config.repoBe),
+                    message: `Collection ditulis ke ${filePath} (tidak digabung).`,
+                });
+            }
+
+            const merged = await mergeCollectionFile(config.repoBe, body.text, fileName);
             return ok({
-                filePath,
+                filePath: merged.path,
                 collections: await listCollectionFiles(config.repoBe),
-                message: `Collection diimpor ke ${filePath}.`,
+                message: merged.message,
             });
         }
 

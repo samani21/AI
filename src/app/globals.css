@@ -42,9 +42,13 @@
     --c-be: #5eead4;
     --c-fe: #60a5fa;
     --c-pm: #fbbf24;
-    --glow-sun: rgba(154, 155, 255, 0.6);
-    --grid-line: rgba(255, 255, 255, 0.035);
-    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.8);
+    --glow-sun: rgba(154, 155, 255, 0.55);
+    --grid-line: rgba(255, 255, 255, 0.022);
+    --card-ring: rgba(255, 255, 255, 0.035);
+    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.05) inset, 0 0 0 1px var(--card-ring),
+      0 2px 6px -2px rgba(0, 0, 0, 0.5), 0 24px 48px -28px rgba(0, 0, 0, 0.85);
+    --card-shadow-hover: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset, 0 0 0 1px var(--card-ring),
+      0 4px 10px -2px rgba(0, 0, 0, 0.55), 0 30px 56px -26px rgba(0, 0, 0, 0.9);
   }
 
   /* Terang: putih bersih, aksen indigo lebih tua, warna status lebih pekat agar terbaca di latar putih. */
@@ -62,23 +66,33 @@
     --c-be: #0f766e;
     --c-fe: #1d4ed8;
     --c-pm: #b45309;
-    --glow-sun: rgba(84, 86, 232, 0.4);
-    --grid-line: rgba(20, 22, 60, 0.05);
-    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 1px 2px rgba(20, 22, 50, 0.05),
-      0 14px 32px -18px rgba(40, 44, 120, 0.28);
+    --glow-sun: rgba(84, 86, 232, 0.35);
+    --grid-line: rgba(20, 22, 60, 0.035);
+    --card-ring: rgba(20, 22, 60, 0.03);
+    --card-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 1px var(--card-ring),
+      0 1px 2px rgba(20, 22, 50, 0.05), 0 16px 32px -20px rgba(40, 44, 120, 0.25);
+    --card-shadow-hover: 0 1px 0 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 1px var(--card-ring),
+      0 2px 4px rgba(20, 22, 50, 0.06), 0 22px 40px -20px rgba(40, 44, 120, 0.32);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
     background-color: var(--c-ink);
     background-image:
-      radial-gradient(60rem 34rem at 10% -12%, color-mix(in srgb, var(--c-sun) 18%, transparent), transparent 62%),
-      radial-gradient(46rem 28rem at 100% 0%, color-mix(in srgb, var(--c-be) 10%, transparent), transparent 60%),
+      radial-gradient(60rem 34rem at 10% -12%, color-mix(in srgb, var(--c-sun) 14%, transparent), transparent 62%),
+      radial-gradient(46rem 28rem at 100% 0%, color-mix(in srgb, var(--c-be) 8%, transparent), transparent 60%),
       linear-gradient(var(--grid-line) 1px, transparent 1px),
       linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
     background-size: auto, auto, 32px 32px, 32px 32px;
     background-attachment: fixed;
     color: var(--c-fg);
     font-family: var(--font-sans);
+    font-feature-settings: 'cv11', 'ss01';
+    line-height: 1.55;
   }
 
   :focus-visible {
@@ -108,30 +122,54 @@
 }
 
 @layer components {
+  .font-display {
+    letter-spacing: -0.012em;
+  }
+
   .card-surface {
-    background-color: color-mix(in srgb, var(--c-panel) 88%, transparent);
+    background-color: color-mix(in srgb, var(--c-panel) 90%, transparent);
     box-shadow: var(--card-shadow);
     backdrop-filter: blur(8px);
     transition: border-color 200ms ease, box-shadow 200ms ease;
   }
 
-  .card-surface:hover {
-    border-color: color-mix(in srgb, var(--c-sun) 35%, var(--c-line));
+  /* Efek hover kartu hanya untuk perangkat dengan kursor, supaya di layar sentuh tidak "menempel". */
+  @media (hover: hover) {
+    .card-surface:hover {
+      border-color: color-mix(in srgb, var(--c-sun) 30%, var(--c-line));
+      box-shadow: var(--card-shadow-hover);
+    }
   }
 
   .btn-primary {
     background-image: linear-gradient(135deg, var(--c-sun), var(--c-fe));
-    box-shadow: 0 8px 22px -10px var(--glow-sun);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.28) inset,
+      0 8px 22px -10px var(--glow-sun);
   }
 
   .btn-primary:hover:not(:disabled) {
     filter: brightness(1.07);
     transform: translateY(-1px);
-    box-shadow: 0 12px 28px -8px var(--glow-sun);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.32) inset,
+      0 12px 28px -8px var(--glow-sun);
   }
 
   .logo-glow {
-    box-shadow: 0 8px 24px -8px var(--glow-sun);
+    box-shadow:
+      0 1px 0 0 rgba(255, 255, 255, 0.25) inset,
+      0 8px 24px -8px var(--glow-sun);
+  }
+
+  /* Bilah yang bisa digeser (menu halaman, tab project) tanpa scrollbar yang mengganggu di mobile. */
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -166,6 +204,16 @@
 
 .step-in {
   animation: step-in 220ms ease-out;
+}
+
+/* Layar kecil: ukuran font isian minimal 16px agar iOS Safari tidak zoom sendiri saat isian diketuk. */
+@media (max-width: 639px) {
+
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

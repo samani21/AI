@@ -193,7 +193,7 @@
     "title": "Perbarui dokumen PENGUJIAN yang menyebut ping",
     "description": "Hapus rujukan ke endpoint ping yang sudah dihapus. Jawab juga apakah FE masih memakai GET /api/v1/ping",
     "note": "Kirim: PENGUJIAN-BACKEND.md, PENGUJIAN-BE-USAHAKU.md",
-    "status": "dikerjakan",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -202,7 +202,7 @@
     "title": "Satukan butir ganda bagian 5 dan bagian 7 prompt",
     "description": "Enam aturan yang sama persis (validasi, query, otorisasi, migrasi, env, dd) dirapikan lewat blok prompt-update. Hanya jalan bila kamu setuju",
     "note": "Jawab: setuju atau tidak. Tidak perlu kirim berkas",
-    "status": "belum",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -211,7 +211,7 @@
     "title": "Kanal WhatsApp untuk OTP",
     "description": "Buat konfigurasi lewat config() tanpa env() di luar config dan tanpa mematikan verifikasi SSL, jangan salin mentah dari be-old",
     "note": "Kirim: config/services.php, app/Services/OtpService.php, app/Services/AuthService.php, app/Jobs/SendEmailOtpJob.php, app/Support/PhoneNumber.php. Dari be-old kirim juga: app/Helpers/FonnteHelper.php, app/Jobs/SendWhatsAppOtpJob.php",
-    "status": "belum",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -220,7 +220,7 @@
     "title": "Kosongkan antrean lama sebelum deploy produksi",
     "description": "Jalankan queue:flush supaya job OTP lama dan baris lama di failed_jobs yang masih memuat kode polos hilang",
     "note": "Tindakan dari kamu saat deploy, tidak perlu berkas",
-    "status": "belum",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -229,7 +229,7 @@
     "title": "Rotasi JWT_SECRET bila pernah tertempel di chat",
     "description": "Jalankan php artisan jwt:secret --force bila pernah menempel .env atau JWT_SECRET (semua token lama tidak berlaku)",
     "note": "Tindakan dari kamu, tidak perlu berkas",
-    "status": "belum",
+    "status": "selesai",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:54:17.549Z"
   },
@@ -265,7 +265,7 @@
     "title": "Endpoint outlet dan penugasan employee",
     "description": "Normalisasi nomor WhatsApp bisnis dan outlet lewat PhoneNumber, kosongkan employee_profiles.outlet_id saat outlet dihapus lunak",
     "note": "Kirim: app/Models/Outlet.php, app/Models/EmployeeProfile.php, app/Policies/OutletPolicy.php, app/Support/PhoneNumber.php. Dikerjakan setelah endpoint bisnis",
-    "status": "belum",
+    "status": "selesai",
     "priority": "sedang",
     "createdAt": "2026-12-04T12:54:17.549Z"
   }

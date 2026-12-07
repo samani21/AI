@@ -21,6 +21,7 @@ export function PostmanPathForm({ currentPath, collections, onOpen, onImport }: 
     const [fileName, setFileName] = useState('');
     const [file, setFile] = useState<File | null>(null);
     const [pickKey, setPickKey] = useState(0);
+    // true = tulis sebagai berkas sendiri (tidak digabung, timpa bila nama sama).
     const [overwrite, setOverwrite] = useState(false);
     const [error, setError] = useState('');
     const [importing, setImporting] = useState(false);
@@ -88,8 +89,9 @@ export function PostmanPathForm({ currentPath, collections, onOpen, onImport }: 
                 <summary className="cursor-pointer text-xs font-semibold text-fg">Impor collection ke repo BE</summary>
                 <div className="mt-3 space-y-3">
                     <p className="text-xs text-muted">
-                        Pilih file .json hasil ekspor Postman, atau tempel isinya. Disimpan ke folder postman/ di repo BE lalu
-                        langsung dibuka.
+                        Pilih file .json hasil ekspor Postman, atau tempel isinya. Bawaannya digabung ke collection yang sudah
+                        ada di folder postman/ (request bernama dan bermetode sama diperbarui, yang baru ditambah, folder
+                        dinomori). Bila belum ada collection, dibuat berkas baru. Hasilnya langsung dibuka.
                     </p>
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="text-xs text-muted">
@@ -128,7 +130,7 @@ export function PostmanPathForm({ currentPath, collections, onOpen, onImport }: 
                     <div className="flex flex-wrap items-center gap-3">
                         <label className="flex items-center gap-1.5 text-xs text-muted">
                             <input type="checkbox" checked={overwrite} onChange={(e) => setOverwrite(e.target.checked)} />
-                            Timpa bila sudah ada
+                            Tulis sebagai berkas sendiri (tidak digabung, timpa bila nama sama)
                         </label>
                         <Button
                             disabled={!canImport || importing}

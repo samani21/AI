@@ -68,12 +68,12 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-dvh">
       <AppHeader config={config} tabs={tabsBar} onOpenSettings={() => setShowSettings(true)} />
 
-      <main className="mx-auto max-w-7xl p-6">
-        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-          <div className="lg:sticky lg:top-32 lg:col-span-5">
+      <main className="mx-auto max-w-7xl px-4 py-4 sm:p-6">
+        <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-12">
+          <div className="min-w-0 lg:sticky lg:top-32 lg:col-span-5">
             <PasteCard
               value={rawClaudeText}
               parsed={parsed}
@@ -83,7 +83,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
             />
           </div>
 
-          <div className="space-y-5 lg:col-span-7">
+          <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
             <ApplyFilesCard
               files={parsed.files}
               skipped={parsed.skipped}
@@ -147,7 +147,7 @@ export default function BotCommandCenter() {
     useBotConfig();
 
   if (!loaded) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+    return <div className="grid min-h-dvh place-items-center text-sm text-muted">Memuat...</div>;
   }
 
   const tabsBar = (
