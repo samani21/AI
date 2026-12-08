@@ -123,7 +123,9 @@ async function executeSteps(run: StoredRun, ref: UjiRef, isCancelled: () => bool
                 writeStored(run);
                 if (samePage) continue;
                 // Halaman dimuat ulang: pelari di halaman berikutnya melanjutkan dari langkah sesudah ini.
-                window.location.assign(`${target.pathname}${target.search}${ujiHash(ref, run.repoId)}`);
+                // Alamat dikirim sebagai URL lengkap (bukan teks relatif) dan tetap muat ulang penuh.
+                target.hash = ujiHash(ref, run.repoId);
+                window.location.assign(target.href);
                 return;
             }
 
