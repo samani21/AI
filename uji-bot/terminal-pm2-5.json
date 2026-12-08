@@ -1,0 +1,10 @@
+{
+    "judul": "Isian perintah bebas tetap menolak pm2",
+    "langkah": [
+        "buka /terminal",
+        "tunggu 2 detik",
+        "isi \"Perintah\" dengan \"pm2 restart usahaku-v2-staging\"",
+        "lihat teks \"Hanya npm, npx, node, composer, php artisan, dan git yang boleh\"",
+        "tanpa error console"
+    ]
+}

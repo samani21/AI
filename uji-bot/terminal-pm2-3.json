@@ -1,0 +1,14 @@
+{
+    "judul": "Nama proses PM2 tidak valid ditolak di halaman",
+    "langkah": [
+        "buka /terminal",
+        "tunggu 2 detik",
+        "isi \"Nama proses PM2\" dengan \"all\"",
+        "lihat teks \"me-restart semua proses PM2\"",
+        "isi \"Nama proses PM2\" dengan \"-x\"",
+        "lihat teks \"diawali huruf atau angka\"",
+        "isi \"Nama proses PM2\" dengan \"usahaku-v2-staging\"",
+        "lihat teks \"Perintah: pm2 restart usahaku-v2-staging\"",
+        "tanpa error console"
+    ]
+}

@@ -1648,3 +1648,34 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Setelah uji 3 atau 4, jalankan `git status` lewat isian Terminal, lalu periksa log.
   - Hasil benar: tidak ada `bot-databases/`, `bot-config.json`, `bot-projects.json`, maupun berkas `.env` di daftar yang ter-stage.
   - Lulus: [x]
+
+## Uji: terminal-pm2
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Nama proses tidak valid ditolak di halaman
+  - Langkah: Browser: jalankan uji-bot/terminal-pm2-3.json
+  - Hasil benar: `all` dan `-x` memunculkan pesan merah, tombol Restart PM2 nonaktif. Nama `usahaku-v2-staging` menampilkan pratinjau perintahnya, dan isian dikembalikan ke nama itu.
+  - Lulus: [x]
+4. Dialog konfirmasi dan Batal
+  - Langkah: Browser: jalankan uji-bot/terminal-pm2-4.json
+  - Hasil benar: dialog "Jalankan perintah ini?" tampil berisi `pm2 restart usahaku-v2-staging` dan peringatan restart. Setelah Batal, dialog tertutup dan tidak ada entri baru di riwayat.
+  - Lulus: [x]
+5. Isian bebas tetap menolak pm2
+  - Langkah: Browser: jalankan uji-bot/terminal-pm2-5.json
+  - Hasil benar: pesan penolakan merah tampil dan tombol Jalankan nonaktif.
+  - Lulus: [x]
+6. Restart sungguhan di VPS
+  - Langkah: Di halaman Terminal VPS, pilih repo, pastikan nama `usahaku-v2-staging`, klik Restart PM2, lalu klik "Ya, jalankan". Setelah itu jalankan `pm2 list` di server sendiri.
+  - Hasil benar: riwayat berstatus Selesai dengan log dari PM2, toast "PM2 restart selesai." tampil, dan kolom restart (↺) proses itu di `pm2 list` bertambah satu.
+  - Lulus: [x]
+7. Nama diingat setelah refresh
+  - Langkah: Ganti nama proses menjadi nama lain, refresh halaman Terminal, lihat isian, lalu kembalikan ke `usahaku-v2-staging`.
+  - Hasil benar: setelah refresh, isian berisi nama yang terakhir diketik.
+  - Lulus: [x]

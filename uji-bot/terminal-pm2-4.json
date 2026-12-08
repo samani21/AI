@@ -1,0 +1,15 @@
+{
+    "judul": "Restart PM2 membuka dialog konfirmasi dan Batal tidak menjalankan apa pun",
+    "langkah": [
+        "buka /terminal",
+        "tunggu 2 detik",
+        "isi \"Nama proses PM2\" dengan \"usahaku-v2-staging\"",
+        "klik \"Restart PM2\"",
+        "lihat teks \"Jalankan perintah ini?\"",
+        "lihat teks \"tidak bisa diakses beberapa detik\"",
+        "klik \"Batal\"",
+        "tidak ada teks \"Jalankan perintah ini?\"",
+        "tidak ada teks \"Sedang berjalan...\"",
+        "tanpa error console"
+    ]
+}

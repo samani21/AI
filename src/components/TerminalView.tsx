@@ -11,6 +11,7 @@ import {
     Loader2,
     Play,
     Plus,
+    RotateCw,
     Trash2,
     Upload,
     XCircle,
@@ -29,9 +30,14 @@ import {
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
     COMMIT_MESSAGE_MAX,
+    PM2_DEFAULT_PROCESS,
+    PM2_NAME_MAX,
+    PM2_RESTART_CONFIRM_REASON,
     PUSH_COMMAND,
     PUSH_CONFIRM_REASON,
+    pm2RestartCommand,
     validateCommitMessage,
+    validatePm2Name,
     type TerminalJob,
 } from '@/lib/terminalActions';
 import { classifyCommand, normalizeCommand } from '@/lib/terminalCommand';
@@ -51,6 +57,26 @@ const STATUS_LABEL: Record<TerminalEntry['status'], string> = {
     gagal: 'Gagal',
     ditolak: 'Ditolak',
 };
+
+/** Kunci localStorage untuk nama proses PM2 terakhir (satu nilai untuk browser ini). */
+const PM2_NAME_KEY = 'bot-terminal-pm2-name';
+
+function readPm2Name(): string {
+    if (typeof window === 'undefined') return PM2_DEFAULT_PROCESS;
+    try {
+        return window.localStorage.getItem(PM2_NAME_KEY) ?? PM2_DEFAULT_PROCESS;
+    } catch {
+        return PM2_DEFAULT_PROCESS;
+    }
+}
+
+function savePm2Name(name: string): void {
+    try {
+        window.localStorage.setItem(PM2_NAME_KEY, name);
+    } catch {
+        /* penyimpanan ditolak browser: nama tetap dipakai di halaman ini */
+    }
+}
 
 /** Perintah cek milik repo ditambah beberapa perintah umum; yang pasti ditolak tidak ditampilkan. */
 function presetsFor(repo: RepoConfig): string[] {
@@ -141,6 +167,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const [repoId, setRepoId] = useState(config.repos[0]?.id ?? '');
     const [command, setCommand] = useState('');
     const [commitMessage, setCommitMessage] = useState('');
+    const [pm2Name, setPm2Name] = useState(readPm2Name);
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
 
@@ -148,6 +175,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const verdict = command.trim() ? classifyCommand(command) : null;
     const canRun = repo !== undefined && verdict !== null && verdict.kind !== 'reject' && !t.busy;
     const commitCheck = validateCommitMessage(commitMessage);
+    const pm2Check = validatePm2Name(pm2Name);
 
     /** Aksi yang perlu konfirmasi membuka dialog dulu; yang lain langsung jalan. */
     const launch = (job: TerminalJob, reason: string | null) => {
@@ -191,11 +219,25 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         }
     };
 
-    const confirmRun = () => {
+    const changePm2Name = (value: string) => {
+        setPm2Name(value);
+        savePm2Name(value);
+    };
+
+    const restartPm2 = () => {
+        if (!pm2Check.ok) return;
+        launch(
+            { action: 'pm2-restart', command: pm2RestartCommand(pm2Check.name), processName: pm2Check.name },
+            PM2_RESTART_CONFIRM_REASON,
+        );
+    };
+
+    const confirmRun = async () => {
         if (!pending) return;
         const p = pending;
         setPending(null);
-        void t.run(p.repoId, p.job, true);
+        const passed = await t.run(p.repoId, p.job, true);
+        if (passed && p.job.action === 'pm2-restart') show('PM2 restart selesai.');
     };
 
     const copyLog = async (entry: TerminalEntry) => {
@@ -376,6 +418,42 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     </Button>
                                 </div>
                             </div>
+
+                            <div className="min-w-0 space-y-3 border-t border-line pt-4">
+                                <Field
+                                    label="Nama proses PM2"
+                                    htmlFor="terminal-pm2-name"
+                                    hint="Restart PM2 menjalankan pm2 restart dengan nama proses ini dan meminta konfirmasi dulu. Nama terakhir diingat di browser ini."
+                                >
+                                    <TextInput
+                                        id="terminal-pm2-name"
+                                        className="font-mono"
+                                        value={pm2Name}
+                                        maxLength={PM2_NAME_MAX}
+                                        placeholder={PM2_DEFAULT_PROCESS}
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        spellCheck={false}
+                                        onChange={(e) => changePm2Name(e.target.value)}
+                                    />
+                                    {pm2Check.ok ? (
+                                        <p className="mt-1.5 font-mono text-xs break-all text-muted">
+                                            Perintah: {pm2RestartCommand(pm2Check.name)}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-1.5 text-xs text-fail">{pm2Check.reason}</p>
+                                    )}
+                                </Field>
+                                <Button
+                                    size="md"
+                                    disabled={!pm2Check.ok || t.busy}
+                                    icon={<RotateCw className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={restartPm2}
+                                >
+                                    Restart PM2
+                                </Button>
+                            </div>
                         </div>
                     </Card>
                 )}
@@ -426,7 +504,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                     reason={pending.reason}
                     repoName={pending.repoName}
                     onCancel={() => setPending(null)}
-                    onConfirm={confirmRun}
+                    onConfirm={() => void confirmRun()}
                 />
             )}
             <Toast toast={toast} />

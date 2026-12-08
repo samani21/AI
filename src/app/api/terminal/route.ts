@@ -7,13 +7,16 @@ import { resolveInside } from '@/lib/safePath';
 import {
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
+    PM2_RESTART_CONFIRM_REASON,
     PUSH_ARGS,
     PUSH_CONFIRM_REASON,
     SECRET_EXCLUDE_PATHS,
     addArgs,
     commitArgs,
     parseAction,
+    pm2RestartCommand,
     validateCommitMessage,
+    validatePm2Name,
     type AddMode,
     type TerminalAction,
 } from '@/lib/terminalActions';
@@ -55,7 +58,7 @@ interface ExecResult {
 }
 
 /**
- * Satu langkah proses: perintah lewat shell (aksi run dan build), git tanpa shell (commit dan push),
+ * Satu langkah proses: perintah lewat shell (aksi run, build, dan pm2-restart), git tanpa shell (commit dan push),
  * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
  */
 type Step =
@@ -219,6 +222,16 @@ function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
     }
     if (action === 'push') {
         return { steps: [{ kind: 'git', args: PUSH_ARGS }], confirmReason: PUSH_CONFIRM_REASON };
+    }
+    if (action === 'pm2-restart') {
+        // Nama sudah dibatasi ke huruf, angka, titik, garis bawah, dan tanda hubung, jadi aman lewat shell
+        // (shell dibutuhkan supaya pm2.cmd di Windows tetap terbaca).
+        const checked = validatePm2Name(str(body.processName));
+        if (!checked.ok) throw new HttpError(400, checked.reason);
+        return {
+            steps: [{ kind: 'shell', command: pm2RestartCommand(checked.name) }],
+            confirmReason: PM2_RESTART_CONFIRM_REASON,
+        };
     }
     if (action === 'add') {
         return { steps: [{ kind: 'add', mode: 'dot' }], confirmReason: null };
