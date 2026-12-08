@@ -1,12 +1,24 @@
-import { exec } from 'child_process';
+import { exec, execFile } from 'child_process';
 import fs from 'fs/promises';
 import { promisify } from 'util';
 import { readProjects } from '@/lib/config';
 import { fail, HttpError, ok } from '@/lib/response';
 import { resolveInside } from '@/lib/safePath';
+import {
+    BUILD_COMMAND,
+    BUILD_CONFIRM_REASON,
+    COMMIT_ADD_ARGS,
+    PUSH_ARGS,
+    PUSH_CONFIRM_REASON,
+    commitArgs,
+    parseAction,
+    validateCommitMessage,
+    type TerminalAction,
+} from '@/lib/terminalActions';
 import { classifyCommand, normalizeCommand } from '@/lib/terminalCommand';
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 const TIMEOUT_MS = 5 * 60 * 1000;
 const MAX_BUFFER = 10 * 1024 * 1024;
@@ -28,6 +40,23 @@ interface ExecError {
     stdout: string;
     stderr: string;
     message: string;
+}
+
+interface ExecResult {
+    command: string;
+    passed: boolean;
+    exitCode: number | null;
+    timedOut: boolean;
+    durationMs: number;
+    log: string;
+}
+
+/** Satu langkah proses: perintah lewat shell (aksi run dan build) atau git tanpa shell (commit dan push). */
+type Step = { kind: 'shell'; command: string } | { kind: 'git'; args: readonly string[] };
+
+interface Plan {
+    steps: Step[];
+    confirmReason: string | null;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -81,15 +110,25 @@ function finishLog(parts: string[]): string {
         : joined;
 }
 
-async function execute(command: string, cwd: string) {
-    const started = Date.now();
-    const pending = execAsync(command, {
+const labelOf = (step: Step): string => (step.kind === 'shell' ? step.command : `git ${step.args.join(' ')}`);
+
+function spawnStep(step: Step, cwd: string) {
+    const options = {
         cwd,
         env: childEnv(),
         timeout: TIMEOUT_MS,
         maxBuffer: MAX_BUFFER,
         windowsHide: true,
-    });
+    };
+    return step.kind === 'shell'
+        ? execAsync(step.command, options)
+        : execFileAsync('git', step.args, { ...options, encoding: 'utf8' as const });
+}
+
+async function execute(step: Step, cwd: string): Promise<ExecResult> {
+    const started = Date.now();
+    const command = labelOf(step);
+    const pending = spawnStep(step, cwd);
     // Tidak ada masukan interaktif: tutup stdin supaya perintah yang bertanya tidak menggantung.
     pending.child.stdin?.end();
 
@@ -120,18 +159,57 @@ async function execute(command: string, cwd: string) {
     }
 }
 
+/** Jalankan langkah berurutan; berhenti di langkah pertama yang gagal dan kembalikan hasil langkah itu. */
+async function runSteps(steps: Step[], cwd: string): Promise<ExecResult> {
+    let result: ExecResult | undefined;
+    for (const step of steps) {
+        result = await execute(step, cwd);
+        if (!result.passed) return result;
+    }
+    if (!result) throw new HttpError(500, 'Tidak ada langkah untuk dijalankan.');
+    return result;
+}
+
+/** Susun langkah dan alasan konfirmasi. Semua isian dari client diperiksa ulang di sini. */
+function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
+    if (action === 'build') {
+        return { steps: [{ kind: 'shell', command: BUILD_COMMAND }], confirmReason: BUILD_CONFIRM_REASON };
+    }
+    if (action === 'push') {
+        return { steps: [{ kind: 'git', args: PUSH_ARGS }], confirmReason: PUSH_CONFIRM_REASON };
+    }
+    if (action === 'commit') {
+        const checked = validateCommitMessage(str(body.message));
+        if (!checked.ok) throw new HttpError(400, checked.reason);
+        return {
+            steps: [
+                { kind: 'git', args: COMMIT_ADD_ARGS },
+                { kind: 'git', args: commitArgs(checked.message) },
+            ],
+            confirmReason: null,
+        };
+    }
+    const rawCommand = str(body.command);
+    const verdict = classifyCommand(rawCommand);
+    if (verdict.kind === 'reject') throw new HttpError(400, verdict.reason);
+    return {
+        steps: [{ kind: 'shell', command: normalizeCommand(rawCommand) }],
+        confirmReason: verdict.kind === 'confirm' ? verdict.reason : null,
+    };
+}
+
 export async function POST(req: Request) {
     try {
         const body = await readBody(req);
         const tabId = str(body.tabId);
         const repoId = str(body.repoId);
-        const rawCommand = str(body.command);
 
         if (!TAB_ID_REGEX.test(tabId)) throw new HttpError(400, 'tabId tidak valid');
 
-        // Perintah datang dari client: wajib lolos aturan di server, bukan hanya di browser.
-        const verdict = classifyCommand(rawCommand);
-        if (verdict.kind === 'reject') throw new HttpError(400, verdict.reason);
+        const action = parseAction(body.action);
+        if (!action) throw new HttpError(400, 'action tidak dikenal');
+
+        const plan = planFor(action, body);
 
         const snapshot = await readProjects();
         if (!snapshot.tabs.some((t) => t.id === tabId)) throw new HttpError(404, 'Tab tidak ditemukan');
@@ -143,10 +221,10 @@ export async function POST(req: Request) {
         if (!repo) throw new HttpError(404, 'Repo tidak ditemukan.');
         if (!repo.path) throw new HttpError(400, `Path repo ${repo.name} belum diisi.`);
 
-        if (verdict.kind === 'confirm' && body.confirm !== true) {
-            return fail(`Perlu konfirmasi: ${verdict.reason}`, 409, {
+        if (plan.confirmReason !== null && body.confirm !== true) {
+            return fail(`Perlu konfirmasi: ${plan.confirmReason}`, 409, {
                 needsConfirm: true,
-                confirmReason: verdict.reason,
+                confirmReason: plan.confirmReason,
             });
         }
 
@@ -157,7 +235,7 @@ export async function POST(req: Request) {
         if (running) throw new HttpError(409, 'Masih ada perintah yang berjalan. Tunggu sampai selesai.');
         running = true;
         try {
-            return ok(await execute(normalizeCommand(rawCommand), cwd));
+            return ok(await runSteps(plan.steps, cwd));
         } finally {
             running = false;
         }

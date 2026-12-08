@@ -1,7 +1,19 @@
 'use client';
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { CheckCircle2, ChevronDown, ChevronUp, Copy, Loader2, Play, Trash2, XCircle } from 'lucide-react';
+import {
+    CheckCircle2,
+    ChevronDown,
+    ChevronUp,
+    Copy,
+    GitCommit,
+    Hammer,
+    Loader2,
+    Play,
+    Trash2,
+    Upload,
+    XCircle,
+} from 'lucide-react';
 import { AppHeader } from '@/components/AppHeader';
 import { ProjectTabs } from '@/components/ProjectTabs';
 import { TerminalConfirm } from '@/components/TerminalConfirm';
@@ -11,6 +23,15 @@ import { Card } from '@/components/ui/Card';
 import { Field, TextInput } from '@/components/ui/Field';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useTerminal } from '@/hooks/useTerminal';
+import {
+    BUILD_COMMAND,
+    BUILD_CONFIRM_REASON,
+    COMMIT_MESSAGE_MAX,
+    PUSH_COMMAND,
+    PUSH_CONFIRM_REASON,
+    validateCommitMessage,
+    type TerminalJob,
+} from '@/lib/terminalActions';
 import { classifyCommand, normalizeCommand } from '@/lib/terminalCommand';
 import type { TerminalEntry } from '@/lib/terminalTypes';
 import type { BotConfig, RepoConfig, RepoStack } from '@/lib/types';
@@ -101,7 +122,7 @@ function EntryCard({ entry, open, onToggle, onCopy }: EntryProps) {
 interface PendingRun {
     repoId: string;
     repoName: string;
-    command: string;
+    job: TerminalJob;
     reason: string;
 }
 
@@ -117,31 +138,56 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const { toast, show } = useToast();
     const [repoId, setRepoId] = useState(config.repos[0]?.id ?? '');
     const [command, setCommand] = useState('');
+    const [commitMessage, setCommitMessage] = useState('');
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
 
     const repo = config.repos.find((r) => r.id === repoId) ?? config.repos[0];
     const verdict = command.trim() ? classifyCommand(command) : null;
     const canRun = repo !== undefined && verdict !== null && verdict.kind !== 'reject' && !t.busy;
+    const commitCheck = validateCommitMessage(commitMessage);
+
+    /** Aksi yang perlu konfirmasi membuka dialog dulu; yang lain langsung jalan. */
+    const launch = (job: TerminalJob, reason: string | null) => {
+        if (!repo || t.busy) return;
+        if (reason !== null) {
+            setPending({ repoId: repo.id, repoName: repo.name, job, reason });
+            return;
+        }
+        void t.run(repo.id, job, false);
+    };
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
         if (!repo || !canRun) return;
         const result = classifyCommand(command);
         if (result.kind === 'reject') return;
-        const clean = normalizeCommand(command);
-        if (result.kind === 'confirm') {
-            setPending({ repoId: repo.id, repoName: repo.name, command: clean, reason: result.reason });
-            return;
+        launch(
+            { action: 'run', command: normalizeCommand(command) },
+            result.kind === 'confirm' ? result.reason : null,
+        );
+    };
+
+    const submitCommit = async (e: FormEvent) => {
+        e.preventDefault();
+        if (!repo || !commitCheck.ok || t.busy) return;
+        const message = commitCheck.message;
+        const passed = await t.run(
+            repo.id,
+            { action: 'commit', command: `git commit -m "${message}"`, message },
+            false,
+        );
+        if (passed) {
+            setCommitMessage('');
+            show('Commit berhasil.');
         }
-        void t.run(repo.id, clean, false);
     };
 
     const confirmRun = () => {
         if (!pending) return;
         const p = pending;
         setPending(null);
-        void t.run(p.repoId, p.command, true);
+        void t.run(p.repoId, p.job, true);
     };
 
     const copyLog = async (entry: TerminalEntry) => {
@@ -243,6 +289,70 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                     )}
                 </Card>
 
+                {repo && (
+                    <Card title="Git dan build">
+                        <div className="space-y-5">
+                            <form onSubmit={(e) => void submitCommit(e)} className="space-y-3">
+                                <Field
+                                    label="Pesan commit"
+                                    htmlFor="terminal-commit-message"
+                                    hint="Commit menjalankan git add -A (tanpa .env dan berkas rahasia bot), lalu git commit dengan pesan ini di repo yang dipilih."
+                                >
+                                    <TextInput
+                                        id="terminal-commit-message"
+                                        value={commitMessage}
+                                        maxLength={COMMIT_MESSAGE_MAX}
+                                        placeholder="feat: tambah tombol git di terminal"
+                                        onChange={(e) => setCommitMessage(e.target.value)}
+                                    />
+                                    {!commitCheck.ok && commitMessage.trim() !== '' && (
+                                        <p className="mt-1.5 text-xs text-fail">{commitCheck.reason}</p>
+                                    )}
+                                </Field>
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    size="md"
+                                    disabled={!commitCheck.ok || t.busy}
+                                    icon={<GitCommit className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                >
+                                    Commit
+                                </Button>
+                            </form>
+
+                            <div className="min-w-0 border-t border-line pt-4">
+                                <p className="mb-2 text-xs text-muted">
+                                    Push mengirim commit ke origin cabang main. Build menjalankan npm run build.
+                                    Keduanya meminta konfirmasi dulu.
+                                </p>
+                                <div className="flex flex-col gap-2 sm:flex-row">
+                                    <Button
+                                        size="md"
+                                        disabled={t.busy}
+                                        icon={<Upload className="size-4" aria-hidden />}
+                                        onClick={() =>
+                                            launch({ action: 'push', command: PUSH_COMMAND }, PUSH_CONFIRM_REASON)
+                                        }
+                                    >
+                                        Push ke origin main
+                                    </Button>
+                                    <Button
+                                        size="md"
+                                        disabled={t.busy}
+                                        icon={<Hammer className="size-4" aria-hidden />}
+                                        onClick={() =>
+                                            launch({ action: 'build', command: BUILD_COMMAND }, BUILD_CONFIRM_REASON)
+                                        }
+                                    >
+                                        Build proyek
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    </Card>
+                )}
+
                 <Card
                     title="Riwayat dan log"
                     actions={
@@ -285,7 +395,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
 
             {pending && (
                 <TerminalConfirm
-                    command={pending.command}
+                    command={pending.job.command}
                     reason={pending.reason}
                     repoName={pending.repoName}
                     onCancel={() => setPending(null)}

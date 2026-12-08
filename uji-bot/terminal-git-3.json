@@ -1,0 +1,18 @@
+{
+    "judul": "Kartu Git dan build: Push dan Build meminta konfirmasi, Batal tidak menjalankan apa pun",
+    "langkah": [
+        "buka /terminal",
+        "lihat teks \"Pesan commit\"",
+        "klik \"Build proyek\"",
+        "lihat teks \"Jalankan perintah ini?\"",
+        "lihat teks \"npm run build\"",
+        "klik \"Batal\"",
+        "tidak ada teks \"Jalankan perintah ini?\"",
+        "klik \"Push ke origin main\"",
+        "lihat teks \"Jalankan perintah ini?\"",
+        "lihat teks \"git push origin main\"",
+        "klik \"Batal\"",
+        "tidak ada teks \"Jalankan perintah ini?\"",
+        "tanpa error console"
+    ]
+}

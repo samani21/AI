@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { postJson } from '@/lib/client';
+import type { TerminalJob } from '@/lib/terminalActions';
 import type { TerminalEntry, TerminalResponse } from '@/lib/terminalTypes';
 
 const MAX_ENTRIES = 20;
@@ -17,24 +18,43 @@ export function useTerminal(tabId: string) {
     const patch = (id: number, change: EntryPatch) =>
         setEntries((prev) => prev.map((e) => (e.id === id ? { ...e, ...change } : e)));
 
-    const run = async (repoId: string, command: string, confirm: boolean): Promise<void> => {
+    /** Mengembalikan true bila perintah selesai dengan kode keluar 0. */
+    const run = async (repoId: string, job: TerminalJob, confirm: boolean): Promise<boolean> => {
         counter.current += 1;
         const id = counter.current;
         setBusy(true);
         setEntries((prev) =>
             [
-                { id, repoId, command, status: 'berjalan' as const, log: '', exitCode: null, durationMs: null, timedOut: false },
+                {
+                    id,
+                    repoId,
+                    command: job.command,
+                    status: 'berjalan' as const,
+                    log: '',
+                    exitCode: null,
+                    durationMs: null,
+                    timedOut: false,
+                },
                 ...prev,
             ].slice(0, MAX_ENTRIES),
         );
+        let passed = false;
         try {
-            const res = await postJson<TerminalResponse>('/api/terminal', { tabId, repoId, command, confirm });
+            const res = await postJson<TerminalResponse>('/api/terminal', {
+                tabId,
+                repoId,
+                action: job.action,
+                command: job.command,
+                message: job.message,
+                confirm,
+            });
             if (!res.success) {
                 patch(id, { status: 'ditolak', log: res.message ?? 'Perintah ditolak oleh server.' });
-                return;
+                return false;
             }
+            passed = res.passed === true;
             patch(id, {
-                status: res.passed ? 'selesai' : 'gagal',
+                status: passed ? 'selesai' : 'gagal',
                 log: res.log ?? '',
                 exitCode: res.exitCode ?? null,
                 durationMs: res.durationMs ?? null,
@@ -45,6 +65,7 @@ export function useTerminal(tabId: string) {
         } finally {
             setBusy(false);
         }
+        return passed;
     };
 
     const clear = () => setEntries([]);
