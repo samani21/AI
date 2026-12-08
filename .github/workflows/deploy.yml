@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  APP_DIR: /var/www/my-ai-bots-ui
+  APP_DIR: /var/www/studio/AI
   APP_NAME: bot
   APP_PORT: "4000"
 

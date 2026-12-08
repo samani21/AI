@@ -1595,3 +1595,33 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Impor prompt dengan baris pertama target: CANVAS.
   - Hasil benar: Tersimpan di prompts/CANVAS.md milik bot dan tampil di daftar, seperti sebelumnya.
   - Lulus: [x]
+
+## Uji: perbaikan lint ujiRun
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+2. Lint bersih tanpa peringatan
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada peringatan `no-location-assign-relative-destination`, dan tidak ada error maupun peringatan lain yang baru
+  - Lulus: [x]
+3. Uji browser yang pindah halaman tetap jalan
+  - Langkah: Jalankan `npm run dev`, buka Orkestrator, lalu klik "Buka di browser" pada uji yang punya langkah `buka` ke halaman lain (mis. `ujiurl-2`).
+  - Hasil benar: tab baru pindah halaman lalu melanjutkan langkah berikutnya, panel di pojok layar menampilkan LULUS, dan Orkestrator menandai nomor ujinya otomatis
+  - Lulus: [x]
+
+## Uji: perbaikan lint ujiRun
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+2. Lint bersih tanpa peringatan
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada peringatan `no-location-assign-relative-destination`, dan tidak ada error maupun peringatan lain yang baru
+  - Lulus: [x]
+3. Uji browser yang pindah halaman tetap jalan
+  - Langkah: Jalankan `npm run dev`, buka Orkestrator, lalu klik "Buka di browser" pada uji yang punya langkah `buka` ke halaman lain (mis. `ujiurl-2`).
+  - Hasil benar: tab baru pindah halaman lalu melanjutkan langkah berikutnya, panel di pojok layar menampilkan LULUS, dan Orkestrator menandai nomor ujinya otomatis
+  - Lulus: [x]
