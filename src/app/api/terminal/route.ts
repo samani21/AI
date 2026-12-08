@@ -7,12 +7,14 @@ import { resolveInside } from '@/lib/safePath';
 import {
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
-    COMMIT_ADD_ARGS,
     PUSH_ARGS,
     PUSH_CONFIRM_REASON,
+    SECRET_EXCLUDE_PATHS,
+    addArgs,
     commitArgs,
     parseAction,
     validateCommitMessage,
+    type AddMode,
     type TerminalAction,
 } from '@/lib/terminalActions';
 import { classifyCommand, normalizeCommand } from '@/lib/terminalCommand';
@@ -21,6 +23,7 @@ const execAsync = promisify(exec);
 const execFileAsync = promisify(execFile);
 
 const TIMEOUT_MS = 5 * 60 * 1000;
+const CHECK_IGNORE_TIMEOUT_MS = 30 * 1000;
 const MAX_BUFFER = 10 * 1024 * 1024;
 const MAX_LOG_CHARS = 200_000;
 const TAB_ID_REGEX = /^p-[a-z0-9]{1,16}$/;
@@ -51,8 +54,16 @@ interface ExecResult {
     log: string;
 }
 
-/** Satu langkah proses: perintah lewat shell (aksi run dan build) atau git tanpa shell (commit dan push). */
-type Step = { kind: 'shell'; command: string } | { kind: 'git'; args: readonly string[] };
+/**
+ * Satu langkah proses: perintah lewat shell (aksi run dan build), git tanpa shell (commit dan push),
+ * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
+ */
+type Step =
+    | { kind: 'shell'; command: string }
+    | { kind: 'git'; args: readonly string[] }
+    | { kind: 'add'; mode: AddMode };
+
+type RunnableStep = Exclude<Step, { kind: 'add' }>;
 
 interface Plan {
     steps: Step[];
@@ -110,9 +121,14 @@ function finishLog(parts: string[]): string {
         : joined;
 }
 
-const labelOf = (step: Step): string => (step.kind === 'shell' ? step.command : `git ${step.args.join(' ')}`);
+function labelOf(step: Step): string {
+    if (step.kind === 'shell') return step.command;
+    if (step.kind === 'add') return step.mode === 'dot' ? 'git add .' : 'git add -A';
+    const shown = step.args.filter((a, i, all) => a !== '-c' && all[i - 1] !== '-c');
+    return `git ${shown.join(' ')}`;
+}
 
-function spawnStep(step: Step, cwd: string) {
+function spawnStep(step: RunnableStep, cwd: string) {
     const options = {
         cwd,
         env: childEnv(),
@@ -125,9 +141,8 @@ function spawnStep(step: Step, cwd: string) {
         : execFileAsync('git', step.args, { ...options, encoding: 'utf8' as const });
 }
 
-async function execute(step: Step, cwd: string): Promise<ExecResult> {
+async function execute(step: RunnableStep, cwd: string, command: string): Promise<ExecResult> {
     const started = Date.now();
-    const command = labelOf(step);
     const pending = spawnStep(step, cwd);
     // Tidak ada masukan interaktif: tutup stdin supaya perintah yang bertanya tidak menggantung.
     pending.child.stdin?.end();
@@ -159,11 +174,38 @@ async function execute(step: Step, cwd: string): Promise<ExecResult> {
     }
 }
 
+/** True bila git menganggap jalur ini sudah ada di .gitignore (`git check-ignore` kode keluar 0). */
+async function isIgnored(cwd: string, relPath: string): Promise<boolean> {
+    try {
+        await execFileAsync('git', ['check-ignore', '-q', '--', relPath], {
+            cwd,
+            env: childEnv(),
+            timeout: CHECK_IGNORE_TIMEOUT_MS,
+            windowsHide: true,
+        });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/** Jalur rahasia yang BELUM di-ignore: hanya ini yang perlu dikecualikan dari `git add`. */
+async function unignoredSecretPaths(cwd: string): Promise<string[]> {
+    const flags = await Promise.all(SECRET_EXCLUDE_PATHS.map((p) => isIgnored(cwd, p)));
+    return SECRET_EXCLUDE_PATHS.filter((_, i) => !flags[i]);
+}
+
+async function resolveStep(step: Step, cwd: string): Promise<RunnableStep> {
+    if (step.kind !== 'add') return step;
+    return { kind: 'git', args: addArgs(step.mode, await unignoredSecretPaths(cwd)) };
+}
+
 /** Jalankan langkah berurutan; berhenti di langkah pertama yang gagal dan kembalikan hasil langkah itu. */
 async function runSteps(steps: Step[], cwd: string): Promise<ExecResult> {
     let result: ExecResult | undefined;
     for (const step of steps) {
-        result = await execute(step, cwd);
+        const runnable = await resolveStep(step, cwd);
+        result = await execute(runnable, cwd, labelOf(step));
         if (!result.passed) return result;
     }
     if (!result) throw new HttpError(500, 'Tidak ada langkah untuk dijalankan.');
@@ -178,12 +220,15 @@ function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
     if (action === 'push') {
         return { steps: [{ kind: 'git', args: PUSH_ARGS }], confirmReason: PUSH_CONFIRM_REASON };
     }
+    if (action === 'add') {
+        return { steps: [{ kind: 'add', mode: 'dot' }], confirmReason: null };
+    }
     if (action === 'commit') {
         const checked = validateCommitMessage(str(body.message));
         if (!checked.ok) throw new HttpError(400, checked.reason);
         return {
             steps: [
-                { kind: 'git', args: COMMIT_ADD_ARGS },
+                { kind: 'add', mode: 'all' },
                 { kind: 'git', args: commitArgs(checked.message) },
             ],
             confirmReason: null,

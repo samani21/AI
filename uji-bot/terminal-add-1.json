@@ -1,0 +1,10 @@
+{
+    "judul": "Tombol git add . berhasil tanpa pesan error",
+    "langkah": [
+        "buka /terminal",
+        "klik \"git add .\"",
+        "tunggu 3 detik",
+        "lihat teks \"kode keluar 0\"",
+        "tanpa error console"
+    ]
+}

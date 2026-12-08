@@ -10,6 +10,7 @@ import {
     Hammer,
     Loader2,
     Play,
+    Plus,
     Trash2,
     Upload,
     XCircle,
@@ -24,6 +25,7 @@ import { Field, TextInput } from '@/components/ui/Field';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useTerminal } from '@/hooks/useTerminal';
 import {
+    ADD_COMMAND,
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
     COMMIT_MESSAGE_MAX,
@@ -168,6 +170,12 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         );
     };
 
+    const addAll = async () => {
+        if (!repo || t.busy) return;
+        const passed = await t.run(repo.id, { action: 'add', command: ADD_COMMAND }, false);
+        if (passed) show('git add . selesai.');
+    };
+
     const submitCommit = async (e: FormEvent) => {
         e.preventDefault();
         if (!repo || !commitCheck.ok || t.busy) return;
@@ -292,11 +300,30 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 {repo && (
                     <Card title="Git dan build">
                         <div className="space-y-5">
-                            <form onSubmit={(e) => void submitCommit(e)} className="space-y-3">
+                            <div className="min-w-0">
+                                <p className="mb-2 text-xs text-muted">
+                                    git add . men-stage semua perubahan di repo yang dipilih, tanpa .env dan berkas
+                                    rahasia bot.
+                                </p>
+                                <Button
+                                    size="md"
+                                    disabled={t.busy}
+                                    icon={<Plus className="size-4" aria-hidden />}
+                                    className="w-full font-mono sm:w-auto"
+                                    onClick={() => void addAll()}
+                                >
+                                    git add .
+                                </Button>
+                            </div>
+
+                            <form
+                                onSubmit={(e) => void submitCommit(e)}
+                                className="space-y-3 border-t border-line pt-4"
+                            >
                                 <Field
                                     label="Pesan commit"
                                     htmlFor="terminal-commit-message"
-                                    hint="Commit menjalankan git add -A (tanpa .env dan berkas rahasia bot), lalu git commit dengan pesan ini di repo yang dipilih."
+                                    hint="Commit menjalankan git add -A (tanpa .env dan berkas rahasia bot), lalu git commit dengan pesan ini di repo yang dipilih. Tombol git add . di atas tidak wajib dipakai dulu."
                                 >
                                     <TextInput
                                         id="terminal-commit-message"
