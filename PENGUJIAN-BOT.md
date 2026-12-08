@@ -1702,3 +1702,34 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Di halaman Terminal isi Cabang push dengan `dev`, klik Push dan baca dialognya, lalu klik Batal. Buka halaman Editor, kembali ke Terminal, dan periksa isian Cabang push. Terakhir isi lagi dengan `main`.
   - Hasil benar: dialog menampilkan `git push origin dev` dan teks "cabang dev"; setelah Batal tidak ada entri baru di riwayat; isian tetap `dev` sesudah pindah halaman. Pull di VPS dengan cabang yang ada (mis. `main`) menyelesaikan dengan kode keluar 0 atau pesan "Already up to date".
   - Lulus: [x]
+
+## Uji: Tombol cache Laravel dan card Git
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error dan tidak ada peringatan baru.
+  - Lulus: [x]
+3. Card Git dan build tertutup di awal dan tombol cache ada
+  - Langkah: Browser: jalankan uji-bot/terminal-artisan-1.json
+  - Hasil benar: teks "Git dan build" dan "Bangun ulang cache" tampil, "Pesan commit" terlihat setelah klik Buka, tanpa error console.
+  - Lulus: [x]
+4. Urutan card dan keadaan awal
+  - Langkah: Buka halaman Terminal. Pastikan card "Git dan build" berada di atas card "Terminal", dan isinya tersembunyi dengan tombol "Buka" di pojok kanan card. Ketuk "Buka" lalu "Tutup", lalu refresh halaman.
+  - Hasil benar: card Git dan build tertutup setiap halaman dibuka, bisa dibuka dan ditutup lagi, dan isian Cabang push, Cabang pull, serta nama PM2 yang sudah diingat tetap terisi setelah dibuka.
+  - Lulus: [x]
+5. Tombol cache menampilkan konfirmasi
+  - Langkah: Di halaman Terminal, pilih repo Laravel (BE) lalu ketuk "Bangun ulang cache".
+  - Hasil benar: muncul dialog konfirmasi yang menyebut keempat perintah. Ketuk Batal, tidak ada entri baru di riwayat.
+  - Lulus: [x]
+6. Tombol cache menjalankan keempat perintah dengan satu log
+  - Langkah: Di halaman Terminal, pilih repo Laravel (BE), ketuk "Bangun ulang cache", lalu "Ya, jalankan".
+  - Hasil benar: satu entri riwayat berstatus Selesai, log memuat empat bagian berurutan ($ php artisan optimize:clear, config:cache, route:cache, view:cache) dengan keluaran masing-masing, ada toast "Cache Laravel selesai dibangun ulang.", dan Salin log menyalin semuanya.
+  - Lulus: [x]
+7. Berhenti di perintah yang gagal
+  - Langkah: Jalankan tombol cache di repo yang bukan Laravel (mis. repo Node), lalu konfirmasi.
+  - Hasil benar: entri riwayat berstatus Gagal, log hanya memuat perintah pertama dengan pesan error dan baris "Berhenti: ... gagal, perintah berikutnya tidak dijalankan.", tanpa toast sukses.
+  - Lulus: [x]

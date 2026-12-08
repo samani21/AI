@@ -5,6 +5,8 @@ import { readProjects } from '@/lib/config';
 import { fail, HttpError, ok } from '@/lib/response';
 import { resolveInside } from '@/lib/safePath';
 import {
+    ARTISAN_CACHE_COMMANDS,
+    ARTISAN_CACHE_CONFIRM_REASON,
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
     DEFAULT_BRANCH,
@@ -62,7 +64,7 @@ interface ExecResult {
 }
 
 /**
- * Satu langkah proses: perintah lewat shell (aksi run, build, dan pm2-restart), git tanpa shell (commit, push, dan pull),
+ * Satu langkah proses: perintah lewat shell (aksi run, build, pm2-restart, dan artisan-cache), git tanpa shell (commit, push, dan pull),
  * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
  */
 type Step =
@@ -75,6 +77,8 @@ type RunnableStep = Exclude<Step, { kind: 'add' }>;
 interface Plan {
     steps: Step[];
     confirmReason: string | null;
+    /** True: log semua langkah digabung jadi satu (dipakai artisan-cache). Bila tidak, hanya hasil langkah terakhir. */
+    combine?: boolean;
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -207,22 +211,53 @@ async function resolveStep(step: Step, cwd: string): Promise<RunnableStep> {
     return { kind: 'git', args: addArgs(step.mode, await unignoredSecretPaths(cwd)) };
 }
 
-/** Jalankan langkah berurutan; berhenti di langkah pertama yang gagal dan kembalikan hasil langkah itu. */
-async function runSteps(steps: Step[], cwd: string): Promise<ExecResult> {
+/**
+ * Jalankan langkah berurutan; berhenti di langkah pertama yang gagal.
+ * Tanpa `combine`: kembalikan hasil langkah terakhir yang dijalankan (perilaku lama).
+ * Dengan `combine`: log semua langkah yang sudah jalan digabung, durasi dijumlahkan.
+ */
+async function runSteps(steps: Step[], cwd: string, combine: boolean): Promise<ExecResult> {
     let result: ExecResult | undefined;
+    const sections: string[] = [];
+    const labels: string[] = [];
+    let totalMs = 0;
+
+    const merged = (last: ExecResult, stoppedEarly: boolean): ExecResult => {
+        if (stoppedEarly) {
+            sections.push(`Berhenti: ${last.command} gagal, perintah berikutnya tidak dijalankan.`);
+        }
+        return {
+            ...last,
+            command: labels.join(', '),
+            durationMs: totalMs,
+            log: sections.join('\n\n'),
+        };
+    };
+
     for (const step of steps) {
         const runnable = await resolveStep(step, cwd);
         result = await execute(runnable, cwd, labelOf(step));
-        if (!result.passed) return result;
+        totalMs += result.durationMs;
+        labels.push(result.command);
+        sections.push(`$ ${result.command}\n${result.log}`);
+        if (!result.passed) return combine ? merged(result, true) : result;
     }
     if (!result) throw new HttpError(500, 'Tidak ada langkah untuk dijalankan.');
-    return result;
+    return combine ? merged(result, false) : result;
 }
 
 /** Susun langkah dan alasan konfirmasi. Semua isian dari client diperiksa ulang di sini. */
 function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
     if (action === 'build') {
         return { steps: [{ kind: 'shell', command: BUILD_COMMAND }], confirmReason: BUILD_CONFIRM_REASON };
+    }
+    if (action === 'artisan-cache') {
+        // Daftar perintah tetap di server: tidak ada isian dari client yang ikut ke shell.
+        return {
+            steps: ARTISAN_CACHE_COMMANDS.map((command): Step => ({ kind: 'shell', command })),
+            confirmReason: ARTISAN_CACHE_CONFIRM_REASON,
+            combine: true,
+        };
     }
     if (action === 'push') {
         // `branch` kosong dibaca main supaya client lama tetap jalan.
@@ -311,7 +346,7 @@ export async function POST(req: Request) {
         if (running) throw new HttpError(409, 'Masih ada perintah yang berjalan. Tunggu sampai selesai.');
         running = true;
         try {
-            return ok(await runSteps(plan.steps, cwd));
+            return ok(await runSteps(plan.steps, cwd, plan.combine === true));
         } finally {
             running = false;
         }

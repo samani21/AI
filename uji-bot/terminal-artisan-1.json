@@ -1,0 +1,13 @@
+{
+    "judul": "Card Git dan build tertutup saat dibuka dan tombol cache Laravel ada di card Terminal",
+    "langkah": [
+        "buka /terminal",
+        "lihat teks \"Git dan build\"",
+        "lihat teks \"Bangun ulang cache\"",
+        "klik \"Buka\"",
+        "lihat teks \"Pesan commit\"",
+        "buka /terminal",
+        "lihat teks \"Cache Laravel\"",
+        "tanpa error console"
+    ]
+}

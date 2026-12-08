@@ -9,6 +9,7 @@ import {
     Download,
     GitCommit,
     Hammer,
+    Layers,
     Loader2,
     Play,
     Plus,
@@ -28,6 +29,8 @@ import { useBotConfig } from '@/hooks/useBotConfig';
 import { useTerminal } from '@/hooks/useTerminal';
 import {
     ADD_COMMAND,
+    ARTISAN_CACHE_CONFIRM_REASON,
+    ARTISAN_CACHE_LABEL,
     BRANCH_NAME_MAX,
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
@@ -180,8 +183,8 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const [pullBranch, setPullBranch] = useState(() => readStored(PULL_BRANCH_KEY, DEFAULT_BRANCH));
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
-    /** Kartu "Git dan build" bisa dibuka-tutup; isiannya tidak hilang saat ditutup karena hanya disembunyikan. */
-    const [gitOpen, setGitOpen] = useState(true);
+    /** Kartu "Git dan build" tertutup saat halaman dibuka dan bisa dibuka-tutup; isiannya tidak hilang karena hanya disembunyikan. */
+    const [gitOpen, setGitOpen] = useState(false);
 
     const repo = config.repos.find((r) => r.id === repoId) ?? config.repos[0];
     const verdict = command.trim() ? classifyCommand(command) : null;
@@ -272,6 +275,10 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         );
     };
 
+    const rebuildCache = () => {
+        launch({ action: 'artisan-cache', command: ARTISAN_CACHE_LABEL }, ARTISAN_CACHE_CONFIRM_REASON);
+    };
+
     const confirmRun = async () => {
         if (!pending) return;
         const p = pending;
@@ -281,6 +288,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (p.job.action === 'pm2-restart') show('PM2 restart selesai.');
         if (p.job.action === 'push') show('Push selesai.');
         if (p.job.action === 'pull') show('Pull selesai.');
+        if (p.job.action === 'artisan-cache') show('Cache Laravel selesai dibangun ulang.');
     };
 
     const copyLog = async (entry: TerminalEntry) => {
@@ -304,84 +312,6 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
             <AppHeader config={config} tabs={tabsBar} />
 
             <main className="mx-auto max-w-5xl space-y-5 p-4 sm:p-6">
-                <Card title="Terminal">
-                    {!repo ? (
-                        <p className="text-sm text-muted">
-                            Project ini belum punya repo. Atur repo di Pengaturan halaman Orkestrator dulu.
-                        </p>
-                    ) : (
-                        <form onSubmit={submit} className="space-y-4">
-                            <div className="min-w-0">
-                                <p className="mb-1.5 text-sm font-medium text-fg">Repo</p>
-                                <div role="group" aria-label="Repo" className="flex flex-wrap gap-2">
-                                    {config.repos.map((r) => (
-                                        <Button
-                                            key={r.id}
-                                            size="sm"
-                                            variant={r.id === repo.id ? 'primary' : 'secondary'}
-                                            aria-pressed={r.id === repo.id}
-                                            onClick={() => setRepoId(r.id)}
-                                        >
-                                            {r.name}
-                                        </Button>
-                                    ))}
-                                </div>
-                                <p className="mt-1.5 font-mono text-xs break-all text-muted">{repo.path || '(path belum diisi)'}</p>
-                            </div>
-
-                            <Field
-                                label="Perintah"
-                                htmlFor="terminal-command"
-                                hint="Hanya npm, npx, node, composer, php artisan, php vendor/bin/pint, dan git. Tanpa &&, ;, |, atau >."
-                            >
-                                <TextInput
-                                    id="terminal-command"
-                                    className="font-mono"
-                                    value={command}
-                                    placeholder="npm run typecheck"
-                                    onChange={(e) => setCommand(e.target.value)}
-                                />
-                                {verdict?.kind === 'reject' && (
-                                    <p className="mt-1.5 text-xs text-fail">{verdict.reason}</p>
-                                )}
-                                {verdict?.kind === 'confirm' && (
-                                    <p className="mt-1.5 text-xs text-muted">Perlu konfirmasi: {verdict.reason}</p>
-                                )}
-                            </Field>
-
-                            <div className="flex flex-col gap-3">
-                                <Button
-                                    type="submit"
-                                    variant="primary"
-                                    size="md"
-                                    loading={t.busy}
-                                    disabled={!canRun}
-                                    icon={<Play className="size-4" aria-hidden />}
-                                    className="w-full sm:w-auto sm:self-start"
-                                >
-                                    Jalankan
-                                </Button>
-
-                                <div className="min-w-0">
-                                    <p className="mb-1.5 text-xs text-muted">Perintah cepat (hanya mengisi isian)</p>
-                                    <div className="flex flex-wrap gap-2">
-                                        {presetsFor(repo).map((preset) => (
-                                            <Button
-                                                key={preset}
-                                                size="sm"
-                                                className="max-w-full font-mono"
-                                                onClick={() => setCommand(preset)}
-                                            >
-                                                {preset}
-                                            </Button>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
-                        </form>
-                    )}
-                </Card>
-
                 {repo && (
                     <Card
                         title="Git dan build"
@@ -581,6 +511,102 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                         </div>
                     </Card>
                 )}
+
+                <Card title="Terminal">
+                    {!repo ? (
+                        <p className="text-sm text-muted">
+                            Project ini belum punya repo. Atur repo di Pengaturan halaman Orkestrator dulu.
+                        </p>
+                    ) : (
+                        <form onSubmit={submit} className="space-y-4">
+                            <div className="min-w-0">
+                                <p className="mb-1.5 text-sm font-medium text-fg">Repo</p>
+                                <div role="group" aria-label="Repo" className="flex flex-wrap gap-2">
+                                    {config.repos.map((r) => (
+                                        <Button
+                                            key={r.id}
+                                            size="sm"
+                                            variant={r.id === repo.id ? 'primary' : 'secondary'}
+                                            aria-pressed={r.id === repo.id}
+                                            onClick={() => setRepoId(r.id)}
+                                        >
+                                            {r.name}
+                                        </Button>
+                                    ))}
+                                </div>
+                                <p className="mt-1.5 font-mono text-xs break-all text-muted">{repo.path || '(path belum diisi)'}</p>
+                            </div>
+
+                            <Field
+                                label="Perintah"
+                                htmlFor="terminal-command"
+                                hint="Hanya npm, npx, node, composer, php artisan, php vendor/bin/pint, dan git. Tanpa &&, ;, |, atau >."
+                            >
+                                <TextInput
+                                    id="terminal-command"
+                                    className="font-mono"
+                                    value={command}
+                                    placeholder="npm run typecheck"
+                                    onChange={(e) => setCommand(e.target.value)}
+                                />
+                                {verdict?.kind === 'reject' && (
+                                    <p className="mt-1.5 text-xs text-fail">{verdict.reason}</p>
+                                )}
+                                {verdict?.kind === 'confirm' && (
+                                    <p className="mt-1.5 text-xs text-muted">Perlu konfirmasi: {verdict.reason}</p>
+                                )}
+                            </Field>
+
+                            <div className="flex flex-col gap-3">
+                                <Button
+                                    type="submit"
+                                    variant="primary"
+                                    size="md"
+                                    loading={t.busy}
+                                    disabled={!canRun}
+                                    icon={<Play className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto sm:self-start"
+                                >
+                                    Jalankan
+                                </Button>
+
+                                <div className="min-w-0">
+                                    <p className="mb-1.5 text-xs text-muted">Perintah cepat (hanya mengisi isian)</p>
+                                    <div className="flex flex-wrap gap-2">
+                                        {presetsFor(repo).map((preset) => (
+                                            <Button
+                                                key={preset}
+                                                size="sm"
+                                                className="max-w-full font-mono"
+                                                onClick={() => setCommand(preset)}
+                                            >
+                                                {preset}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="min-w-0 space-y-2 border-t border-line pt-4">
+                                <p className="text-xs text-muted">
+                                    Cache Laravel: menjalankan php artisan optimize:clear, config:cache, route:cache,
+                                    lalu view:cache berurutan di repo yang dipilih, berhenti bila satu gagal, dan
+                                    meminta konfirmasi dulu. Log keempatnya jadi satu di riwayat.
+                                </p>
+                                <Button
+                                    type="button"
+                                    size="md"
+                                    disabled={t.busy}
+                                    icon={<Layers className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={rebuildCache}
+                                >
+                                    Bangun ulang cache
+                                </Button>
+                            </div>
+                        </form>
+                    )}
+                </Card>
 
                 <Card
                     title="Riwayat dan log"
