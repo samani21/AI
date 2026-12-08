@@ -4,13 +4,14 @@ import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction }
 import { ActionBar, scrollToStep, type BarAction } from '@/components/ActionBar';
 import { AppHeader } from '@/components/AppHeader';
 import { ApplyFilesCard } from '@/components/ApplyFilesCard';
+import { OutputPanel } from '@/components/OutputPanel';
 import { PasteCard } from '@/components/PasteCard';
 import { ProjectTabs } from '@/components/ProjectTabs';
-import { RunnerCard } from '@/components/RunnerCard';
 import { SettingsPanel } from '@/components/SettingsPanel';
 import { SetupWizard } from '@/components/SetupWizard';
 import { StepShell } from '@/components/StepShell';
 import { TestListCard } from '@/components/TestListCard';
+import { Toast, useToast } from '@/components/Toast';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useOrchestrator } from '@/hooks/useOrchestrator';
 import { parseClaudeOutput } from '@/lib/claudeParser';
@@ -27,7 +28,7 @@ interface WorkspaceProps {
   tabId: string;
 }
 
-const STEP_TITLES = ['Jawaban Claude', 'Terapkan file ke repo', 'Jalankan pengujian', 'Catat hasil uji'] as const;
+const STEP_TITLES = ['Jawaban Claude', 'Terapkan file ke repo', 'Catat hasil uji'] as const;
 
 function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: WorkspaceProps) {
   const [showSettings, setShowSettings] = useState(false);
@@ -36,6 +37,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   const [chosenTab, setChosenTab] = useState('');
   // Langkah yang dibuka sendiri oleh pengguna (selain yang terbuka otomatis).
   const [manualOpen, setManualOpen] = useState<Record<number, boolean>>({});
+  const { toast, show } = useToast();
 
   const parsed = useMemo(() => parseClaudeOutput(rawClaudeText, config.repos), [rawClaudeText, config.repos]);
   const bot = useOrchestrator(parsed, config, tabId);
@@ -55,6 +57,12 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
     setManualOpen({});
     bot.reset();
   };
+
+  // Catat hasil uji, lalu beri tahu lewat toast supaya jelas tombolnya sudah bekerja.
+  const handleSaveDocs = () =>
+    bot.saveToDocs((success, message) =>
+      show(message || (success ? 'Hasil uji dicatat.' : 'Gagal mencatat hasil uji.'), success ? 'success' : 'error'),
+    );
 
   // Baca clipboard langsung. Dipakai tombol Tempel di kartu 1 dan di bilah bawah.
   const handlePasteClipboard = async (): Promise<boolean> => {
@@ -114,9 +122,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   const okCount = bot.applyResults.filter((r) => r.status === 'ok').length;
   const errCount = bot.applyResults.length - okCount;
   const applied = bot.applyResults.length > 0;
-  const checked = Boolean(bot.terminalLogs);
   const hasLogFile = config.repos.some((r) => Boolean(r.testLogFile));
-  const checkRepo = config.repos.find((r) => r.checkCommands.some((c) => c.trim()));
 
   let pass = 0;
   let fail = 0;
@@ -128,7 +134,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   }
   const marked = pass + fail > 0;
 
-  const stepsDone = [hasText, applied, checked, marked];
+  const stepsDone = [hasText, applied, marked];
 
   // Satu aksi berikutnya yang paling masuk akal, ditampilkan di bilah bawah.
   let current = 0;
@@ -144,21 +150,12 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
       loading: bot.busyAction === 'APPLY',
       disabled: busy,
     };
-  } else if (!checked && checkRepo) {
-    current = 2;
-    action = {
-      kind: 'check',
-      label: 'Cek kode',
-      onClick: () => bot.runCheck(checkRepo.id),
-      loading: bot.busyAction === `CHECK:${checkRepo.id}`,
-      disabled: busy,
-    };
   } else if (hasTests) {
-    current = 3;
+    current = 2;
     action = {
       kind: 'record',
       label: 'Catat hasil',
-      onClick: bot.saveToDocs,
+      onClick: handleSaveDocs,
       loading: bot.busyAction === 'WRITE_DOCS',
       disabled: busy || !hasLogFile,
     };
@@ -173,14 +170,11 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
       : parsed.files.length > 0
         ? `${parsed.files.length} file menunggu`
         : 'Belum ada file',
-    checked ? 'Keluaran tersedia' : 'Belum dijalankan',
     marked ? `${pass} lulus, ${fail} gagal` : hasTests ? `${totalTests} uji menunggu` : 'Belum ada uji',
   ];
 
-  // Terbuka otomatis: langkah sekarang. Langkah 2 tetap terbuka bila ada yang gagal,
-  // dan langkah 3 tetap terbuka saat di langkah 4 supaya keluaran cek kode tidak hilang.
-  const autoOpen = (n: number) =>
-    n === current + 1 || (n === 2 && errCount > 0) || (n === 3 && current === 3);
+  // Terbuka otomatis: langkah sekarang. Langkah 2 tetap terbuka bila ada file yang gagal diterapkan.
+  const autoOpen = (n: number) => n === current + 1 || (n === 2 && errCount > 0);
 
   const stepProps = (n: number) => {
     const auto = autoOpen(n);
@@ -231,23 +225,6 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
           </StepShell>
 
           <StepShell {...stepProps(3)}>
-            <RunnerCard
-              config={config}
-              parsed={parsed}
-              hasPostmanFile={Boolean(bot.postmanFile)}
-              busyAction={bot.busyAction}
-              auditResults={bot.auditResults}
-              postmanResults={bot.postmanResults}
-              terminalLogs={bot.terminalLogs}
-              onRunCheck={bot.runCheck}
-              onRunSeed={bot.runSeed}
-              onRunPostman={bot.runPostman}
-              onRunAudit={bot.runAudit}
-              onRunBrowser={bot.runBrowser}
-            />
-          </StepShell>
-
-          <StepShell {...stepProps(4)}>
             <TestListCard
               parsed={parsed}
               repos={config.repos}
@@ -261,8 +238,10 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
               onRunTest={bot.runTest}
               onSetStatus={bot.setStatus}
               onMarkAll={bot.markAll}
-              onSaveDocs={bot.saveToDocs}
+              onSaveDocs={handleSaveDocs}
+              onNotify={show}
             />
+            <OutputPanel logs={bot.terminalLogs} busyAction={bot.busyAction} />
           </StepShell>
         </main>
       </div>
@@ -279,6 +258,8 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
           setRerunSetup(true);
         }}
       />
+
+      <Toast toast={toast} />
     </div>
   );
 }

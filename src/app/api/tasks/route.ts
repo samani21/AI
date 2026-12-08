@@ -1,7 +1,15 @@
-import { readProjects } from '@/lib/config';
+import { readProjects, type ProjectsSnapshot } from '@/lib/config';
 import { fail, HttpError, ok } from '@/lib/response';
 import { addDrafts, parseTasks } from '@/lib/taskParser';
-import { assertTabId, newTaskId, readTasks, writeTasks } from '@/lib/taskStore';
+import {
+    assertRepoDir,
+    assertTabId,
+    newTaskId,
+    readRepoTasks,
+    readTasks,
+    writeRepoTasks,
+    writeTasks,
+} from '@/lib/taskStore';
 import {
     isTaskPriority,
     isTaskStatus,
@@ -17,6 +25,11 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+interface TaskBox {
+    tasks: TaskItem[];
+    save: (next: TaskItem[]) => Promise<void>;
+}
+
 async function readBody(req: Request): Promise<Record<string, unknown>> {
     try {
         const raw: unknown = await req.json();
@@ -25,6 +38,34 @@ async function readBody(req: Request): Promise<Record<string, unknown>> {
         /* body rusak: jatuh ke error di bawah */
     }
     throw new HttpError(400, 'Body harus berupa JSON object');
+}
+
+/**
+ * Tempat tugas disimpan. Dengan `repoId`: tasks.json di akar repo itu.
+ * Tanpa `repoId`: berkas lama per tab (bot-tasks/<idTab>.json).
+ */
+async function openBox(body: Record<string, unknown>, tabId: string, snap: ProjectsSnapshot): Promise<TaskBox> {
+    const repoId = str(body.repoId).trim();
+    if (!repoId) {
+        return { tasks: await readTasks(tabId), save: (next) => writeTasks(tabId, next) };
+    }
+
+    if (snap.activeTabId !== tabId) {
+        throw new HttpError(409, 'Tab aktif sudah berpindah. Muat ulang halaman lalu coba lagi.');
+    }
+    const repos = snap.config.repos;
+    const repo = repos.find((r) => r.id === repoId);
+    if (!repo) throw new HttpError(404, 'Repo tidak ditemukan di project ini');
+    const dir = repo.path.trim();
+    if (!dir) throw new HttpError(400, 'Path repo belum diisi');
+    await assertRepoDir(dir);
+
+    // Tugas lama per tab dipakai hanya oleh repo pertama, sampai tasks.json repo itu ada.
+    const legacyTabId = repos[0]?.id === repoId ? tabId : undefined;
+    return {
+        tasks: await readRepoTasks(dir, legacyTabId),
+        save: (next) => writeRepoTasks(dir, next),
+    };
 }
 
 function manualDraft(body: Record<string, unknown>): TaskDraft[] {
@@ -65,10 +106,11 @@ export async function POST(req: Request) {
         const action = str(body.action);
         const tabId = assertTabId(body.tabId);
 
-        const { tabs } = await readProjects();
-        if (!tabs.some((t) => t.id === tabId)) throw new HttpError(404, 'Tab tidak ditemukan');
+        const snap = await readProjects();
+        if (!snap.tabs.some((t) => t.id === tabId)) throw new HttpError(404, 'Tab tidak ditemukan');
 
-        const tasks = await readTasks(tabId);
+        const box = await openBox(body, tabId, snap);
+        const tasks = box.tasks;
 
         if (action === 'list') return ok({ tasks });
 
@@ -83,7 +125,7 @@ export async function POST(req: Request) {
                 );
             }
             const result = addDrafts(tasks, drafts, new Date().toISOString(), newTaskId);
-            if (result.added > 0) await writeTasks(tabId, result.tasks);
+            if (result.added > 0) await box.save(result.tasks);
             return ok({
                 tasks: result.tasks,
                 added: result.added,
@@ -97,7 +139,7 @@ export async function POST(req: Request) {
             const index = tasks.findIndex((t) => t.id === id);
             if (index < 0) throw new HttpError(404, 'Tugas tidak ditemukan');
             const next = tasks.map((t, i) => (i === index ? patchTask(t, body) : t));
-            await writeTasks(tabId, next);
+            await box.save(next);
             return ok({ tasks: next });
         }
 
@@ -105,13 +147,13 @@ export async function POST(req: Request) {
             const id = str(body.id);
             if (!tasks.some((t) => t.id === id)) throw new HttpError(404, 'Tugas tidak ditemukan');
             const next = tasks.filter((t) => t.id !== id);
-            await writeTasks(tabId, next);
+            await box.save(next);
             return ok({ tasks: next });
         }
 
         if (action === 'clear-done') {
             const next = tasks.filter((t) => t.status !== 'selesai');
-            if (next.length !== tasks.length) await writeTasks(tabId, next);
+            if (next.length !== tasks.length) await box.save(next);
             return ok({ tasks: next });
         }
 

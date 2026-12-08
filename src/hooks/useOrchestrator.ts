@@ -181,7 +181,8 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     setSideStatuses(side, () => Object.fromEntries(list.map((t) => [t.number, value])));
   };
 
-  const saveToDocs = () =>
+  /** `onDone` dipanggil sekali setelah selesai (berhasil atau gagal), dipakai untuk toast. */
+  const saveToDocs = (onDone?: (success: boolean, message: string) => void) =>
     withBusy('WRITE_DOCS', async () => {
       // Catatan: item yang belum disentuh dianggap lulus (perilaku asli dipertahankan).
       const tests = Object.fromEntries(
@@ -191,12 +192,21 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
         ]),
       );
 
-      const data = await postJson<ApiResponse>('/api/write-test-logs', {
-        packageTitle: parsed.packageTitle,
-        tests,
-        untestedNotes: parsed.untestedNotes,
-      });
+      let data: ApiResponse;
+      try {
+        data = await postJson<ApiResponse>('/api/write-test-logs', {
+          packageTitle: parsed.packageTitle,
+          tests,
+          untestedNotes: parsed.untestedNotes,
+        });
+      } catch (err) {
+        const message = errorMessage(err, 'Gagal mencatat hasil uji');
+        setTerminalLogs(`[ERROR WRITE_DOCS]\n${message}`);
+        onDone?.(false, message);
+        return;
+      }
       setTerminalLogs(data.message ?? '');
+      onDone?.(data.success, data.message ?? '');
     });
 
   return {

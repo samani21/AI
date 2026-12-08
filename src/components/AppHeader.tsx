@@ -18,6 +18,8 @@ const NAV = [
     { href: '/tasks', label: 'Tugas' },
     { href: '/prompt', label: 'Prompt' },
     { href: '/buat-prompt', label: 'Buat prompt' },
+    { href: '/terminal', label: 'Terminal' },
+    { href: '/editor', label: 'Editor' },
 ] as const;
 
 const MAX_CHIPS = 3;

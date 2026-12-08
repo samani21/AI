@@ -5,6 +5,7 @@ import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import { ROLE_BADGE } from '@/lib/repoDefaults';
 import { planStepCommands } from '@/lib/testCommand';
 import type { RepoConfig, TestSide } from '@/lib/types';
+import type { ToastVariant } from './Toast';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 
@@ -142,6 +143,8 @@ interface Props {
     onSetStatus: (side: TestSide, number: string, value: boolean) => void;
     onMarkAll: (side: TestSide, value: boolean) => void;
     onSaveDocs: () => void;
+    /** Menampilkan toast (dipakai saat Salin hasil uji). */
+    onNotify: (message: string, variant: ToastVariant) => void;
 }
 
 export function TestListCard({
@@ -158,6 +161,7 @@ export function TestListCard({
     onSetStatus,
     onMarkAll,
     onSaveDocs,
+    onNotify,
 }: Props) {
     const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
     const activeRepo = repos.find((r) => r.id === activeTab);
@@ -181,8 +185,10 @@ export function TestListCard({
         try {
             await navigator.clipboard.writeText(report);
             setCopyState('ok');
+            onNotify('Hasil uji tersalin ke clipboard.', 'success');
         } catch {
             setCopyState('error');
+            onNotify('Gagal menyalin hasil uji. Izin clipboard ditolak.', 'error');
         }
         setTimeout(() => setCopyState('idle'), 2000);
     };
@@ -191,7 +197,7 @@ export function TestListCard({
 
     return (
         <Card
-            step={4}
+            step={3}
             title="Catat hasil uji"
             actions={
                 tests.length > 0 && (
@@ -300,7 +306,7 @@ export function TestListCard({
                         loading={busyAction === 'WRITE_DOCS'}
                         disabled={busy || !hasAnyTest || logFiles.length === 0}
                         icon={<FileCheck2 className="size-3.5" aria-hidden />}
-                        onClick={onSaveDocs}
+                        onClick={() => onSaveDocs()}
                     >
                         Catat hasil
                     </Button>

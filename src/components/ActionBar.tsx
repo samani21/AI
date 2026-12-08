@@ -1,13 +1,13 @@
 'use client';
 
-import { Check, ClipboardPaste, FileCheck2, FileCode2, Hourglass, Play } from 'lucide-react';
+import { Check, ClipboardPaste, FileCheck2, FileCode2, Hourglass } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from './ui/Button';
 
-const STEPS = ['Tempel', 'Terapkan', 'Uji', 'Catat'] as const;
-const NAMES = ['Tempel jawaban', 'Terapkan ke repo', 'Jalankan uji', 'Catat hasil'] as const;
+const STEPS = ['Tempel', 'Terapkan', 'Catat'] as const;
+const NAMES = ['Tempel jawaban', 'Terapkan ke repo', 'Catat hasil'] as const;
 
-export type ActionKind = 'paste' | 'apply' | 'check' | 'record' | 'wait';
+export type ActionKind = 'paste' | 'apply' | 'record' | 'wait';
 
 export interface BarAction {
   kind: ActionKind;
@@ -20,29 +20,28 @@ export interface BarAction {
 const ICONS: Record<ActionKind, ReactNode> = {
   paste: <ClipboardPaste className="size-4" aria-hidden />,
   apply: <FileCode2 className="size-4" aria-hidden />,
-  check: <Play className="size-4" aria-hidden />,
   record: <FileCheck2 className="size-4" aria-hidden />,
   wait: <Hourglass className="size-4" aria-hidden />,
 };
 
-/** Gulir ke kartu langkah n (1 sampai 4). */
+/** Gulir ke kartu langkah n (1 sampai 3). */
 export function scrollToStep(n: number) {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.getElementById(`langkah-${n}`)?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 }
 
 interface Props {
-  /** Penanda selesai per langkah, urut 1 sampai 4. */
+  /** Penanda selesai per langkah, urut 1 sampai 3. */
   done: boolean[];
-  /** Indeks langkah yang sedang dikerjakan (0 sampai 3). */
+  /** Indeks langkah yang sedang dikerjakan (0 sampai 2). */
   current: number;
   action: BarAction;
-  /** Dipanggil saat langkah n (1 sampai 4) diketuk. */
+  /** Dipanggil saat langkah n (1 sampai 3) diketuk. */
   onJump: (n: number) => void;
 }
 
 /**
- * Di HP: panel bawah dengan progres empat segmen dan satu tombol aksi.
+ * Di HP: panel bawah dengan progres tiga segmen dan satu tombol aksi.
  * Di desktop (lg): rel progres vertikal yang diletakkan di kolom kiri oleh induknya.
  */
 export function ActionBar({ done, current, action, onJump }: Props) {

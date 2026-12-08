@@ -1335,3 +1335,190 @@ komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui sete
 
 ### Belum bisa diuji
 komponen di halaman-halaman ini belum dikirim, jadi hasilnya baru diketahui setelah dilihat langsung.
+
+## Uji: Orkestrator tiga langkah dan toast
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error lint.
+  - Lulus: [x]
+3. Tahap Jalankan pengujian sudah hilang
+  - Langkah: Buka http://localhost:4000, lihat daftar langkah di halaman, di rel kiri (desktop), dan di panel bawah (lebar 375px).
+  - Hasil benar: hanya ada tiga langkah (Jawaban Claude, Terapkan file ke repo, Catat hasil uji). Panel bawah punya tiga segmen dan tertulis "Langkah 1 dari 3".
+  - Lulus: [x]
+4. Alur tempel, terapkan, catat tetap jalan
+  - Langkah: Tempel jawaban Claude yang berisi file dan uji, lalu klik Terapkan.
+  - Hasil benar: setelah file berhasil diterapkan, langkah 3 terbuka otomatis dan tombol bawah berubah menjadi "Catat hasil".
+  - Lulus: [x]
+5. Keluaran Play tampil di langkah 3
+  - Langkah: Di langkah 3, klik Play pada uji yang Langkah-nya perintah, misalnya `npm run typecheck`.
+  - Hasil benar: panel keluaran muncul di bawah daftar uji, menampilkan log dan hasil Lulus atau Gagal pada uji tersebut.
+  - Lulus: [x]
+6. Toast saat Salin hasil uji
+  - Langkah: Tandai satu uji Lulus atau Gagal, lalu klik Salin hasil uji.
+  - Hasil benar: toast hijau "Hasil uji tersalin ke clipboard." muncul di atas layar dan hilang sendiri sekitar 3 detik. Isi clipboard adalah laporan hasil uji.
+  - Lulus: [x]
+7. Toast saat Catat hasil
+  - Langkah: Klik Catat hasil (di kartu langkah 3 dan di panel bawah).
+  - Hasil benar: toast muncul dengan pesan dari server (hijau bila berhasil, merah bila gagal), dan pesan yang sama tetap tampil di panel keluaran.
+  - Lulus: [x]
+8. Layar sempit dan tema terang
+  - Langkah: Buka di lebar 375px, ganti ke tema terang, lalu picu satu toast.
+  - Hasil benar: toast terbaca, tidak melebihi lebar layar, tidak tertutup header, dan halaman tidak bergeser ke samping.
+  - Lulus: [x]
+
+### Belum bisa diuji
+toast merah "Gagal menyalin" butuh izin clipboard ditolak di browser.
+
+## Uji: Halaman Terminal
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Selesai tanpa error (kode keluar 0).
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: Selesai tanpa error (kode keluar 0).
+  - Lulus: [x]
+3. Halaman terbuka dan perintah baca berjalan
+  - Langkah: Login, buka halaman Terminal dari menu, pilih satu repo, ketik git status, lalu klik Jalankan.
+  - Hasil benar: Menu Terminal tampil sebagai tab aktif dan bilah tab project muncul. Satu entri berstatus Selesai tampil dengan kode keluar 0, durasi, dan log yang memuat keluaran git.
+  - Lulus: [x]
+4. Perintah yang berjalan terus atau berisiko ditolak
+  - Langkah: Ketik satu per satu npm run dev, npm run build, php artisan serve, php artisan migrate:fresh, dan git status && dir. Perhatikan pesan di bawah isian dan tombol Jalankan.
+  - Hasil benar: Tiap perintah menampilkan alasan penolakan berwarna merah dan tombol Jalankan nonaktif.
+  - Lulus: [x]
+5. Berkas rahasia dan path luar repo ditolak
+  - Langkah: Ketik git show HEAD:.env, lalu node ../x.js, lalu git diff ../
+  - Hasil benar: Ketiganya ditolak dengan pesan berkas rahasia, node hanya untuk versi, atau path di luar folder repo.
+  - Lulus: [x]
+6. Dialog konfirmasi bisa dibatalkan
+  - Langkah: Ketik npm audit fix --dry-run lalu klik Jalankan. Di dialog klik Batal. Ulangi, lalu tutup dialog dengan tombol Esc.
+  - Hasil benar: Dialog muncul dengan perintah, nama repo, dan alasan. Setelah Batal atau Esc dialog tertutup dan tidak ada entri baru di riwayat.
+  - Lulus: [x]
+7. Dialog konfirmasi bisa disetujui
+  - Langkah: Ketik npm audit fix --dry-run, klik Jalankan, lalu klik Ya, jalankan.
+  - Hasil benar: Satu entri baru muncul. Statusnya Selesai, atau Gagal bila tidak ada internet. package.json dan package-lock.json tidak berubah.
+  - Lulus: [x]
+8. Perintah gagal tampil lengkap dengan log
+  - Langkah: Ketik npm run skrip-yang-tidak-ada lalu klik Jalankan.
+  - Hasil benar: Entri berstatus Gagal dengan kode keluar bukan 0 dan log berisi pesan error npm.
+  - Lulus: [x]
+9. Riwayat, salin log, dan bersihkan
+  - Langkah: Jalankan dua perintah, buka dan tutup entri lama lewat ketukan, klik Salin log lalu tempel di editor, lalu klik Bersihkan riwayat.
+  - Hasil benar: Entri terbaru terbuka otomatis dan yang lama tertutup. Toast Log disalin muncul, hasil tempel sama dengan log, dan riwayat kosong setelah dibersihkan.
+  - Lulus: [x]
+10. API tanpa login ditolak
+  - Langkah: Kirim POST ke alamat /api/terminal tanpa header x-bot-token (misalnya lewat Postman).
+  - Hasil benar: Respons 401 dan tidak ada perintah yang dijalankan.
+  - Lulus: [x]
+11. Pindah tab project
+  - Langkah: Jalankan satu perintah, lalu pindah ke tab project lain (atau kembali) lewat bilah tab.
+  - Hasil benar: Riwayat kosong dan daftar repo mengikuti project di tab yang dipilih.
+  - Lulus: [x]
+12. Tampilan HP
+  - Langkah: Buka halaman Terminal di lebar 375px, jalankan perintah berlog panjang, dan buka dialog konfirmasi.
+  - Hasil benar: Tidak ada geser samping, log membungkus baris, tombol dan isian mudah diketuk, dan dialog muncul rapat di bawah layar.
+  - Lulus: [x]
+
+## Uji: Editor berkas dan login editor
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+3. Menu Editor dan form login editor
+  - Langkah: setelah login bot, klik menu Editor di header.
+  - Hasil benar: menu Editor aktif, halaman menampilkan kartu "Buka kunci editor" (bukan daftar berkas), bilah tab project tampil.
+  - Lulus: [x]
+4. Password editor salah tidak mengeluarkan login bot
+  - Langkah: isi username editor benar dan password salah, klik Buka editor, lalu pindah ke halaman Terminal.
+  - Hasil benar: muncul "Username atau password editor salah.", isian password dikosongkan, dan halaman Terminal tetap bisa dipakai tanpa diminta login bot lagi.
+  - Lulus: [x]
+5. Lima kali salah mengunci login editor
+  - Langkah: isi password editor salah lima kali berturut-turut, lalu coba sekali lagi dengan password benar sebelum 30 detik berlalu, lalu coba lagi setelah 30 detik.
+  - Hasil benar: percobaan sebelum 30 detik ditolak dengan "Terlalu banyak percobaan. Coba lagi sebentar.", dan setelah 30 detik login berhasil.
+  - Lulus: [x]
+6. Login editor berhasil dan tree tampil
+  - Langkah: login dengan akun editor yang benar, lalu pilih repo frontend atau backend project.
+  - Hasil benar: daftar berkas tampil (folder di atas, berkas di bawah), `.env` tampil dengan ikon kunci, `node_modules` dan `.git` tidak tampil, dan pencarian menyaring berkas sesuai path.
+  - Lulus: [x]
+7. Berkas bot tetap dikunci
+  - Langkah: pilih repo BOT di halaman Editor, lalu cari `.env.local`, `bot-config.json`, `bot-projects.json`, dan `bot-databases` di kotak pencarian.
+  - Hasil benar: keempatnya tidak muncul di daftar.
+  - Lulus: [x]
+8. Shortcut di editor
+  - Langkah: buka satu berkas, klik di area kode, tekan Ctrl+A, lalu Ctrl+C, lalu pindah ke akhir berkas dan tekan Ctrl+V, lalu tekan Tab, lalu Esc.
+  - Hasil benar: Ctrl+A memblok seluruh isi, Ctrl+V menempel isi yang disalin, Tab menyisipkan 4 spasi tanpa pindah fokus, Esc keluar dari area kode, nomor baris tetap sejajar saat digulir, dan label "belum disimpan" muncul.
+  - Lulus: [x]
+9. Simpan dengan Ctrl+S
+  - Langkah: ubah satu baris di berkas uji, tekan Ctrl+S, lalu periksa perubahan di VS Code atau lewat `git diff` di halaman Terminal.
+  - Hasil benar: toast "... disimpan." muncul, label "belum disimpan" hilang, perubahan ada di disk, dan berkas yang memakai CRLF tetap CRLF (git diff hanya menunjukkan baris yang diubah).
+  - Lulus: [x]
+10. Konflik saat berkas berubah di luar editor
+  - Langkah: buka berkas di Editor, ubah dan simpan berkas yang sama di VS Code, lalu ubah di Editor dan klik Simpan; pilih Batal, lalu ulangi dan pilih OK.
+  - Hasil benar: muncul pertanyaan "Berkas berubah di disk sejak dibuka. Timpa dengan isi di editor?"; Batal menampilkan toast merah tanpa menulis berkas, OK menimpa berkas dengan isi Editor.
+  - Lulus: [x]
+11. Perubahan belum disimpan dijaga
+  - Langkah: ubah berkas tanpa menyimpan, lalu klik berkas lain di daftar, lalu klik repo lain, lalu klik Kunci editor.
+  - Hasil benar: ketiganya meminta konfirmasi dulu; Batal tetap di berkas yang sama dengan perubahan utuh.
+  - Lulus: [x]
+12. Refresh dan Kunci editor
+  - Langkah: setelah login editor, refresh halaman, lalu klik Kunci editor, lalu buka halaman Terminal.
+  - Hasil benar: setelah refresh editor tetap terbuka tanpa login ulang; setelah Kunci editor kartu login editor muncul lagi; login bot tetap aktif di halaman Terminal.
+  - Lulus: [x]
+13. Akun editor sama dengan akun bot ditolak
+  - Langkah: isi `EDITOR_PASSWORD` di `.env.local` dengan nilai yang sama dengan `BOT_PASSWORD`, jalankan ulang server, lalu coba login editor; kembalikan nilai yang berbeda setelahnya.
+  - Hasil benar: muncul pesan "Akun editor harus berbeda dari login bot..." dan editor tidak terbuka.
+  - Lulus: [x]
+14. Tampilan HP 375px
+  - Langkah: buka halaman Editor di lebar 375px (DevTools mode perangkat), buka satu berkas lewat Daftar berkas.
+  - Hasil benar: tidak ada geser samping pada halaman, daftar berkas tertutup otomatis setelah berkas dibuka dan bisa dibuka lagi lewat tombol Daftar berkas, isi kode bisa digeser ke samping di dalam area editor saja.
+  - Lulus: [x]
+
+## Uji: Tombol Blok semua, Salin, Tempel di Editor
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error
+  - Lulus: [x]
+3. Tombol Blok semua
+  - Langkah: buka satu berkas di Editor, klik tombol Blok semua.
+  - Hasil benar: seluruh isi berkas terblok, dan kursor tetap di area kode.
+  - Lulus: [x]
+4. Tombol Salin dengan dan tanpa blok
+  - Langkah: blok beberapa baris lalu klik Salin dan tempel di aplikasi lain; lalu klik di satu titik tanpa blok, klik Salin, dan tempel lagi di aplikasi lain.
+  - Hasil benar: yang pertama hanya baris yang diblok dengan toast "Teks yang diblok disalin.", yang kedua seluruh isi berkas dengan toast "Semua isi disalin."
+  - Lulus: [x]
+5. Tombol Tempel dan Undo
+  - Langkah: salin teks dari aplikasi lain, letakkan kursor di Editor, klik Tempel (izinkan bila browser bertanya), lalu tekan Ctrl+Z.
+  - Hasil benar: teks tersisip di posisi kursor dengan toast "Teks ditempel.", label "belum disimpan" muncul, dan Ctrl+Z membatalkan tempelan.
+  - Lulus: [x]
+6. Tempel menggantikan teks yang diblok
+  - Langkah: blok satu kata, lalu klik Tempel.
+  - Hasil benar: kata yang diblok diganti isi clipboard.
+  - Lulus: [x]
+7. Tombol di HP
+  - Langkah: buka halaman Editor di HP, buka satu berkas, ketuk di area kode, lalu ketuk Blok semua, Salin, dan Tempel bergantian.
+  - Hasil benar: ketiganya bekerja dengan toast yang sesuai, keyboard HP tidak tertutup saat tombol diketuk, dan tidak ada geser samping pada halaman.
+  - Lulus: [x]
+8. Pesan bila clipboard ditolak
+  - Langkah: buka Editor lewat alamat tanpa HTTPS (misalnya `http://` IP VPS), klik Salin, lalu klik Tempel.
+  - Hasil benar: Salin tetap berhasil lewat cara lama, sedangkan Tempel menampilkan toast merah "Browser menolak membaca clipboard. Tekan lama di area kode lalu pilih Tempel."
+  - Lulus: [x]
+9. Shortcut keyboard tetap jalan
+  - Langkah: di area kode tekan Ctrl+A, Ctrl+C, Ctrl+V, Tab, lalu Ctrl+S.
+  - Hasil benar: semua bekerja seperti sebelumnya dan berkas tersimpan dengan toast.
+  - Lulus: [x]

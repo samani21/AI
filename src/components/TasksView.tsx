@@ -1,10 +1,11 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { ProjectTabs } from '@/components/ProjectTabs';
 import { TaskListCard } from '@/components/TaskListCard';
 import { TaskPasteCard } from '@/components/TaskPasteCard';
+import { TaskRepoSelect } from '@/components/TaskRepoSelect';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useTasks } from '@/hooks/useTasks';
 import type { BotConfig } from '@/lib/types';
@@ -17,13 +18,17 @@ interface WorkspaceProps {
 }
 
 function TasksWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
-    const t = useTasks(tabId);
+    const [repoPick, setRepoPick] = useState('');
+    // Pilihan yang tidak ada di project ini (atau belum dipilih) jatuh ke repo pertama.
+    const repoId = config.repos.some((r) => r.id === repoPick) ? repoPick : (config.repos[0]?.id ?? '');
+    const t = useTasks(tabId, repoId);
 
     return (
-        <div className="min-h-screen">
+        <div className="min-h-dvh">
             <AppHeader config={config} tabs={tabsBar} />
 
             <main className="mx-auto max-w-5xl space-y-5 p-6">
+                <TaskRepoSelect repos={config.repos} value={repoId} disabled={t.busy} onChange={setRepoPick} />
                 <TaskPasteCard busy={t.busy} notice={t.notice} onImport={t.importText} onAdd={t.add} />
                 <TaskListCard
                     tasks={t.tasks}
@@ -44,7 +49,7 @@ export function TasksView() {
     const { config, loaded, tabs, activeTabId, tabBusy, addTab, switchTab, renameTab, closeTab } = useBotConfig();
 
     if (!loaded) {
-        return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+        return <div className="grid min-h-dvh place-items-center text-sm text-muted">Memuat...</div>;
     }
 
     const tabsBar = (

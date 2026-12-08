@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { DoingTasksCard } from '@/components/DoingTasksCard';
 import { FileCopyList } from '@/components/FileCopyList';
@@ -8,6 +8,7 @@ import { FileRequestCard } from '@/components/FileRequestCard';
 import { PendingTasksCard } from '@/components/PendingTasksCard';
 import { ProjectTabs } from '@/components/ProjectTabs';
 import { PromptCopyCard } from '@/components/PromptCopyCard';
+import { TaskRepoSelect } from '@/components/TaskRepoSelect';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useFileCopy } from '@/hooks/useFileCopy';
 import { usePromptManager } from '@/hooks/usePromptManager';
@@ -37,13 +38,18 @@ function Banner({ error, message }: { error: boolean; message: string }) {
 function BuatPromptWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const p = usePromptManager();
     const fc = useFileCopy(config.repos, tabId);
-    const t = useTasks(tabId);
+    const [taskRepoPick, setTaskRepoPick] = useState('');
+    // Pilihan yang tidak ada di project ini (atau belum dipilih) jatuh ke repo pertama.
+    const taskRepoId = config.repos.some((r) => r.id === taskRepoPick)
+        ? taskRepoPick
+        : (config.repos[0]?.id ?? '');
+    const t = useTasks(tabId, taskRepoId);
 
     const copyTargets = (p.state?.targets ?? []).filter((x) => (p.state?.docs[x] ?? '').trim() !== '');
     const hasRepos = config.repos.length > 0;
 
     return (
-        <div className="min-h-screen">
+        <div className="min-h-dvh">
             <AppHeader config={config} tabs={tabsBar} />
 
             <main className="mx-auto max-w-7xl p-6">
@@ -54,7 +60,7 @@ function BuatPromptWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 </div>
 
                 <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-                    <div className="space-y-5 lg:col-span-5">
+                    <div className="min-w-0 space-y-5 lg:col-span-5">
                         <PromptCopyCard targets={copyTargets} loading={p.loading} onCopy={p.copyPrompt} />
                         {hasRepos && (
                             <FileRequestCard
@@ -69,9 +75,15 @@ function BuatPromptWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 onClear={fc.clear}
                             />
                         )}
+                        <TaskRepoSelect
+                            repos={config.repos}
+                            value={taskRepoId}
+                            disabled={t.busy}
+                            onChange={setTaskRepoPick}
+                        />
                         <PendingTasksCard tasks={t.tasks} loading={t.loading} busy={t.busy} onStatus={t.setStatus} />
                     </div>
-                    <div className="space-y-5 lg:col-span-7">
+                    <div className="min-w-0 space-y-5 lg:col-span-7">
                         <DoingTasksCard tasks={t.tasks} loading={t.loading} busy={t.busy} onStatus={t.setStatus} />
                         {hasRepos ? (
                             <FileCopyList
@@ -98,7 +110,7 @@ export function BuatPromptView() {
     const { config, loaded, tabs, activeTabId, tabBusy, addTab, switchTab, renameTab, closeTab } = useBotConfig();
 
     if (!loaded) {
-        return <div className="grid min-h-screen place-items-center text-sm text-muted">Memuat...</div>;
+        return <div className="grid min-h-dvh place-items-center text-sm text-muted">Memuat...</div>;
     }
 
     const tabsBar = (
