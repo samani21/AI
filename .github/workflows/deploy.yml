@@ -1,0 +1,85 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-bot
+  cancel-in-progress: false
+
+env:
+  APP_DIR: /var/www/my-ai-bots-ui
+  APP_NAME: bot
+  APP_PORT: "4000"
+
+jobs:
+  cek:
+    name: Cek kode
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Pasang dependensi
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+  deploy:
+    name: Deploy ke server
+    needs: cek
+    runs-on: ubuntu-latest
+    steps:
+      - name: Siapkan isi .env.local
+        id: env
+        env:
+          ENV_CONTENT: ${{ secrets.ENV }}
+        run: |
+          ENCODED=$(printf '%s' "$ENV_CONTENT" | base64 -w0)
+          echo "::add-mask::$ENCODED"
+          echo "b64=$ENCODED" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy lewat SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          ENV_B64: ${{ steps.env.outputs.b64 }}
+          APP_DIR: ${{ env.APP_DIR }}
+          APP_NAME: ${{ env.APP_NAME }}
+          APP_PORT: ${{ env.APP_PORT }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USERNAME }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          port: ${{ secrets.SSH_PORT }}
+          envs: ENV_B64,APP_DIR,APP_NAME,APP_PORT
+          script_stop: true
+          script: |
+            set -e
+            cd "$APP_DIR"
+
+            git pull --ff-only origin main
+
+            printf '%s' "$ENV_B64" | base64 -d > .env.local
+            chmod 600 .env.local
+
+            npm ci
+            npm run build
+
+            if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
+              pm2 reload "$APP_NAME" --update-env
+            else
+              pm2 start npx --name "$APP_NAME" -- next start -p "$APP_PORT"
+            fi
+            pm2 save
