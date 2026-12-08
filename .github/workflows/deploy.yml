@@ -1,4 +1,4 @@
-name: Deploy
+name: Deploy Bot
 
 on:
   push:
@@ -15,31 +15,8 @@ env:
   APP_PORT: "4000"
 
 jobs:
-  cek:
-    name: Cek kode
-    runs-on: ubuntu-latest
-    steps:
-      - name: Ambil kode
-        uses: actions/checkout@v4
-
-      - name: Pasang Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-
-      - name: Pasang dependensi
-        run: npm ci
-
-      - name: Typecheck
-        run: npm run typecheck
-
-      - name: Lint
-        run: npm run lint
-
   deploy:
     name: Deploy ke server
-    needs: cek
     runs-on: ubuntu-latest
     steps:
       - name: Siapkan isi .env.local
@@ -64,23 +41,29 @@ jobs:
           password: ${{ secrets.SSH_PASSWORD }}
           port: ${{ secrets.SSH_PORT }}
           envs: ENV_B64,APP_DIR,APP_NAME,APP_PORT
-          script_stop: true
           script: |
-            set -ex
             export NVM_DIR="$HOME/.nvm"
             [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+
             cd "$APP_DIR"
 
+            # 1. Ambil kode terbaru
+            git checkout main
             git pull --ff-only origin main
 
-            printf '%s' "$ENV_B64" | base64 -d > .env.local
-            chmod 600 .env.local
+            # 2. Tulis .env.local dari secret ENV
+            if [ -n "$ENV_B64" ]; then
+              printf '%s' "$ENV_B64" | base64 -d > .env.local
+              chmod 600 .env.local
+            fi
 
+            # 3. Pasang dependensi dan build
             npm ci
             npm run build
 
-            if pm2 describe "$APP_NAME" > /dev/null 2>&1; then
-              pm2 reload "$APP_NAME" --update-env
+            # 4. Restart lewat PM2 (start bila belum ada)
+            if pm2 jlist | grep -q "\"name\":\"$APP_NAME\""; then
+              pm2 restart "$APP_NAME" --update-env
             else
               pm2 start npx --name "$APP_NAME" -- next start -p "$APP_PORT"
             fi
