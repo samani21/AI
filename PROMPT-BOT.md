@@ -509,4 +509,3 @@ cari: awal teks butir yang diganti
 - v1.2 (2026-12-01): halaman Prompt memakai target dinamis (id repo + CANVAS). `prompt-update` menerima id repo apa pun. Lulus uji 8 dari 8.
 - v1.1 (2026-12-01): template prompt repo diperkaya. Bagian 6 jadi 6a (header dan isi file), 6b (urutan jawaban), 6c (catatan uji); bagian 4, 9, 10, dan 11 diberi kerangka; header file memakai `### [id] path`. Lulus uji 5 dari 5.
 - v1.0 (2026-12-01): prompt dibuat otomatis oleh my-ai-bots-ui.
-uji: commit terminal
