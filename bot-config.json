@@ -5,7 +5,7 @@
     {
       "id": "bot",
       "name": "BOT",
-      "path": "D:\\Project\\my-ai-bots-ui",
+      "path": "/var/www/studio/AI",
       "role": "frontend",
       "stack": "node",
       "prefixes": [
@@ -13,29 +13,28 @@
         "src/components/",
         "src/hooks/",
         "src/lib/",
-        "chrome-fe-session/",
-        "chrome-main-profile/",
+        "bot-tasks/",
         "postman-env/",
+        "postmant/",
         "prompt-backups/",
         "prompts/",
-        "public/"
+        "public/",
+        "uji-bot/"
       ],
       "checkCommands": [
         "npm run typecheck",
         "npm run lint"
       ],
-      "devUrl": "http://localhost:4000",
+      "devUrl": "https://studio.usahaku.store/",
       "testLogFile": "PENGUJIAN-BOT.md",
-      "auditRules": [
-        "rule-4"
-      ],
+      "auditRules": [],
       "focusFile": "",
       "promptFile": "PROMPT-BOT.md"
     }
   ],
   "features": {
-    "postman": true,
-    "chrome": true
+    "postman": false,
+    "chrome": false
   },
   "tokenAdmin": "",
   "tokenPlayer": "",

@@ -130,18 +130,30 @@ Perbarui lewat blok `prompt-update` dengan `target: BOT` dan `bagian: 7b` setiap
 - Terminal, Pint dan kartu bisa dibuka-tutup: perintah `php vendor/bin/pint --test` bisa dijalankan untuk mengecek gaya kode PHP tanpa mengubah berkas, `php vendor/bin/pint` tanpa `--test` meminta konfirmasi dulu karena menulis ulang berkas, dan tombol perintah cepat Pint muncul untuk repo Laravel dan PHP; kartu "Git dan build" punya tombol Tutup dan Buka (bawaan terbuka), isiannya tidak hilang saat ditutup (halaman Terminal)
 
 ## 8. Lokasi file (target struktur)
-Dibuat otomatis oleh bot pada 2026-12-01: 81 file. Path relatif terhadap akar repo. Bagian 8 ini ditulis ulang saat prompt dibuat ulang, bagian lain tidak disentuh.
+Dibuat otomatis oleh bot pada 2026-12-08: 169 file. Path relatif terhadap akar repo. Bagian 8 ini ditulis ulang saat prompt dibuat ulang, bagian lain tidak disentuh.
 Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe di dalamnya.
 
+### src/
+- `proxy.ts`: proxy(), config
+
 ### src/app/
-- `layout.tsx`: metadata, RootLayout()
-- `page.tsx`: interface WorkspaceProps, Workspace(), BotCommandCenter()
+- `layout.tsx`: metadata, viewport, RootLayout()
+- `page.tsx`: instant, Page()
 
 ### src/app/api/apply/
-- `route.ts`: repoDirFor(), writeOne(), POST()
+- `route.ts`: repoDirFor(), isCollectionFile(), writeOne(), POST()
+
+### src/app/api/auth/
+- `route.ts`: interface AuthRequest, POST()
 
 ### src/app/api/config/
 - `route.ts`: GET(), POST()
+
+### src/app/api/database/
+- `route.ts`: interface DatabaseRequest, POST()
+
+### src/app/api/editor/
+- `route.ts`: isRecord(), str(), readBody(), editorLocked(), POST()
 
 ### src/app/api/fe-audit/
 - `route.ts`: POST()
@@ -158,6 +170,9 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 ### src/app/api/postman/load/
 - `route.ts`: POST()
 
+### src/app/api/postman/login/
+- `route.ts`: interface LoginRequest, POST()
+
 ### src/app/api/postman/run/
 - `route.ts`: interface RunRequest, POST()
 
@@ -173,11 +188,20 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 ### src/app/api/prompt/
 - `route.ts`: GET()
 
+### src/app/api/prompt/delete/
+- `route.ts`: POST()
+
 ### src/app/api/prompt/import/
-- `route.ts`: problem(), asText(), POST()
+- `route.ts`: problem(), POST()
+
+### src/app/api/prompt/sync/
+- `route.ts`: interface SyncRequest, POST()
 
 ### src/app/api/prompt/update/
-- `route.ts`: POST()
+- `route.ts`: stampHeaders(), POST()
+
+### src/app/api/read-files/
+- `route.ts`: interface ReadRequest, hasCode(), readOne(), POST()
 
 ### src/app/api/repo-prompt/
 - `route.ts`: interface RepoPromptRequest, POST()
@@ -185,41 +209,104 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 ### src/app/api/scan-repo/
 - `route.ts`: POST()
 
+### src/app/api/tasks/
+- `route.ts`: isRecord(), str(), interface TaskBox, readBody(), openBox(), manualDraft(), patchTask(), summarize(), POST()
+
+### src/app/api/terminal/
+- `route.ts`: interface ExecError, interface ExecResult, type Step, type RunnableStep, interface Plan, isRecord(), str(), readBody(), childEnv(), asExecError(), finishLog(), labelOf(), spawnStep(), execute(), isIgnored(), unignoredSecretPaths(), resolveStep(), runSteps(), planFor(), POST()
+
 ### src/app/api/test-fe-browser/
-- `route.ts`: openPage(), loadTarget(), ensureAdminToken(), POST()
+- `route.ts`: type BotGlobal, interface OpenedPage, tryConnectCdp(), launchVisibleChrome(), openPage(), loadTarget(), ensureAdminToken(), interface BrowserTestBody, POST()
 
 ### src/app/api/test-runner/
-- `route.ts`: interface RunnerRequest, interface ExecError, class RunnerError, run(), backendRepo(), POST()
+- `route.ts`: type RunnerMode, interface RunnerRequest, interface ExecError, class RunnerError, run(), backendRepo(), POST()
+
+### src/app/api/uji-bot/
+- `route.ts`: type UjiAction, interface UjiRequest, interface StoredResult, type UjiGlobal, resultStore(), findDefinition(), POST()
 
 ### src/app/api/write-test-logs/
 - `route.ts`: formatItem(), interface Section, formatTestBlock(), interface WriteLogsBody, POST()
 
+### src/app/buat-prompt/
+- `page.tsx`: instant, Page()
+
+### src/app/database/
+- `page.tsx`: instant, Page()
+
+### src/app/editor/
+- `page.tsx`: instant, Page()
+
 ### src/app/postman/
-- `page.tsx`: interface Group, interface Section, buildSections(), confirmPlay(), PostmanPage()
+- `page.tsx`: instant, Page()
 
 ### src/app/prompt/
-- `page.tsx`: PromptPage()
+- `page.tsx`: instant, Page()
+
+### src/app/salin/
+- `page.tsx`: instant, Page()
+
+### src/app/tasks/
+- `page.tsx`: instant, Page()
+
+### src/app/terminal/
+- `page.tsx`: instant, Page()
 
 ### src/components/
+- `ActionBar.tsx`: type ActionKind, interface BarAction, scrollToStep(), interface Props, ActionBar()
 - `AppHeader.tsx`: repoName(), Logo(), RepoChip(), interface Props, AppHeader()
 - `ApplyFilesCard.tsx`: splitPath(), badgeFor(), interface Props, ApplyFilesCard()
+- `AuthGate.tsx`: type Phase, interface AuthResponse, checkSession(), AuthGate()
+- `BotCommandCenter.tsx`: interface WorkspaceProps, Workspace(), BotCommandCenter()
+- `BuatPromptView.tsx`: interface WorkspaceProps, Banner(), BuatPromptWorkspace(), BuatPromptView()
+- `CodeEditor.tsx`: interface Props, keepFocus(), CodeEditor()
+- `DatabaseConnectionForm.tsx`: interface Props, DatabaseConnectionForm()
+- `DatabaseTableDetail.tsx`: interface SectionProps, Section(), interface LinkProps, TableLink(), interface RelationProps, RelationList(), interface Props, DatabaseTableDetail()
+- `DatabaseTableList.tsx`: interface Props, DatabaseTableList()
+- `DatabaseTabs.tsx`: interface Props, DatabaseTabs()
+- `DatabaseView.tsx`: type Mode, interface WorkspaceProps, DatabaseWorkspace(), DatabaseView()
+- `DoingTasksCard.tsx`: interface Props, DoingTasksCard()
+- `EditorLogin.tsx`: interface Props, EditorLogin()
+- `EditorTree.tsx`: interface Props, collectFiles(), FileIcon(), EditorTree()
+- `EditorView.tsx`: baseName(), interface WorkspaceProps, EditorWorkspace(), EditorView()
+- `FileCopyList.tsx`: interface Props, lineCount(), FileCopyList()
+- `FileRequestCard.tsx`: interface Props, FileRequestCard()
+- `OutputPanel.tsx`: interface Props, OutputPanel()
 - `PasteCard.tsx`: Count(), interface Props, PasteCard()
+- `PendingTasksCard.tsx`: interface Props, PendingTasksCard()
 - `PostmanEnvPanel.tsx`: interface Props, PostmanEnvPanel()
+- `PostmanLogin.tsx`: interface Draft, fieldNamesOf(), guessFields(), suggestVar(), initialDraft(), validate(), interface ModalProps, NeedsModal(), interface SettingsProps, LoginSettings(), interface Props, PostmanLoginPanel()
 - `PostmanPathForm.tsx`: interface Props, PostmanPathForm()
 - `PostmanPlayButton.tsx`: interface Props, PostmanPlayButton()
-- `PostmanRequestCard.tsx`: interface Props, interface RowProps, FieldRow(), PostmanRequestCard()
+- `PostmanRequestCard.tsx`: splitUrl(), interface UsedVar, interface Props, interface RowProps, FieldRow(), PostmanRequestCard()
 - `PostmanResults.tsx`: interface Props, PostmanResults()
+- `PostmanSidebar.tsx`: interface Group, interface Section, collectionLabel(), buildSections(), interface RowProps, Row(), interface Props, PostmanSidebar()
 - `PostmanStepView.tsx`: formatSize(), KvList(), PostmanStepView()
 - `PostmanToolbar.tsx`: interface Props, PostmanToolbar()
+- `PostmanView.tsx`: interface WorkspaceProps, interface Selection, type DraftView, defaultsOf(), usedKeys(), confirmPlay(), PostmanWorkspace(), PostmanView()
 - `ProjectTabs.tsx`: interface Props, ProjectTabs()
-- `PromptImportCard.tsx`: interface Props, Area(), PromptImportCard()
-- `PromptOverviewCard.tsx`: interface Props, Row(), PromptOverviewCard()
+- `PromptCopyCard.tsx`: interface Props, PromptCopyCard()
+- `PromptImportCard.tsx`: interface Props, PromptImportCard()
+- `PromptOverviewCard.tsx`: interface Props, PromptOverviewCard()
+- `PromptSyncCard.tsx`: interface Props, PromptSyncCard()
 - `PromptUpdateCard.tsx`: interface Props, ResultRow(), PromptUpdateCard()
+- `PromptView.tsx`: interface WorkspaceProps, PromptWorkspace(), PromptView()
 - `RepoEditor.tsx`: hasLines(), toLines(), applySuggestion(), interface Props, RepoEditor()
 - `RunnerCard.tsx`: actionLabel(), Group(), AuditPanel(), PostmanPanel(), interface Props, RunnerCard()
+- `SalinView.tsx`: interface WorkspaceProps, SalinWorkspace(), SalinView()
 - `SettingsPanel.tsx`: interface Props, SettingsPanel()
 - `SetupWizard.tsx`: type Step, resizeRepos(), interface Props, SetupWizard()
+- `StepDock.tsx`: interface Props, StepDock()
+- `StepShell.tsx`: interface Props, StepShell()
+- `TaskListCard.tsx`: type Filter, interface Props, TaskListCard()
+- `TaskPasteCard.tsx`: interface Props, TaskPasteCard()
+- `TaskRepoSelect.tsx`: interface Props, TaskRepoSelect()
+- `TasksView.tsx`: interface WorkspaceProps, TasksWorkspace(), TasksView()
+- `TerminalConfirm.tsx`: interface Props, TerminalConfirm()
+- `TerminalView.tsx`: readStored(), saveStored(), presetsFor(), metaOf(), StatusIcon(), interface EntryProps, EntryCard(), interface PendingRun, interface WorkspaceProps, TerminalWorkspace(), TerminalView()
 - `TestListCard.tsx`: type StatusMap, type StripState, ProgressStrip(), parseDetails(), interface ItemProps, TestItemCard(), interface Props, TestListCard()
+- `ThemeToggle.tsx`: type Theme, subscribe(), getSnapshot(), getServerSnapshot(), ThemeToggle()
+- `Toast.tsx`: type ToastVariant, interface ToastState, useToast(), interface Props, Toast()
+- `UjiRunner.tsx`: statusText(), UjiRunner()
 
 ### src/components/ui/
 - `Button.tsx`: interface ButtonProps, Button()
@@ -228,43 +315,78 @@ Dikelompokkan per folder. Format: `nama file` (jenis): fungsi, rute, atau tipe d
 
 ### src/hooks/
 - `useBotConfig.ts`: useBotConfig()
+- `useDatabases.ts`: useDatabases()
+- `useEditor.ts`: interface TreeState, interface OpenFile, interface SaveResult, readStoredToken(), storeToken(), toLf(), useEditor()
+- `useFileCopy.ts`: interface Notice, useFileCopy()
 - `useOrchestrator.ts`: type StatusMap, type StatusState, useOrchestrator()
-- `usePostmanEditor.ts`: interface Draft, interface Loaded, interface Box, interface EditorOptions, serverSnapshot(), emptyField(), readBox(), saveBlob(), usePostmanEditor()
+- `usePostmanEditor.ts`: interface Draft, interface Loaded, interface Box, interface EditorOptions, serverSnapshot(), baseDraft(), emptyField(), readBox(), saveBlob(), describeResult(), usePostmanEditor()
 - `usePostmanEnv.ts`: fetchEnv(), usePostmanEnv()
-- `usePromptManager.ts`: interface Notice, type CopyKind, usePromptManager()
+- `usePostmanLogin.ts`: type LoginBusy, interface Options, usePostmanLogin()
+- `usePromptManager.ts`: interface Notice, type CopyKind, interface SyncView, interface PromptChangeResponse, scopeState(), usePromptManager()
 - `useRepoPrompt.ts`: requestRepoPrompt(), useRepoPrompt()
+- `useTasks.ts`: interface TaskNotice, interface Loaded, interface ScopedNotice, useTasks()
+- `useTerminal.ts`: type EntryPatch, useTerminal()
 
 ### src/lib/
 - `auditRules.ts`: interface AuditRule, DEFAULT_AUDIT_EXTENSIONS, AUDIT_RULES, AUDIT_RULE_IDS
-- `claudeParser.ts`: type RepoTarget, POSTMAN_TARGET, interface ParsedFile, interface SkippedFile, interface ParsedTestItem, interface ParsedClaudeResponse, SEED_COMMAND_REGEX, escapeRegex(), interface ParseContext, interface Header, interface CodeBlock, buildContext(), matchesPrefix(), detectTarget(), matchHeader(), isStopLine(), readCodeBlock(), extractFiles(), findTitle(), readTestBody(), extractTests(), extractMeta(), parseClaudeOutput()
+- `auth.ts`: AUTH_HEADER, interface AuthConfig, authConfig(), sign(), safeEqual(), credentialsMatch(), issueToken(), verifyToken()
+- `authClient.ts`: AUTH_STORAGE_KEY, AUTH_EXPIRED_EVENT, readToken(), writeToken(), clearToken(), installFetchAuth()
+- `browserSteps.ts`: type BrowserStep, interface PlannedStep, interface BrowserPlan, MAX_BROWSER_STEPS, MAX_WAIT_SECONDS, interface Rule, normalizePiece(), splitSteps(), parseOne(), parseStepList(), parseBrowserPlan()
+- `claudeParser.ts`: type RepoTarget, POSTMAN_TARGET, interface ParsedFile, interface SkippedFile, interface ParsedTestItem, interface ParsedClaudeResponse, SEED_COMMAND_REGEX, escapeRegex(), interface ParseContext, interface Header, interface CodeBlock, buildContext(), matchesPrefix(), detectTarget(), matchHeader(), isStopLine(), readCodeBlock(), extractFiles(), findTitle(), readTestBody(), extractTests(), splitFenced(), firstMatch(), extractMeta(), parseClaudeOutput()
 - `client.ts`: postJson(), getJson()
-- `config.ts`: type PersistedConfig, interface StoredProject, interface Store, interface ProjectsSnapshot, isRecord(), toPersisted(), readLegacyConfig(), loadStore(), writeStore(), activeOf(), findProject(), snapshot(), newTabId(), readBotConfig(), readProjects(), updateActiveProject(), updateBotConfig(), createProject(), activateProject(), renameProject(), closeProject()
+- `clipboard.ts`: copyText()
+- `config.ts`: type PersistedConfig, interface StoredProject, interface Store, interface ProjectsSnapshot, isRecord(), toPersisted(), readLegacyConfig(), loadStore(), writeStore(), activeOf(), findProject(), snapshot(), newTabId(), readBotConfig(), readProjects(), readAllRepos(), updateActiveProject(), updateBotConfig(), createProject(), activateProject(), renameProject(), closeProject()
 - `configSanitize.ts`: COMMAND_REGEX, isSafeCommand(), isRecord(), text(), cleanPrefix(), cleanFile(), unique(), inferStack(), sanitizeRepo(), sanitizeRepos(), sanitizeFeatures(), sanitizeConfig()
+- `dbConnections.ts`: interface StoredConnection, isRecord(), text(), assertTabId(), fileOf(), newId(), cleanFields(), parseStored(), readAll(), writeAll(), toPublic(), listConnections(), findConnection(), saveConnection(), deleteConnection()
+- `dbSchema.ts`: interface ExecFailure, isExecFailure(), unescapeCell(), parseRows(), toHttpError(), runQuery(), readSchema()
+- `dbSchemaText.ts`: columnLine(), indexLine(), rules(), outgoingLine(), incomingLine(), orNone(), formatTable(), formatSchema()
 - `defaultConfig.ts`: DEFAULT_CONFIG
+- `editorAuth.ts`: interface EditorAuthConfig, type EditorAuthResult, editorAuthConfig(), mac(), editorCredentialsMatch(), issueEditorToken(), verifyEditorToken()
+- `editorFiles.ts`: MAX_EDIT_BYTES, interface RepoRoot, interface EditorFileContent, interface EditorSaved, class EditorConflict, hasCode(), samePath(), openRoot(), isLocked(), cleanRel(), insideOrFail(), listTree(), resolveFile(), readEditable(), writeEditable()
+- `editorTypes.ts`: EDITOR_STORAGE_KEY, type EditorNodeKind, interface EditorNode, interface EditorResponse
 - `errorMessage.ts`: errorMessage()
 - `feAudit.ts`: collectFiles(), auditRoot(), extensionsOf(), runFeAudit()
 - `feScenarios.ts`: interface ScenarioContext, interface Scenario, includesAny(), clearRequests(), pickScenario()
+- `feStepRunner.ts`: interface StepRunContext, resolveUrl(), settle(), waitForLogin(), waitForRequest(), runStep(), runBrowserSteps()
+- `fileRequest.ts`: type ReadStatus, interface ReadFileItem, interface ReadFilesResponse, type RequestSource, interface FileRequest, MAX_REQUEST_FILES, MAX_FILE_BYTES, normalizePath(), hasExtension(), isSecretPath(), readBlocks(), readBelumAda(), readLoose(), parseFileRequest(), langOf(), fenceFor(), formatFileForChat(), isCopyable(), formatAllForChat()
+- `jsonPath.ts`: interface JsonLeaf, pathSegments(), getByPath(), setByPath(), flattenLeaves()
 - `newmanRunner.ts`: interface NewmanOutcome, interface ParamLike, interface ListLike, interface BodyLike, interface RawExecution, interface RawFailure, toKV(), bodyText(), findUnresolved(), prettify(), readText(), toStep(), groupScriptErrors(), readVariables(), runNewmanDetailed(), runNewmanCollection()
-- `postmanCollection.ts`: UPLOAD_DIR, ITEM_ID_PREFIX, interface RawField, interface RawBody, interface RawRequest, interface RawItem, interface RawVariable, interface RawCollection, interface Entry, assertCollectionPath(), readCollection(), parseOverrides(), collect(), findItem(), srcOf(), localSrc(), isReadable(), modeOf(), toInfo(), listRequests(), resolveUpload(), originalFileSrc(), buildBody(), applyOverrides(), loadWithOverrides(), tagItems(), keepOnly(), prepareRun(), injectVariables(), buildEnvironment()
-- `postmanEnv.ts`: sanitizeEnvVars(), readEnvVars(), writeEnvVars(), upsertEnvVars(), mergeWithConfig()
+- `postmanCollection.ts`: UPLOAD_DIR, ITEM_ID_PREFIX, interface RawField, interface RawBody, interface RawRequest, interface RawItem, interface RawVariable, interface RawCollection, interface Entry, assertCollectionPath(), readCollection(), parseUrl(), parseOverrides(), collect(), findItem(), srcOf(), localSrc(), isReadable(), modeOf(), toInfo(), listRequests(), resolveUpload(), originalFileSrc(), buildBody(), applyOverrides(), loadWithOverrides(), tagItems(), keepOnly(), prepareRun(), injectVariables(), buildEnvironment()
+- `postmanEnv.ts`: interface EnvStore, isRecord(), textOf(), parseEnvName(), activeEnvTabId(), resolveTab(), envFileOf(), readFileOrNull(), sanitizeEnvVars(), sanitizeLoginInput(), sanitizeLoginConfig(), parseStore(), readStore(), readStoreForWrite(), writeStore(), envOf(), readEnvVars(), writeEnvVars(), upsertEnvVars(), readLoginConfig(), writeLoginConfig(), mergeWithConfig()
 - `postmanEnvParse.ts`: interface RawVar, pickValue(), parseEnvImport(), mergeImported()
-- `postmanFiles.ts`: assertRepo(), listCollectionFiles(), safeFileName(), interface CollectionShape, asCollection(), importCollection()
+- `postmanFiles.ts`: interface ImportResult, interface Target, assertRepo(), exists(), writeJson(), listCollectionFiles(), safeFileName(), interface CollectionShape, asCollection(), parseIncoming(), readExisting(), pickTarget(), mergeCollectionFile(), importCollection()
+- `postmanLogin.ts`: type LoginResult, envLabel(), buildLoginOverride(), runLogin()
+- `postmanMerge.ts`: interface MergeNode, interface MergeVariable, interface MergeCollection, interface MergeStats, nameOf(), stripNumber(), keyOf(), methodOf(), countRequests(), folderNameFromFile(), wrapRootRequests(), adoptRootRequests(), mergeItems(), mergeCollections(), numberFolders()
 - `postmanRun.ts`: interface PlayOptions, persistChangedVars(), playCollection(), runCollectionWithEnv()
-- `postmanStorage.ts`: POSTMAN_PATH_KEY, readPostmanPath(), savePostmanPath(), subscribePostmanPath()
+- `postmanStorage.ts`: POSTMAN_PATH_KEY, keyFor(), readPostmanPath(), savePostmanPath(), subscribePostmanPath()
 - `promptApply.ts`: interface Outcome, norm(), keyOf(), indentOf(), isBullet(), alreadyHas(), done(), boundaryOk(), findItems(), isBlankLine(), spanEnd(), reindent(), stripWithMap(), allIndexes(), type TextHit, locateText(), replaceSection(), itemOp(), textOp(), applyOne(), lineDiff(), evaluateOps()
 - `promptDoc.ts`: interface Chunk, type PromptDocs, HEADING_REGEX, MARKER_PREFIX, normalizeEol(), headingId(), splitChunks(), joinChunks(), listSections(), readVersionLine(), begin(), end(), serializeDocs(), parseDocFile(), hasMarker()
-- `promptStore.ts`: filePath(), backupDirPath(), readDocs(), pad(), stamp(), backupExisting(), writeDocs(), sectionsOf(), buildState()
-- `promptTypes.ts`: type PromptTarget, PROMPT_TARGETS, type OpKind, type OpStatus, interface PromptOp, interface OpResult, interface ChangeSummary, interface SectionInfo, interface PromptState, interface PromptStateResponse, interface PromptUpdateResponse
-- `promptUpdateParser.ts`: type OpDraft, isBlank(), isPromptTarget(), trimBlank(), dedent(), cleanBody(), cleanKey(), nextNonBlank(), isBareBoundary(), cleanBare(), interface Instruction, parseInstruction(), parseInstructions(), interface Block, blockToOps(), parseCanonical(), parseUpdateResponse()
+- `promptHeader.ts`: pad(), localDate, refreshHeader()
+- `promptImport.ts`: interface ParsedImport, parseImport()
+- `promptStore.ts`: promptDirPath(), backupDirPath(), legacyPath(), legacyTargetPath(), hasCode(), cleanText(), pad(), stamp(), migrateLegacy(), ensureMigrated(), repoPromptFile(), repoFiles(), interface Place, placeFor(), readText(), backupExisting(), archiveLegacy(), moveIntoRepo(), readTarget(), legacyTargets(), readDocs(), writeDoc(), writeChanged(), deleteDoc(), listTargets(), sectionsOf(), buildState()
+- `promptSync.ts`: SYNC_SECTIONS, ADD_ONLY_SECTIONS, type SyncStatus, interface SyncSection, interface PromptSyncResponse, clean(), mergeWaiting(), wanted(), lineDiff(), templateChunks(), orderKey(), planSync(), applySync()
+- `promptTypes.ts`: type PromptTarget, SPECIAL_TARGETS, toTarget(), isTargetName(), type OpKind, type OpStatus, interface PromptOp, interface OpResult, interface ChangeSummary, interface SectionInfo, interface PromptState, interface PromptStateResponse, interface PromptUpdateResponse
+- `promptUpdateParser.ts`: type OpDraft, isBlank(), escapeRegex(), buildTargetLine(), trimBlank(), dropEndMarker(), dedent(), cleanBody(), cleanKey(), nextNonBlank(), isBareBoundary(), cleanBare(), cutBulletTail(), interface Instruction, parseInstruction(), parseInstructions(), interface Block, blockToOps(), parseCanonical(), parseUpdateResponse()
 - `repoDefaults.ts`: REPO_ROLES, REPO_STACKS, COMMAND_PRESETS, DEFAULT_PROMPT_FILE, ROLE_TEXT, ROLE_BADGE, ROLE_DOT, POSTMAN_BADGE, LEGACY_BE_PREFIXES, LEGACY_FE_PREFIXES, slugify(), uniqueId(), emptyRepo(), backendRepoOf(), withDerivedFields(), text(), migrateLegacy()
-- `repoPrompt.ts`: interface PromptContext, lines(), numbered(), groupByDir(), sectionFiles(), buildFilesSection(), sectionFormat(), buildRepoPrompt(), mergeRepoPrompt()
+- `repoPrompt.ts`: interface PromptContext, urlTestRule(), lines(), numbered(), groupByDir(), sectionFiles(), buildFilesSection(), sectionsFrontendExtra(), sectionFormat(), sectionWaiting(), buildRepoPrompt(), mergeRepoPrompt()
 - `repoPromptStore.ts`: pad(), readIfExists(), generateRepoPrompt()
 - `report.ts`: type StatusMap, summarizeSide(), buildReport()
 - `repoScan.ts`: interface PackageJson, interface ComposerJson, exists(), readJson(), runnerPrefix(), guessNodeRole(), listDir(), hasMarker(), resolveRepoRoot(), covered(), nodeCommands(), phpCommands(), scanRepo()
 - `repoSymbols.ts`: extsFor(), isWanted(), unique(), isDir(), rootsFor(), walk(), phpSymbols(), tsSymbols(), readSymbols(), scanSymbols()
 - `response.ts`: class HttpError, ok(), fail()
 - `safePath.ts`: resolveInside()
-- `types.ts`: type RepoRole, type RepoStack, interface RepoConfig, interface FeatureFlags, interface BotConfig, interface RepoScan, type TestMode, type TestSide, interface ApplyResultItem, interface PostmanTestResult, interface PostmanSummary, interface AuditHit, interface AuditRuleResult, type PostmanBodyMode, type PostmanFieldKind, interface PostmanField, interface PostmanRequestInfo, interface PostmanOverride, interface PostmanEnvVar, interface PostmanKV, interface PostmanStepAssertion, interface PostmanStep, interface PostmanPlayResult, interface ApiResponse, interface ProjectTab, interface ConfigResponse, interface ScanRepoResponse, interface ApplyResponse, interface RunnerResponse, interface AuditResponse, interface BrowserTestResponse, interface PostmanLoadResponse, interface PostmanUploadResponse, interface PostmanEnvResponse, interface PostmanRunResponse, interface PostmanCollectionsResponse, interface RepoFileSymbols, interface RepoSymbolScan, interface RepoPromptResponse
+- `taskCopy.ts`: cell(), taskLine(), tasksBlock()
+- `taskParser.ts`: interface OpenFence, candidateLines(), parseLine(), parseTasks(), addDrafts()
+- `taskStore.ts`: isRecord(), isNotFound(), newTaskId(), assertTabId(), fileFor(), repoFileFor(), serialize(), sanitize(), parse(), readTasks(), writeTasks(), assertRepoDir(), readRepoTasks(), writeRepoTasks()
+- `taskTypes.ts`: TASK_STATUSES, type TaskStatus, TASK_PRIORITIES, type TaskPriority, TASK_STATUS_LABEL, TASK_PRIORITY_LABEL, MAX_TASKS, MAX_TITLE, MAX_DESCRIPTION, MAX_NOTE, interface TaskItem, interface TaskDraft, interface TasksResponse, isTaskStatus(), isTaskPriority()
+- `terminalActions.ts`: type TerminalAction, interface TerminalJob, COMMIT_MESSAGE_MAX, BUILD_COMMAND, ADD_COMMAND, DEFAULT_BRANCH, BRANCH_NAME_MAX, PM2_DEFAULT_PROCESS, PM2_NAME_MAX, BUILD_CONFIRM_REASON, PM2_RESTART_CONFIRM_REASON, pushConfirmReason(), pullConfirmReason(), SECRET_EXCLUDE_PATHS, GIT_QUIET_ARGS, type AddMode, addArgs(), COMMIT_ADD_ARGS, pushArgs(), pushCommand(), pullArgs(), pullCommand(), PUSH_ARGS, PUSH_COMMAND, commitArgs(), pm2RestartCommand(), parseAction(), type CommitMessageCheck, hasControlChar(), validateCommitMessage(), type Pm2NameCheck, validatePm2Name(), type BranchCheck, validateBranchName()
+- `terminalCommand.ts`: type CommandVerdict, MAX_COMMAND_LENGTH, reject(), confirm(), normalizeCommand(), npmVerdict(), npxVerdict(), nodeVerdict(), gitVerdict(), composerVerdict(), artisanVerdict(), pintVerdict(), classifyCommand()
+- `terminalTypes.ts`: type TerminalStatus, interface TerminalResponse, interface TerminalEntry
+- `testCommand.ts`: interface TestRunResponse, interface StepPlan, MAX_TEST_COMMANDS, checkRunnable(), planStepCommands()
+- `types.ts`: type RepoRole, type RepoStack, interface RepoConfig, interface FeatureFlags, interface BotConfig, interface RepoScan, type TestMode, type TestSide, interface ApplyResultItem, interface PostmanTestResult, interface PostmanRequestResult, interface PostmanSummary, interface AuditHit, interface AuditRuleResult, type PostmanBodyMode, type PostmanFieldKind, interface PostmanField, interface PostmanRequestInfo, interface PostmanOverride, interface PostmanEnvVar, type PostmanEnvName, interface PostmanLoginInput, interface PostmanLoginMap, interface PostmanLoginConfig, interface PostmanLoginNeed, interface PostmanKV, interface PostmanStepAssertion, interface PostmanStep, interface PostmanPlayResult, interface ApiResponse, interface ProjectTab, interface ConfigResponse, interface ScanRepoResponse, interface ApplyResponse, interface RunnerResponse, interface AuditResponse, interface BrowserTestResponse, interface PostmanLoadResponse, interface PostmanUploadResponse, interface PostmanEnvResponse, interface PostmanRunResponse, interface PostmanCollectionsResponse, interface PostmanLoginResponse, interface DbConnection, interface DbConnectionInput, interface DbColumn, interface DbIndex, interface DbForeignKey, interface DbTable, interface DbSchema, interface DbConnectionsResponse, interface DbSchemaResponse, interface RepoFileSymbols, interface RepoSymbolScan, interface RepoPromptResponse
+- `ujiBot.ts`: UJI_DIR, MAX_UJI_FILE_BYTES, interface UjiRef, interface UjiHash, interface UjiDefinition, interface UjiParseResult, interface UjiStartResponse, interface UjiReadResponse, type ApiLike, interface UjiStatusResponse, sleep(), isUjiRef(), ujiId(), ujiFile(), ujiHash(), parseUjiHash(), parseUjiRef(), isRecord(), isLocalPath(), readData(), substitute(), applyData(), parseUjiFile(), callUji()
+- `ujiDom.ts`: type DomStep, PANEL_ATTR, interface UjiProbe, type Field, norm(), describe(), createProbe(), waitUntil(), eventually(), pageText(), isShown(), isDisabled(), textsOf(), findClickable(), namesOf(), findField(), setNativeValue(), fillField(), pressKey(), settle(), runDomStep()
+- `ujiRun.ts`: interface UjiView, interface StoredRun, interface UjiRunOptions, isStoredRun(), readStored(), writeStored(), clearHash(), viewOf(), sendReport(), finish(), executeSteps(), runUjiFromHash()
 
 ## 9. Urutan pengerjaan dan utang
 ### 9a. Urutan

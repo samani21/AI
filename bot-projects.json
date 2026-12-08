@@ -1,8 +1,8 @@
 {
-  "activeId": "p-0c361d22",
+  "activeId": "p-219ccc0e",
   "projects": [
     {
-      "id": "p-0c361d22",
+      "id": "p-219ccc0e",
       "config": {
         "setupDone": true,
         "project": "BOT",
@@ -10,7 +10,7 @@
           {
             "id": "bot",
             "name": "BOT",
-            "path": "D:\\Project\\my-ai-bots-ui",
+            "path": "/var/www/studio/AI",
             "role": "frontend",
             "stack": "node",
             "prefixes": [
@@ -18,186 +18,28 @@
               "src/components/",
               "src/hooks/",
               "src/lib/",
-              "chrome-fe-session/",
-              "chrome-main-profile/",
+              "bot-tasks/",
               "postman-env/",
+              "postmant/",
               "prompt-backups/",
               "prompts/",
-              "public/"
+              "public/",
+              "uji-bot/"
             ],
             "checkCommands": [
               "npm run typecheck",
               "npm run lint"
             ],
-            "devUrl": "http://localhost:4000",
+            "devUrl": "https://studio.usahaku.store/",
             "testLogFile": "PENGUJIAN-BOT.md",
-            "auditRules": [
-              "rule-4"
-            ],
+            "auditRules": [],
             "focusFile": "",
             "promptFile": "PROMPT-BOT.md"
           }
         ],
         "features": {
-          "postman": true,
-          "chrome": true
-        },
-        "tokenAdmin": "",
-        "tokenPlayer": "",
-        "tokenStorageKey": ""
-      }
-    },
-    {
-      "id": "p-682e8b96",
-      "config": {
-        "setupDone": true,
-        "project": "BE - USAHAKU",
-        "repos": [
-          {
-            "id": "be",
-            "name": "BE",
-            "path": "C:\\Server\\www\\be-usahaku-v2",
-            "role": "backend",
-            "stack": "laravel",
-            "prefixes": [
-              "app/",
-              "bootstrap/",
-              "config/",
-              "database/",
-              "public/",
-              "resources/",
-              "routes/",
-              "tests/",
-              "composer.json"
-            ],
-            "checkCommands": [
-              "php artisan test",
-              "php vendor/bin/pint --test",
-              "php vendor/bin/phpstan analyse"
-            ],
-            "devUrl": "",
-            "testLogFile": "PENGUJIAN-BE-USAHAKU.md",
-            "auditRules": [
-              "rule-5",
-              "rule-6",
-              "rule-7"
-            ],
-            "focusFile": "",
-            "promptFile": "PROMPT-BE-USAHAKU.md"
-          },
-          {
-            "id": "be-old",
-            "name": "BE-OLD",
-            "path": "C:\\Server\\www\\be-usahaku-old",
-            "role": "backend",
-            "stack": "laravel",
-            "prefixes": [
-              "app/",
-              "bootstrap/",
-              "config/",
-              "database/",
-              "public/",
-              "resources/",
-              "routes/",
-              "tests/",
-              "composer.json"
-            ],
-            "checkCommands": [
-              "php artisan test",
-              "php vendor/bin/pint --test"
-            ],
-            "devUrl": "",
-            "testLogFile": "PENGUJIAN.md",
-            "auditRules": [
-              "rule-5",
-              "rule-6",
-              "rule-7"
-            ],
-            "focusFile": "",
-            "promptFile": "PROMPT-BE-OLD.md"
-          }
-        ],
-        "features": {
-          "postman": true,
-          "chrome": false
-        },
-        "tokenAdmin": "",
-        "tokenPlayer": "",
-        "tokenStorageKey": ""
-      }
-    },
-    {
-      "id": "p-78e93846",
-      "config": {
-        "setupDone": true,
-        "project": "APP - USAHAKU",
-        "repos": [
-          {
-            "id": "app",
-            "name": "APP",
-            "path": "D:\\Project\\UsahakuStore\\app-store-v2",
-            "role": "frontend",
-            "stack": "node",
-            "prefixes": [
-              "src/app/",
-              "src/components/",
-              "src/config/",
-              "src/hooks/",
-              "src/lib/",
-              "src/providers/",
-              "src/services/",
-              "src/types/",
-              "src/utils/",
-              "public/"
-            ],
-            "checkCommands": [
-              "npm run typecheck",
-              "npm run lint",
-              "npm test",
-              "npx tsc --noEmit"
-            ],
-            "devUrl": "http://localhost:3000",
-            "testLogFile": "PENGUJIAN-APP.md",
-            "auditRules": [
-              "rule-1",
-              "rule-2",
-              "rule-3",
-              "rule-4"
-            ],
-            "focusFile": "",
-            "promptFile": "PROMPT-APP-USAHAKU.md"
-          },
-          {
-            "id": "app-old",
-            "name": "APP-OLD",
-            "path": "D:\\Project\\Usahaku\\app-usahaku",
-            "role": "frontend",
-            "stack": "node",
-            "prefixes": [
-              "src/Components/",
-              "src/app/",
-              "src/lib/",
-              "src/types/",
-              "src/utils/",
-              "public/",
-              "src/middleware.ts"
-            ],
-            "checkCommands": [
-              "npx tsc --noEmit",
-              "npm run lint",
-              "npm run typecheck",
-              "npm test"
-            ],
-            "devUrl": "",
-            "testLogFile": "PENGUJIAN.md",
-            "auditRules": [],
-            "focusFile": "",
-            "promptFile": "PROMPT-REPO.md"
-          }
-        ],
-        "features": {
           "postman": false,
-          "chrome": true
+          "chrome": false
         },
         "tokenAdmin": "",
         "tokenPlayer": "",
