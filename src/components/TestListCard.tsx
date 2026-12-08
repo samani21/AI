@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Check, ClipboardCopy, FileCheck2, ListChecks, Play, X } from 'lucide-react';
+import { Check, ClipboardCopy, ExternalLink, FileCheck2, ListChecks, Play, X } from 'lucide-react';
 import { parseBrowserPlan } from '@/lib/browserSteps';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import { ROLE_BADGE } from '@/lib/repoDefaults';
 import { planStepCommands } from '@/lib/testCommand';
+import { parseUjiRef } from '@/lib/ujiBot';
 import type { RepoConfig, TestSide } from '@/lib/types';
 import type { ToastVariant } from './Toast';
 import { Button } from './ui/Button';
@@ -42,18 +43,33 @@ interface ItemProps {
     status: boolean | undefined;
     running: boolean;
     runningTest: boolean;
+    runningUji: boolean;
     busy: boolean;
     onRunBrowser: (item: ParsedTestItem) => void;
     onRunTest: (item: ParsedTestItem) => void;
+    onRunUji: (item: ParsedTestItem) => void;
     onSetStatus: (number: string, value: boolean) => void;
 }
 
-function TestItemCard({ item, canChrome, status, running, runningTest, busy, onRunBrowser, onRunTest, onSetStatus }: ItemProps) {
+function TestItemCard({
+    item,
+    canChrome,
+    status,
+    running,
+    runningTest,
+    runningUji,
+    busy,
+    onRunBrowser,
+    onRunTest,
+    onRunUji,
+    onSetStatus,
+}: ItemProps) {
     const details = parseDetails(item.raw);
     const plan = planStepCommands(item.raw);
     const browser = parseBrowserPlan(item.raw);
+    const uji = parseUjiRef(item.raw);
     const browserErrors = browser?.errors ?? [];
-    const showPlay = plan.commands.length > 0 || plan.blocked !== null;
+    const showPlay = !uji && (plan.commands.length > 0 || plan.blocked !== null);
     const segment = (active: boolean, tone: string) =>
         `flex h-10 flex-1 items-center justify-center gap-1 px-3 text-xs font-medium transition-colors sm:h-8 sm:flex-none ${active ? tone : 'text-muted hover:text-fg'}`;
 
@@ -74,6 +90,15 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                                 </div>
                             ))}
                         </dl>
+                    )}
+                    {uji && (
+                        <p className="mt-2 text-xs text-muted">
+                            Berkas bot{' '}
+                            <span className="font-mono break-all text-fg">
+                                uji-bot/{uji.paket}-{uji.nomor}.json
+                            </span>
+                            , dijalankan di tab browser baru dan hasilnya ditandai otomatis.
+                        </p>
                     )}
                     {plan.blocked && <p className="mt-2 text-xs text-fail">{plan.blocked}</p>}
                     {browserErrors.length > 0 && (
@@ -96,7 +121,17 @@ function TestItemCard({ item, canChrome, status, running, runningTest, busy, onR
                             Play
                         </Button>
                     )}
-                    {canChrome && (
+                    {uji && (
+                        <Button
+                            loading={runningUji}
+                            disabled={busy}
+                            icon={<ExternalLink className="size-3.5" aria-hidden />}
+                            onClick={() => onRunUji(item)}
+                        >
+                            Buka di browser
+                        </Button>
+                    )}
+                    {canChrome && !uji && (
                         <Button loading={running} disabled={busy || browserErrors.length > 0} onClick={() => onRunBrowser(item)}>
                             {browser ? 'Jalankan di Chrome' : 'Tes di Chrome'}
                         </Button>
@@ -140,6 +175,7 @@ interface Props {
     onTabChange: (tab: TestSide) => void;
     onRunBrowser: (repoId: string, item: ParsedTestItem) => void;
     onRunTest: (repoId: string, item: ParsedTestItem) => void;
+    onRunUji: (repoId: string, item: ParsedTestItem) => void;
     onSetStatus: (side: TestSide, number: string, value: boolean) => void;
     onMarkAll: (side: TestSide, value: boolean) => void;
     onSaveDocs: () => void;
@@ -158,6 +194,7 @@ export function TestListCard({
     onTabChange,
     onRunBrowser,
     onRunTest,
+    onRunUji,
     onSetStatus,
     onMarkAll,
     onSaveDocs,
@@ -256,9 +293,11 @@ export function TestListCard({
                             status={sideStatuses[item.number]}
                             running={busyAction === `CHROME:${activeTab}:${item.number}`}
                             runningTest={busyAction === `TEST:${activeTab}:${item.number}`}
+                            runningUji={busyAction === `UJI:${activeTab}:${item.number}`}
                             busy={busy}
                             onRunBrowser={(it) => onRunBrowser(activeTab, it)}
                             onRunTest={(it) => onRunTest(activeTab, it)}
+                            onRunUji={(it) => onRunUji(activeTab, it)}
                             onSetStatus={(n, v) => onSetStatus(activeTab, n, v)}
                         />
                     ))}

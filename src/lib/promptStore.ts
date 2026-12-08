@@ -1,8 +1,10 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { readAllRepos } from './config';
 import { listSections, normalizeEol, parseDocFile, readVersionLine, type PromptDocs } from './promptDoc';
-import { isTargetName, type PromptState, type PromptTarget, type SectionInfo } from './promptTypes';
+import { isTargetName, toTarget, type PromptState, type PromptTarget, type SectionInfo } from './promptTypes';
 import { resolveInside } from './safePath';
+import type { RepoConfig } from './types';
 
 const ROOT = process.cwd();
 const PROMPT_DIR = 'prompts';
@@ -14,7 +16,8 @@ const promptDirPath = () => resolveInside(ROOT, PROMPT_DIR);
 const backupDirPath = () => resolveInside(ROOT, BACKUP_DIR);
 const legacyPath = () => resolveInside(ROOT, LEGACY_FILE);
 
-function targetPath(target: PromptTarget): string {
+/** Berkas milik bot di prompts/<TARGET>.md: tempat prompt target tanpa repo, dan sumber migrasi ke repo. */
+function legacyTargetPath(target: PromptTarget): string {
     if (!isTargetName(target)) throw new Error(`Nama target "${target}" tidak valid.`);
     return resolveInside(promptDirPath(), `${target}.md`);
 }
@@ -49,7 +52,7 @@ async function migrateLegacy(): Promise<void> {
     for (const [target, text] of Object.entries(docs)) {
         if (!isTargetName(target) || text.trim() === '') continue;
         try {
-            await fs.writeFile(targetPath(target), `${cleanText(text)}\n`, { encoding: 'utf-8', flag: 'wx' });
+            await fs.writeFile(legacyTargetPath(target), `${cleanText(text)}\n`, { encoding: 'utf-8', flag: 'wx' });
         } catch (err) {
             if (!hasCode(err, 'EEXIST')) throw err;
         }
@@ -75,32 +78,60 @@ function ensureMigrated(): Promise<void> {
     return migrating;
 }
 
-/** Semua prompt yang ada di folder prompts/. Null bila belum ada satu pun. */
-export async function readDocs(): Promise<PromptDocs | null> {
-    await ensureMigrated();
-
-    let names: string[];
+/**
+ * Berkas prompt di dalam folder repo (`promptFile`), atau null bila repo tidak bisa dipakai:
+ * path atau nama berkas kosong, bukan .md, folder repo tidak ada, atau nama berkas keluar dari repo.
+ */
+async function repoPromptFile(repo: RepoConfig): Promise<string | null> {
+    if (!repo.path || !repo.promptFile || !repo.promptFile.toLowerCase().endsWith('.md')) return null;
     try {
-        names = await fs.readdir(promptDirPath());
+        if (!(await fs.stat(repo.path)).isDirectory()) return null;
+        return resolveInside(repo.path, repo.promptFile);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Target (id repo huruf besar) ke berkas prompt di repo-nya. Repo tab aktif didahulukan;
+ * bila id sama di project lain, yang pertama menang.
+ */
+async function repoFiles(): Promise<Map<PromptTarget, string>> {
+    const files = new Map<PromptTarget, string>();
+    const seen = new Set<PromptTarget>();
+    for (const repo of await readAllRepos()) {
+        const target = toTarget(repo.id);
+        if (!isTargetName(target) || seen.has(target)) continue;
+        seen.add(target);
+        const file = await repoPromptFile(repo);
+        if (file) files.set(target, file);
+    }
+    return files;
+}
+
+interface Place {
+    file: string;
+    /** True bila berkasnya di folder repo; false bila di prompts/ milik bot. */
+    inRepo: boolean;
+}
+
+async function placeFor(target: PromptTarget): Promise<Place> {
+    if (!isTargetName(target)) throw new Error(`Nama target "${target}" tidak valid.`);
+    const repoFile = (await repoFiles()).get(target);
+    return repoFile ? { file: repoFile, inRepo: true } : { file: legacyTargetPath(target), inRepo: false };
+}
+
+async function readText(file: string): Promise<string | null> {
+    try {
+        return cleanText(await fs.readFile(file, 'utf-8'));
     } catch (err) {
         if (hasCode(err, 'ENOENT')) return null;
         throw err;
     }
-
-    const docs: PromptDocs = {};
-    for (const name of names.sort()) {
-        if (!name.endsWith('.md')) continue;
-        const target = name.slice(0, -3);
-        if (!isTargetName(target)) continue;
-        const text = cleanText(await fs.readFile(path.join(promptDirPath(), name), 'utf-8'));
-        if (text.trim() !== '') docs[target] = text;
-    }
-    return Object.keys(docs).length > 0 ? docs : null;
 }
 
-/** Salin berkas target ke prompt-backups/ dan sisakan 20 cadangan terbaru per target. Null bila berkas belum ada. */
-async function backupExisting(target: PromptTarget): Promise<string | null> {
-    const file = targetPath(target);
+/** Salin berkas ke prompt-backups/ dan sisakan 20 cadangan terbaru per target. Null bila berkas belum ada. */
+async function backupExisting(target: PromptTarget, file: string): Promise<string | null> {
     try {
         await fs.access(file);
     } catch {
@@ -119,14 +150,89 @@ async function backupExisting(target: PromptTarget): Promise<string | null> {
     return name;
 }
 
-/** Menulis satu prompt (cadangan dulu). Mengembalikan nama cadangan, atau null bila berkasnya baru. */
+/** Pindahkan prompts/<TARGET>.md ke folder cadangan supaya tidak dimigrasi lagi. Gagal tidak melempar error. */
+async function archiveLegacy(target: PromptTarget): Promise<void> {
+    try {
+        const dir = backupDirPath();
+        await fs.mkdir(dir, { recursive: true });
+        await fs.rename(legacyTargetPath(target), path.join(dir, `${target}__${stamp()}-lama.md`));
+    } catch {
+        /* gagal diarsipkan: berkas lama tetap di prompts/ dan dicoba lagi saat dibaca berikutnya */
+    }
+}
+
+/** Tulis isi lama ke berkas repo (berkas repo yang ada dicadangkan dulu), lalu arsipkan berkas lama. */
+async function moveIntoRepo(target: PromptTarget, file: string, text: string): Promise<boolean> {
+    try {
+        await fs.mkdir(path.dirname(file), { recursive: true });
+        await backupExisting(target, file);
+        const tmp = `${file}.tmp`;
+        await fs.writeFile(tmp, `${text}\n`, 'utf-8');
+        await fs.rename(tmp, file);
+        await archiveLegacy(target);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Isi prompt satu target. Target berrepo dibaca dari folder repo. Bila prompts/<TARGET>.md masih ada,
+ * isinya dipindah ke repo lebih dulu (migrasi sekali jalan), sehingga yang tampil di halaman Prompt
+ * sama dengan sebelumnya.
+ */
+async function readTarget(target: PromptTarget, repoFile: string | null): Promise<string> {
+    const old = await readText(legacyTargetPath(target));
+    if (repoFile === null) return old ?? '';
+
+    if (old !== null && old.trim() !== '') {
+        const own = await readText(repoFile);
+        if (own === old) {
+            await archiveLegacy(target);
+            return old;
+        }
+        await moveIntoRepo(target, repoFile, old);
+        return old;
+    }
+    return (await readText(repoFile)) ?? '';
+}
+
+async function legacyTargets(): Promise<PromptTarget[]> {
+    try {
+        const names = await fs.readdir(promptDirPath());
+        return names
+            .filter((n) => n.endsWith('.md'))
+            .map((n) => n.slice(0, -3))
+            .filter(isTargetName);
+    } catch (err) {
+        if (hasCode(err, 'ENOENT')) return [];
+        throw err;
+    }
+}
+
+/** Semua prompt yang ada: di folder repo tiap project, ditambah prompts/ untuk target tanpa repo. Null bila belum ada satu pun. */
+export async function readDocs(): Promise<PromptDocs | null> {
+    await ensureMigrated();
+
+    const files = await repoFiles();
+    const targets = new Set<PromptTarget>([...Array.from(files.keys()), ...(await legacyTargets())]);
+
+    const docs: PromptDocs = {};
+    for (const target of Array.from(targets).sort()) {
+        const text = await readTarget(target, files.get(target) ?? null);
+        if (text.trim() !== '') docs[target] = text;
+    }
+    return Object.keys(docs).length > 0 ? docs : null;
+}
+
+/** Menulis satu prompt (cadangan dulu) ke repo targetnya. Mengembalikan nama cadangan, atau null bila berkasnya baru. */
 export async function writeDoc(target: PromptTarget, text: string): Promise<string | null> {
-    const file = targetPath(target);
-    await fs.mkdir(promptDirPath(), { recursive: true });
-    const backup = await backupExisting(target);
-    const tmp = `${file}.tmp`;
+    const place = await placeFor(target);
+    await fs.mkdir(path.dirname(place.file), { recursive: true });
+    const backup = await backupExisting(target, place.file);
+    const tmp = `${place.file}.tmp`;
     await fs.writeFile(tmp, `${cleanText(text)}\n`, 'utf-8');
-    await fs.rename(tmp, file);
+    await fs.rename(tmp, place.file);
     return backup;
 }
 
@@ -141,10 +247,18 @@ export async function writeChanged(before: PromptDocs, after: PromptDocs): Promi
     return backups.length > 0 ? backups.join(', ') : null;
 }
 
-/** Menghapus satu prompt setelah dicadangkan. Mengembalikan nama cadangan. */
+/** Menghapus satu prompt (berkas di repo-nya) setelah dicadangkan. Mengembalikan nama cadangan. */
 export async function deleteDoc(target: PromptTarget): Promise<string | null> {
-    const backup = await backupExisting(target);
-    await fs.unlink(targetPath(target));
+    const place = await placeFor(target);
+    const backup = await backupExisting(target, place.file);
+    await fs.unlink(place.file);
+    if (place.inRepo) {
+        try {
+            await fs.unlink(legacyTargetPath(target));
+        } catch (err) {
+            if (!hasCode(err, 'ENOENT')) throw err;
+        }
+    }
     return backup;
 }
 

@@ -115,5 +115,347 @@
     "status": "belum",
     "priority": "rendah",
     "createdAt": "2026-12-04T12:09:00.580Z"
+  },
+  {
+    "id": "t-fb27a45d",
+    "title": "Hapus data tab yang ditutup (A1)",
+    "description": "closeProject belum menghapus env Postman, kunci path, bot-databases dan bot-tasks milik tab yang ditutup",
+    "note": "Kirim src/lib/config.ts, src/lib/postmanEnv.ts, src/lib/dbConnections.ts, src/lib/taskStore.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-09f1772f",
+    "title": "Penjaga tab aktif di route Postman (A2)",
+    "description": "Route Postman belum punya penjaga seperti expectedTabId di updateActiveProject",
+    "note": "Kirim src/app/api/postman/env/route.ts, src/app/api/postman/run/route.ts, src/app/api/postman/login/route.ts, src/lib/config.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-a97a07dc",
+    "title": "Nama berkas ekspor env per project (A3)",
+    "description": "Nama berkas ekspor masih media-pixel.postman_environment.json untuk semua project",
+    "note": "Kirim src/app/api/postman/export/route.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-666b7d8d",
+    "title": "Tambah bot-databases dan bot-tasks ke .gitignore",
+    "description": "bot-databases menyimpan kata sandi koneksi sebagai teks biasa dan belum diabaikan git",
+    "note": "Kirim .gitignore",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-e511f52f",
+    "title": "Penjaga isi kosong operasi prompt-update",
+    "description": "sisip-akhir, sisip-setelah-butir, ganti-butir, dan ganti-bagian dengan isi kosong masih lolos",
+    "note": "Kirim src/lib/promptApply.ts, src/lib/promptUpdateParser.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-07216024",
+    "title": "Blok ganti-bagian terakhir tanpa akhir-update",
+    "description": "Blok terakhir tanpa penutup masih bisa menelan kalimat penutup jawaban",
+    "note": "Kirim src/lib/promptUpdateParser.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-6e311868",
+    "title": "Batasi npx di jalur CHECK",
+    "description": "COMMAND_REGEX mengizinkan npx dengan paket apa pun sehingga bisa mengunduh dan menjalankan kode dari npm",
+    "note": "Kirim src/lib/configSanitize.ts, src/lib/testCommand.ts, src/app/api/test-runner/route.ts",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-1f532495",
+    "title": "Parser abaikan isi blok berpagar untuk uji dan seed",
+    "description": "extractTests dan deteksi perintah seed masih membaca isi blok berpagar, bisa memunculkan uji ganda",
+    "note": "Kirim src/lib/claudeParser.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-9001b794",
+    "title": "Log terminal Play per uji",
+    "description": "terminalLogs satu string yang tertimpa tiap aksi, jadi log tidak ikut laporan hasil uji dan penanda langkah ActionBar bisa melompat",
+    "note": "Kirim src/hooks/useOrchestrator.ts, src/components/ActionBar.tsx, src/lib/report.ts, src/components/TestListCard.tsx",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-9de3c3be",
+    "title": "Deteksi gaya UI untuk prompt lama dan Sinkron",
+    "description": "Deteksi belum jalan di prompt yang sudah ada karena buat ulang hanya mengganti bagian 8 dan Sinkron memakai scan null",
+    "note": "Kirim src/lib/uiStyle.ts, src/lib/repoPromptStore.ts, src/lib/promptSync.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-a0316e1d",
+    "title": "Isi bagian 7b prompt BOT",
+    "description": "Ringkasan fitur sudah berisi butir tetapi header penjelasan awal masih teks kosong bawaan, rapikan dan lengkapi dari daftar halaman",
+    "note": "Kirim tidak ada, cukup hasil sinkron prompt terbaru",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-b77ff5a1",
+    "title": "Batasi kartu Update ke target yang tampil",
+    "description": "Blok prompt-update bertarget project lain masih bisa diterapkan dari tab aktif",
+    "note": "Kirim src/components/PromptView.tsx, src/hooks/usePromptManager.ts, src/components/PromptUpdateCard.tsx",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-246a5b35",
+    "title": "Prompt hasil impor di luar project aktif",
+    "description": "Prompt baru dengan target di luar project aktif langsung tersembunyi padahal notifikasi sukses muncul",
+    "note": "Kirim src/hooks/usePromptManager.ts, src/components/PromptView.tsx",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-2f409757",
+    "title": "Skenario default uji Chrome lulus palsu",
+    "description": "Skenario default di feScenarios menandai lulus hanya karena halaman termuat tanpa langkah dijalankan, perlu keputusan arah",
+    "note": "Kirim src/lib/feScenarios.ts, src/app/api/test-fe-browser/route.ts",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-e26c218b",
+    "title": "Streaming log uji Chrome",
+    "description": "Log baru tampil setelah semua langkah selesai sehingga saat menunggu login layar hanya menampilkan Membuka Chrome",
+    "note": "Kirim src/app/api/test-fe-browser/route.ts, src/lib/feStepRunner.ts, src/hooks/useOrchestrator.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-14aeffa4",
+    "title": "Profil Chrome tetap untuk uji FE",
+    "description": "Chrome bot memakai profil sementara sehingga login hilang saat jendela ditutup atau server di-restart",
+    "note": "Kirim src/app/api/test-fe-browser/route.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-4ad2f3eb",
+    "title": "Ekspor env dan BE_POSTMAN pakai env Production",
+    "description": "Ekspor env dan Orkestrator masih hanya memakai env Local",
+    "note": "Kirim src/app/api/postman/export/route.ts, src/lib/postmanRun.ts, src/lib/postmanEnv.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-4b931fd6",
+    "title": "P24 login Postman dengan endpoint sendiri",
+    "description": "Pengaturan login berisi metode, URL, dan isian, login otomatis sebelum Jalankan atau saat token kedaluwarsa, sekaligus menyelesaikan masalah key request yang bergeser",
+    "note": "Kirim src/lib/postmanLogin.ts, src/app/api/postman/login/route.ts, src/hooks/usePostmanLogin.ts, src/components/PostmanLogin.tsx, src/lib/postmanRun.ts, src/lib/types.ts",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-549d4011",
+    "title": "Ubah header endpoint di halaman Postman",
+    "description": "Halaman baru bisa mengubah URL, isian body, dan variabel env, belum header",
+    "note": "Kirim src/lib/postmanCollection.ts, src/components/PostmanRequestCard.tsx, src/hooks/usePostmanEditor.ts, src/lib/types.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-5b0e3bfd",
+    "title": "Satukan collection Postman lama yang terpisah",
+    "description": "Hanya satu collection tujuan yang menerima gabungan, collection lama tidak disatukan otomatis",
+    "note": "Kirim src/lib/postmanMerge.ts, src/lib/postmanFiles.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-e8b9c436",
+    "title": "Selaraskan nama variabel base_url dan baseUrl",
+    "description": "Collection AI memakai base_url dan access_token sedangkan nilai bawaan env Local memakai baseUrl dan token",
+    "note": "Kirim src/lib/postmanEnv.ts, src/lib/postmanCollection.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-f5bff5d4",
+    "title": "Muat ulang Postman setelah Terapkan",
+    "description": "Halaman Postman perlu Muat ulang manual setelah Terapkan dari Orkestrator",
+    "note": "Kirim src/components/PostmanView.tsx, src/hooks/usePostmanEditor.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-4a059a5e",
+    "title": "Pertahankan rincian URL Postman saat override",
+    "description": "URL yang diubah disimpan sebagai teks utuh sehingga host, path, query, dan deskripsi parameter hilang, dan rute ekspor belum dipastikan memakai parseOverrides",
+    "note": "Kirim src/lib/postmanCollection.ts, src/app/api/postman/export/route.ts, src/app/api/postman/save/route.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-3b9bcb39",
+    "title": "Rapikan komponen isi untuk mobile dan gaya Indigo Tinta",
+    "description": "Tinjau SetupWizard, SettingsPanel, komponen Postman, Database, Tugas, Salin, Prompt, PostmanPlayButton, RepoEditor, dan lainnya untuk ukuran sentuh, sisa gradien from-sun to-fe, dan rounded-full",
+    "note": "Kirim src/components/SetupWizard.tsx, src/components/SettingsPanel.tsx, src/components/PostmanPlayButton.tsx, src/components/RepoEditor.tsx, src/components/PostmanEnvPanel.tsx, src/components/PostmanToolbar.tsx",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-d9d50958",
+    "title": "Ganti nama tab project di layar sentuh",
+    "description": "Masih lewat ketuk dua kali, cari cara lebih mudah di HP misalnya tekan lama",
+    "note": "Kirim src/components/ProjectTabs.tsx",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-0413650e",
+    "title": "Bersihkan sisa Orkestrator setelah tahap 3 dihapus",
+    "description": "Cek kode, Seed, Postman Newman, dan Audit kode tidak ada lagi di tampilan, penandaan otomatis uji BE tidak bisa terpicu, RunnerCard tidak dipakai dan belum dihapus",
+    "note": "Kirim src/components/RunnerCard.tsx, src/components/BotCommandCenter.tsx, src/hooks/useOrchestrator.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-2de44a46",
+    "title": "Terminal: streaming log dan proses cucu di Windows",
+    "description": "Log baru tampil setelah perintah selesai, dan batas waktu 5 menit bisa meninggalkan proses cucu hidup di Windows",
+    "note": "Kirim src/app/api/terminal/route.ts, src/hooks/useTerminal.ts, src/components/TerminalView.tsx",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-50e32915",
+    "title": "Terminal: perketat git diff dan skrip npm",
+    "description": "git diff atau show tanpa path bisa menampilkan berkas rahasia yang ter-commit, dan npm run atau composer run menjalankan skrip apa pun tanpa daftar izin",
+    "note": "Kirim src/lib/terminalCommand.ts, src/app/api/terminal/route.ts",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-e3df4015",
+    "title": "Editor: konfirmasi pindah tab dan dukungan non-UTF-8",
+    "description": "Pindah tab project membuang perubahan belum disimpan tanpa konfirmasi, dan berkas bukan UTF-8 bisa berubah karakter saat disimpan",
+    "note": "Kirim src/components/EditorView.tsx, src/components/ProjectTabs.tsx, src/hooks/useEditor.ts, src/lib/editorFiles.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-8976a0d5",
+    "title": "Editor: buat, hapus, ganti nama berkas, tab berkas, tampilkan vendor dan next",
+    "description": "Saat ini hanya edit berkas yang sudah ada, satu berkas sekaligus, dan vendor serta .next di akar tidak tampil",
+    "note": "Kirim src/lib/editorFiles.ts, src/app/api/editor/route.ts, src/components/EditorTree.tsx, src/components/EditorView.tsx, src/hooks/useEditor.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-137e7333",
+    "title": "Perkuat keamanan Editor",
+    "description": "Setara akses menjalankan kode di VPS, token di sessionStorage terbaca skrip satu origin, env repo bot selain .env.local bisa diedit, penghitung salah login berlaku seluruh proses",
+    "note": "Kirim src/lib/editorAuth.ts, src/lib/editorFiles.ts, src/app/api/editor/route.ts, src/components/EditorLogin.tsx",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-4cb78ff4",
+    "title": "Pasang HTTPS untuk bot di VPS",
+    "description": "Tanpa HTTPS username, password, dan isi env lewat jaringan tanpa enkripsi dan tombol Tempel di Editor ditolak browser",
+    "note": "Kirim konfigurasi Nginx atau Caddy yang dipakai di VPS bila sudah ada",
+    "status": "belum",
+    "priority": "tinggi",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-c64f3cc8",
+    "title": "Tugas lama bot-tasks di repo selain pertama",
+    "description": "Tugas lama hanya muncul di repo pertama dan baru pindah ke tasks.json saat perubahan pertama, berkas lama tidak dihapus",
+    "note": "Kirim src/lib/taskStore.ts, src/app/api/tasks/route.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-50335352",
+    "title": "Penulisan tasks.json atomik",
+    "description": "Penulisan tidak atomik sehingga proses mati saat menulis bisa merusak berkas, ingatkan juga jangan menulis rahasia di tugas karena ikut ter-commit",
+    "note": "Kirim src/lib/taskStore.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-b0a14042",
+    "title": "Uji collection dengan pm.test",
+    "description": "Belum bisa diuji, menunggu collection BE yang sudah punya pm.test, termasuk be-usahaku-fondasi",
+    "note": "Kirim collection Postman di repo BE",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-b3b3b9ab",
+    "title": "Uji Play menyimpan variabel script ke env",
+    "description": "Belum bisa diuji, menunggu collection BE dengan script yang mengubah variabel",
+    "note": "Kirim collection Postman di repo BE",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:09:52.986Z"
+  },
+  {
+    "id": "t-e82b9777",
+    "title": "Penandaan otomatis uji BE dengan failedRequests nol",
+    "description": "Ditahan menunggu keputusan Anda: apakah uji BE boleh ditandai Lulus otomatis bila failedRequests sama dengan 0 setelah Newman jalan",
+    "note": "Kirim src/hooks/useOrchestrator.ts, src/lib/newmanRunner.ts",
+    "status": "belum",
+    "priority": "sedang",
+    "createdAt": "2026-12-08T01:10:19.274Z"
+  },
+  {
+    "id": "t-d00b5daf",
+    "title": "Pratinjau isi berkas sebelum Terapkan",
+    "description": "Ditahan: tampilkan isi berkas yang akan ditulis sebelum tombol Terapkan ditekan",
+    "note": "Kirim src/app/api/apply/route.ts, src/components/ApplyFilesCard.tsx, src/hooks/useOrchestrator.ts",
+    "status": "belum",
+    "priority": "rendah",
+    "createdAt": "2026-12-08T01:10:19.274Z"
   }
 ]

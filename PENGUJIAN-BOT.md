@@ -1522,3 +1522,76 @@ toast merah "Gagal menyalin" butuh izin clipboard ditolak di browser.
   - Langkah: di area kode tekan Ctrl+A, Ctrl+C, Ctrl+V, Tab, lalu Ctrl+S.
   - Hasil benar: semua bekerja seperti sebelumnya dan berkas tersimpan dengan toast.
   - Lulus: [x]
+
+## Uji: Uji di browser lewat URL
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: selesai tanpa error.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: selesai tanpa error, termasuk di `UjiRunner.tsx`.
+  - Lulus: [x]
+3. Uji lulus dari Orkestrator
+  - Langkah: Browser: jalankan uji-bot/ujiurl-1.json
+  - Hasil benar: setelah file diterapkan dan jawaban ini ditempel, klik Buka di browser. Tab baru terbuka ke halaman Tugas dengan panel di pojok kanan bawah. Enam langkah berlabel LULUS, panel berstatus LULUS, dan Orkestrator menandai nomor ini Lulus otomatis dengan log yang sama di keluaran.
+  - Lulus: [x]
+4. Uji gagal terdeteksi
+  - Langkah: Browser: jalankan uji-bot/ujiurl-2.json
+  - Hasil benar: tab baru menunjukkan langkah 3 GAGAL setelah sekitar 10 detik dan langkah 4 dilewati. Orkestrator menandai nomor ini Gagal, dan itu hasil yang benar. Setelah memastikan, tandai Lulus sendiri untuk uji ini.
+  - Lulus: [x]
+5. Pindah halaman dan lanjut setelah muat ulang
+  - Langkah: Browser: jalankan uji-bot/ujiurl-3.json
+  - Hasil benar: tab pindah dari halaman Tugas ke Buat prompt, dan langkah sesudah pindah (cek alamat dan tanpa error console) tetap jalan sampai LULUS. Orkestrator menandai nomor ini Lulus.
+  - Lulus: [x]
+6. Alamat langsung tanpa Orkestrator
+  - Langkah: Di tab biasa yang sudah login, buka alamat bot diikuti /tasks#uji=ujiurl.1 (tanpa bagian repo).
+  - Hasil benar: panel uji muncul dan menjalankan enam langkah yang sama sampai LULUS, lalu alamat tidak lagi memuat bagian #uji.
+  - Lulus: [x]
+7. Berkas bot tidak ada
+  - Langkah: Di tab biasa yang sudah login, buka alamat bot diikuti /tasks#uji=ujiurl.9
+  - Hasil benar: panel langsung berstatus GAGAL dengan pesan bahwa uji-bot/ujiurl-9.json tidak ditemukan, dan tidak ada langkah yang dijalankan.
+  - Lulus: [x]
+
+### Belum bisa diuji
+pelari tidak aktif di build production, jadi perlu `next build` dan `next start` untuk membuktikannya.
+
+## Uji: Prompt per repo
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error lint.
+  - Lulus: [x]
+3. Migrasi sekali jalan ke repo
+  - Langkah: Pastikan berkas prompts/BOT.md masih ada di folder bot. Jalankan bot lalu buka halaman Prompt di tab project BOT.
+  - Hasil benar: Prompt BOT tampil dengan isi dan versi yang sama seperti sebelumnya. Di akar repo BOT muncul berkas prompt (nama sesuai Pengaturan, bawaan PROMPT-REPO.md) berisi teks yang sama. prompts/BOT.md pindah ke prompt-backups, dan bila repo sudah punya berkas prompt lama, salinannya ada di prompt-backups.
+  - Lulus: [x]
+4. Impor masuk ke repo yang dituju
+  - Langkah: Di kartu impor, tempel prompt dengan baris pertama target: sesuai id repo kedua (mis. repo BE) lalu impor. Lihat folder kedua repo.
+  - Hasil benar: Berkas prompt di folder repo itu berisi prompt yang diimpor. Berkas prompt repo lain tidak berubah (cek jam ubah). Cadangan berkas lama ada di prompt-backups bila sebelumnya sudah ada.
+  - Lulus: [x]
+5. Update hanya menulis repo targetnya
+  - Langkah: Tempel satu blok prompt-update dengan target BOT di kartu Update, tekan Periksa lalu Terapkan. Bandingkan jam ubah berkas prompt di semua repo.
+  - Hasil benar: Hanya berkas prompt repo BOT yang berubah. Berkas prompt repo lain tidak tersentuh.
+  - Lulus: [x]
+6. Sinkron menulis ke repo yang sama
+  - Langkah: Tekan Sinkron di prompt BOT, centang satu bagian yang beda, lalu terapkan.
+  - Hasil benar: Bagian itu berubah di berkas prompt repo BOT, tanggal Diperbarui hari ini, dan cadangan tercatat.
+  - Lulus: [x]
+7. Prompt project lain terbaca dari repo-nya
+  - Langkah: Centang "Tampilkan prompt semua project" di halaman Prompt.
+  - Hasil benar: Prompt repo dari tab project lain ikut tampil, dibaca dari folder repo masing-masing.
+  - Lulus: [x]
+8. Hapus tidak hidup kembali
+  - Langkah: Hapus satu prompt yang berrepo (pakai target uji, bukan BOT), muat ulang halaman Prompt dengan centang semua project.
+  - Hasil benar: Berkas prompt di folder repo itu hilang, cadangannya ada di prompt-backups, dan prompt itu tidak muncul lagi setelah muat ulang.
+  - Lulus: [x]
+9. Target tanpa repo tetap di prompts
+  - Langkah: Impor prompt dengan baris pertama target: CANVAS.
+  - Hasil benar: Tersimpan di prompts/CANVAS.md milik bot dan tampil di daftar, seperti sebelumnya.
+  - Lulus: [x]

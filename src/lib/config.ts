@@ -6,7 +6,7 @@ import path from 'path';
 import { sanitizeConfig } from './configSanitize';
 import { DEFAULT_CONFIG } from './defaultConfig';
 import { migrateLegacy, withDerivedFields } from './repoDefaults';
-import type { BotConfig, ProjectTab } from './types';
+import type { BotConfig, ProjectTab, RepoConfig } from './types';
 
 const CONFIG_PATH = path.join(process.cwd(), 'bot-config.json');
 const PROJECTS_PATH = path.join(process.cwd(), 'bot-projects.json');
@@ -124,6 +124,14 @@ export async function readBotConfig(): Promise<BotConfig> {
 
 export async function readProjects(): Promise<ProjectsSnapshot> {
     return snapshot(await loadStore());
+}
+
+/** Repo di semua tab project; repo tab aktif didahulukan supaya menang bila id repo sama. */
+export async function readAllRepos(): Promise<RepoConfig[]> {
+    const store = await loadStore();
+    const active = activeOf(store);
+    const ordered = [active, ...store.projects.filter((p) => p.id !== active.id)];
+    return ordered.flatMap((p) => sanitizeConfig(p.config, DEFAULT_CONFIG).repos);
 }
 
 /**

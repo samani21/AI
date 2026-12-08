@@ -1,5 +1,5 @@
 // Murni (tanpa Playwright): membaca Langkah berawalan "Chrome:" menjadi daftar langkah browser.
-// Dipakai di client (validasi dan tombol) dan di server (eksekusi).
+// Dipakai di client (validasi dan tombol) dan di server (eksekusi). Daftar langkah juga dipakai berkas uji-bot.
 
 export type BrowserStep =
     | { kind: 'open'; target: string }
@@ -77,6 +77,10 @@ const RULES: Rule[] = [
     { regex: /^tanpa\s+error\s+console$/i, build: () => ({ kind: 'no-console-error' }) },
 ];
 
+function normalizePiece(piece: string): string {
+    return piece.trim().replace(/\.+$/, '').trim();
+}
+
 /** Pisahkan di titik koma yang berada di luar tanda kutip. */
 function splitSteps(text: string): string[] {
     const parts: string[] = [];
@@ -92,7 +96,7 @@ function splitSteps(text: string): string[] {
         current += ch;
     }
     parts.push(current);
-    return parts.map((p) => p.trim().replace(/\.+$/, '').trim()).filter(Boolean);
+    return parts.map(normalizePiece).filter(Boolean);
 }
 
 function parseOne(text: string): BrowserStep | string {
@@ -103,22 +107,26 @@ function parseOne(text: string): BrowserStep | string {
     return `Langkah tidak dikenali: ${text}`;
 }
 
-/** Null bila Langkah bukan uji Chrome (tidak berawalan "Chrome:"). */
-export function parseBrowserPlan(raw: string): BrowserPlan | null {
-    const text = (LANGKAH_LINE.exec(raw)?.[1] ?? '').trim().replace(CURLY_QUOTES, '"');
-    if (!CHROME_PREFIX.test(text)) return null;
-
-    const pieces = splitSteps(text.replace(CHROME_PREFIX, ''));
+/** Daftar potongan langkah (satu teks per langkah) menjadi rencana. Dipakai Chrome: dan berkas uji-bot. */
+export function parseStepList(pieces: string[], emptyMessage = 'Langkah Chrome kosong.'): BrowserPlan {
+    const cleaned = pieces.map((p) => normalizePiece(p.replace(CURLY_QUOTES, '"'))).filter(Boolean);
     const steps: PlannedStep[] = [];
     const errors: string[] = [];
 
-    if (pieces.length === 0) errors.push('Langkah Chrome kosong.');
-    if (pieces.length > MAX_BROWSER_STEPS) errors.push(`Terlalu banyak langkah (maksimal ${MAX_BROWSER_STEPS}).`);
+    if (cleaned.length === 0) errors.push(emptyMessage);
+    if (cleaned.length > MAX_BROWSER_STEPS) errors.push(`Terlalu banyak langkah (maksimal ${MAX_BROWSER_STEPS}).`);
 
-    for (const piece of pieces.slice(0, MAX_BROWSER_STEPS)) {
+    for (const piece of cleaned.slice(0, MAX_BROWSER_STEPS)) {
         const parsed = parseOne(piece);
         if (typeof parsed === 'string') errors.push(parsed);
         else steps.push({ label: piece, step: parsed });
     }
     return { steps, errors };
+}
+
+/** Null bila Langkah bukan uji Chrome (tidak berawalan "Chrome:"). */
+export function parseBrowserPlan(raw: string): BrowserPlan | null {
+    const text = (LANGKAH_LINE.exec(raw)?.[1] ?? '').trim().replace(CURLY_QUOTES, '"');
+    if (!CHROME_PREFIX.test(text)) return null;
+    return parseStepList(splitSteps(text.replace(CHROME_PREFIX, '')));
 }

@@ -5,6 +5,7 @@ import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
 import { savePostmanPath } from '@/lib/postmanStorage';
 import { planStepCommands, type TestRunResponse } from '@/lib/testCommand';
+import { callUji, parseUjiRef, sleep, ujiHash, type UjiStartResponse, type UjiStatusResponse } from '@/lib/ujiBot';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import type {
   ApiResponse,
@@ -21,6 +22,10 @@ import type {
 
 type StatusMap = Record<string, boolean>;
 type StatusState = Record<TestSide, StatusMap>;
+
+/** Batas menunggu hasil uji browser, dan jeda antar pengecekan hasil. */
+const UJI_TIMEOUT_MS = 180000;
+const UJI_POLL_MS = 1500;
 
 /** `tabId` = id tab project aktif; path koleksi hasil Terapkan disimpan untuk tab ini saja. */
 export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig, tabId: string) {
@@ -150,6 +155,67 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
       setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
     });
 
+  /** Tombol "Buka di browser": buka tab baru yang menjalankan berkas uji-bot, lalu tunggu hasilnya dikirim balik. */
+  const runUji = (repoId: string, item: ParsedTestItem) =>
+    withBusy(`UJI:${repoId}:${item.number}`, async () => {
+      const ref = parseUjiRef(item.raw);
+      if (!ref) {
+        setTerminalLogs(`Uji #${item.number} tidak punya Langkah "Browser: jalankan uji-bot/<paket>-<nomor>.json".`);
+        return;
+      }
+
+      // Tab dibuka dulu selagi masih di dalam klik supaya tidak diblokir pop-up; alamatnya diisi setelah berkas uji lolos validasi.
+      const tab = window.open('about:blank', '_blank');
+      const started = await callUji<UjiStartResponse>({
+        action: 'start',
+        tabId,
+        repoId,
+        paket: ref.paket,
+        nomor: ref.nomor,
+      });
+      if (!started.success) {
+        tab?.close();
+        setTerminalLogs(`[ERROR uji #${item.number}]\n${started.message ?? 'Berkas uji tidak bisa disiapkan.'}`);
+        return;
+      }
+
+      const url = `${window.location.origin}/${ujiHash(ref, repoId)}`;
+      if (tab) tab.location.href = url;
+      setTerminalLogs(
+        `Uji #${item.number}: ${started.judul ?? item.title} (${started.jumlahLangkah ?? 0} langkah)\n` +
+          (tab
+            ? 'Berjalan di tab baru. Menunggu hasil...\n'
+            : `Pop-up diblokir browser. Buka alamat ini di tab baru: ${url}\nMenunggu hasil...\n`),
+      );
+
+      const deadline = Date.now() + UJI_TIMEOUT_MS;
+      while (Date.now() < deadline) {
+        await sleep(UJI_POLL_MS);
+        const status = await callUji<UjiStatusResponse>({
+          action: 'status',
+          tabId,
+          repoId,
+          paket: ref.paket,
+          nomor: ref.nomor,
+        });
+        if (!status.success) {
+          setTerminalLogs(`[ERROR uji #${item.number}]\n${status.message ?? 'Hasil uji tidak bisa dibaca.'}`);
+          return;
+        }
+        if (status.done) {
+          const passed = Boolean(status.passed);
+          setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: passed }));
+          setTerminalLogs(`[Uji #${item.number} - ${passed ? 'LULUS' : 'GAGAL'}]\n${status.log ?? ''}`);
+          return;
+        }
+        if (tab?.closed) {
+          setTerminalLogs(`Tab uji #${item.number} ditutup sebelum hasil masuk. Klik Buka di browser lagi untuk mengulang.`);
+          return;
+        }
+      }
+      setTerminalLogs(`Waktu habis: hasil uji #${item.number} tidak masuk dalam ${UJI_TIMEOUT_MS / 60000} menit.`);
+    });
+
   /** Tombol Play: jalankan perintah di baris Langkah; berhasil = Lulus, gagal = Gagal. */
   const runTest = (repoId: string, item: ParsedTestItem) =>
     withBusy(`TEST:${repoId}:${item.number}`, async () => {
@@ -224,6 +290,7 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     runPostman,
     runAudit,
     runBrowser,
+    runUji,
     runTest,
     setStatus,
     markAll,

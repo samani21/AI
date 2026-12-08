@@ -1,0 +1,12 @@
+{
+  "judul": "Sengaja gagal: teks yang tidak ada di halaman",
+  "data": {
+    "teks_tidak_ada": "kalimat ini tidak ada di halaman mana pun"
+  },
+  "langkah": [
+    "buka /tasks",
+    "lihat teks \"Tambah tugas\"",
+    "lihat teks \"{{teks_tidak_ada}}\"",
+    "klik \"Tambah\""
+  ]
+}

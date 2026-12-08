@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { AuthGate } from '@/components/AuthGate';
+import { UjiRunner } from '@/components/UjiRunner';
 import './globals.css';
 
 const inter = Inter({
@@ -50,7 +51,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body className="min-h-dvh antialiased">
-        <AuthGate>{children}</AuthGate>
+        <AuthGate>
+          {children}
+          <UjiRunner />
+        </AuthGate>
       </body>
     </html>
   );

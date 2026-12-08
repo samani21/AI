@@ -1,0 +1,11 @@
+{
+  "judul": "Pindah halaman lalu lanjut setelah muat ulang",
+  "data": {},
+  "langkah": [
+    "buka /tasks",
+    "lihat teks \"Tambah tugas\"",
+    "buka /buat-prompt",
+    "lihat url \"/buat-prompt\"",
+    "tanpa error console"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "judul": "Halaman Tugas terbuka dan form bisa diisi",
+  "data": {
+    "judul_tugas": "Tugas contoh dari uji browser"
+  },
+  "langkah": [
+    "buka /tasks",
+    "lihat teks \"Tambah tugas\"",
+    "lihat teks \"Atau ketik satu tugas\"",
+    "isi \"Judul tugas\" dengan \"{{judul_tugas}}\"",
+    "lihat url \"/tasks\"",
+    "tanpa error console"
+  ]
+}
