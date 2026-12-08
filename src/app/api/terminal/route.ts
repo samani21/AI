@@ -7,14 +7,18 @@ import { resolveInside } from '@/lib/safePath';
 import {
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
+    DEFAULT_BRANCH,
     PM2_RESTART_CONFIRM_REASON,
-    PUSH_ARGS,
-    PUSH_CONFIRM_REASON,
     SECRET_EXCLUDE_PATHS,
     addArgs,
     commitArgs,
     parseAction,
     pm2RestartCommand,
+    pullArgs,
+    pullConfirmReason,
+    pushArgs,
+    pushConfirmReason,
+    validateBranchName,
     validateCommitMessage,
     validatePm2Name,
     type AddMode,
@@ -58,7 +62,7 @@ interface ExecResult {
 }
 
 /**
- * Satu langkah proses: perintah lewat shell (aksi run, build, dan pm2-restart), git tanpa shell (commit dan push),
+ * Satu langkah proses: perintah lewat shell (aksi run, build, dan pm2-restart), git tanpa shell (commit, push, dan pull),
  * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
  */
 type Step =
@@ -221,7 +225,21 @@ function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
         return { steps: [{ kind: 'shell', command: BUILD_COMMAND }], confirmReason: BUILD_CONFIRM_REASON };
     }
     if (action === 'push') {
-        return { steps: [{ kind: 'git', args: PUSH_ARGS }], confirmReason: PUSH_CONFIRM_REASON };
+        // `branch` kosong dibaca main supaya client lama tetap jalan.
+        const checked = validateBranchName(str(body.branch).trim() === '' ? DEFAULT_BRANCH : str(body.branch));
+        if (!checked.ok) throw new HttpError(400, checked.reason);
+        return {
+            steps: [{ kind: 'git', args: pushArgs(checked.branch) }],
+            confirmReason: pushConfirmReason(checked.branch),
+        };
+    }
+    if (action === 'pull') {
+        const checked = validateBranchName(str(body.branch));
+        if (!checked.ok) throw new HttpError(400, checked.reason);
+        return {
+            steps: [{ kind: 'git', args: pullArgs(checked.branch) }],
+            confirmReason: pullConfirmReason(checked.branch),
+        };
     }
     if (action === 'pm2-restart') {
         // Nama sudah dibatasi ke huruf, angka, titik, garis bawah, dan tanda hubung, jadi aman lewat shell

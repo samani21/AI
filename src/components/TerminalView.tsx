@@ -6,6 +6,7 @@ import {
     ChevronDown,
     ChevronUp,
     Copy,
+    Download,
     GitCommit,
     Hammer,
     Loader2,
@@ -27,15 +28,20 @@ import { useBotConfig } from '@/hooks/useBotConfig';
 import { useTerminal } from '@/hooks/useTerminal';
 import {
     ADD_COMMAND,
+    BRANCH_NAME_MAX,
     BUILD_COMMAND,
     BUILD_CONFIRM_REASON,
     COMMIT_MESSAGE_MAX,
+    DEFAULT_BRANCH,
     PM2_DEFAULT_PROCESS,
     PM2_NAME_MAX,
     PM2_RESTART_CONFIRM_REASON,
-    PUSH_COMMAND,
-    PUSH_CONFIRM_REASON,
     pm2RestartCommand,
+    pullCommand,
+    pullConfirmReason,
+    pushCommand,
+    pushConfirmReason,
+    validateBranchName,
     validateCommitMessage,
     validatePm2Name,
     type TerminalJob,
@@ -58,23 +64,25 @@ const STATUS_LABEL: Record<TerminalEntry['status'], string> = {
     ditolak: 'Ditolak',
 };
 
-/** Kunci localStorage untuk nama proses PM2 terakhir (satu nilai untuk browser ini). */
+/** Kunci localStorage untuk isian yang diingat (satu nilai untuk browser ini). */
 const PM2_NAME_KEY = 'bot-terminal-pm2-name';
+const PUSH_BRANCH_KEY = 'bot-terminal-push-branch';
+const PULL_BRANCH_KEY = 'bot-terminal-pull-branch';
 
-function readPm2Name(): string {
-    if (typeof window === 'undefined') return PM2_DEFAULT_PROCESS;
+function readStored(key: string, fallback: string): string {
+    if (typeof window === 'undefined') return fallback;
     try {
-        return window.localStorage.getItem(PM2_NAME_KEY) ?? PM2_DEFAULT_PROCESS;
+        return window.localStorage.getItem(key) ?? fallback;
     } catch {
-        return PM2_DEFAULT_PROCESS;
+        return fallback;
     }
 }
 
-function savePm2Name(name: string): void {
+function saveStored(key: string, value: string): void {
     try {
-        window.localStorage.setItem(PM2_NAME_KEY, name);
+        window.localStorage.setItem(key, value);
     } catch {
-        /* penyimpanan ditolak browser: nama tetap dipakai di halaman ini */
+        /* penyimpanan ditolak browser: isian tetap dipakai di halaman ini */
     }
 }
 
@@ -167,7 +175,9 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const [repoId, setRepoId] = useState(config.repos[0]?.id ?? '');
     const [command, setCommand] = useState('');
     const [commitMessage, setCommitMessage] = useState('');
-    const [pm2Name, setPm2Name] = useState(readPm2Name);
+    const [pm2Name, setPm2Name] = useState(() => readStored(PM2_NAME_KEY, PM2_DEFAULT_PROCESS));
+    const [pushBranch, setPushBranch] = useState(() => readStored(PUSH_BRANCH_KEY, DEFAULT_BRANCH));
+    const [pullBranch, setPullBranch] = useState(() => readStored(PULL_BRANCH_KEY, DEFAULT_BRANCH));
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
 
@@ -176,6 +186,8 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const canRun = repo !== undefined && verdict !== null && verdict.kind !== 'reject' && !t.busy;
     const commitCheck = validateCommitMessage(commitMessage);
     const pm2Check = validatePm2Name(pm2Name);
+    const pushCheck = validateBranchName(pushBranch);
+    const pullCheck = validateBranchName(pullBranch);
 
     /** Aksi yang perlu konfirmasi membuka dialog dulu; yang lain langsung jalan. */
     const launch = (job: TerminalJob, reason: string | null) => {
@@ -221,7 +233,17 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
 
     const changePm2Name = (value: string) => {
         setPm2Name(value);
-        savePm2Name(value);
+        saveStored(PM2_NAME_KEY, value);
+    };
+
+    const changePushBranch = (value: string) => {
+        setPushBranch(value);
+        saveStored(PUSH_BRANCH_KEY, value);
+    };
+
+    const changePullBranch = (value: string) => {
+        setPullBranch(value);
+        saveStored(PULL_BRANCH_KEY, value);
     };
 
     const restartPm2 = () => {
@@ -232,12 +254,31 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         );
     };
 
+    const pushNow = () => {
+        if (!pushCheck.ok) return;
+        launch(
+            { action: 'push', command: pushCommand(pushCheck.branch), branch: pushCheck.branch },
+            pushConfirmReason(pushCheck.branch),
+        );
+    };
+
+    const pullNow = () => {
+        if (!pullCheck.ok) return;
+        launch(
+            { action: 'pull', command: pullCommand(pullCheck.branch), branch: pullCheck.branch },
+            pullConfirmReason(pullCheck.branch),
+        );
+    };
+
     const confirmRun = async () => {
         if (!pending) return;
         const p = pending;
         setPending(null);
         const passed = await t.run(p.repoId, p.job, true);
-        if (passed && p.job.action === 'pm2-restart') show('PM2 restart selesai.');
+        if (!passed) return;
+        if (p.job.action === 'pm2-restart') show('PM2 restart selesai.');
+        if (p.job.action === 'push') show('Push selesai.');
+        if (p.job.action === 'pull') show('Pull selesai.');
     };
 
     const copyLog = async (entry: TerminalEntry) => {
@@ -390,33 +431,93 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 </Button>
                             </form>
 
+                            <div className="min-w-0 space-y-3 border-t border-line pt-4">
+                                <Field
+                                    label="Cabang push"
+                                    htmlFor="terminal-push-branch"
+                                    hint="Push mengirim commit ke origin dengan nama cabang ini dan meminta konfirmasi dulu. Cabang terakhir diingat di browser ini."
+                                >
+                                    <TextInput
+                                        id="terminal-push-branch"
+                                        className="font-mono"
+                                        value={pushBranch}
+                                        maxLength={BRANCH_NAME_MAX}
+                                        placeholder={DEFAULT_BRANCH}
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        spellCheck={false}
+                                        onChange={(e) => changePushBranch(e.target.value)}
+                                    />
+                                    {pushCheck.ok ? (
+                                        <p className="mt-1.5 font-mono text-xs break-all text-muted">
+                                            Perintah: {pushCommand(pushCheck.branch)}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-1.5 text-xs text-fail">{pushCheck.reason}</p>
+                                    )}
+                                </Field>
+                                <Button
+                                    size="md"
+                                    disabled={!pushCheck.ok || t.busy}
+                                    icon={<Upload className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={pushNow}
+                                >
+                                    Push
+                                </Button>
+                            </div>
+
+                            <div className="min-w-0 space-y-3 border-t border-line pt-4">
+                                <Field
+                                    label="Cabang pull"
+                                    htmlFor="terminal-pull-branch"
+                                    hint="Pull mengambil commit dari origin cabang ini ke cabang yang sedang aktif, hanya bila bisa digabung lurus, dan meminta konfirmasi dulu. Cabang terakhir diingat di browser ini."
+                                >
+                                    <TextInput
+                                        id="terminal-pull-branch"
+                                        className="font-mono"
+                                        value={pullBranch}
+                                        maxLength={BRANCH_NAME_MAX}
+                                        placeholder={DEFAULT_BRANCH}
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        spellCheck={false}
+                                        onChange={(e) => changePullBranch(e.target.value)}
+                                    />
+                                    {pullCheck.ok ? (
+                                        <p className="mt-1.5 font-mono text-xs break-all text-muted">
+                                            Perintah: {pullCommand(pullCheck.branch)}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-1.5 text-xs text-fail">{pullCheck.reason}</p>
+                                    )}
+                                </Field>
+                                <Button
+                                    size="md"
+                                    disabled={!pullCheck.ok || t.busy}
+                                    icon={<Download className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={pullNow}
+                                >
+                                    Pull
+                                </Button>
+                            </div>
+
                             <div className="min-w-0 border-t border-line pt-4">
                                 <p className="mb-2 text-xs text-muted">
-                                    Push mengirim commit ke origin cabang main. Build menjalankan npm run build.
-                                    Keduanya meminta konfirmasi dulu.
+                                    Build menjalankan npm run build dan meminta konfirmasi dulu.
                                 </p>
-                                <div className="flex flex-col gap-2 sm:flex-row">
-                                    <Button
-                                        size="md"
-                                        disabled={t.busy}
-                                        icon={<Upload className="size-4" aria-hidden />}
-                                        onClick={() =>
-                                            launch({ action: 'push', command: PUSH_COMMAND }, PUSH_CONFIRM_REASON)
-                                        }
-                                    >
-                                        Push ke origin main
-                                    </Button>
-                                    <Button
-                                        size="md"
-                                        disabled={t.busy}
-                                        icon={<Hammer className="size-4" aria-hidden />}
-                                        onClick={() =>
-                                            launch({ action: 'build', command: BUILD_COMMAND }, BUILD_CONFIRM_REASON)
-                                        }
-                                    >
-                                        Build proyek
-                                    </Button>
-                                </div>
+                                <Button
+                                    size="md"
+                                    disabled={t.busy}
+                                    icon={<Hammer className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={() =>
+                                        launch({ action: 'build', command: BUILD_COMMAND }, BUILD_CONFIRM_REASON)
+                                    }
+                                >
+                                    Build proyek
+                                </Button>
                             </div>
 
                             <div className="min-w-0 space-y-3 border-t border-line pt-4">

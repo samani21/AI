@@ -1,0 +1,14 @@
+{
+    "judul": "Nama cabang tidak valid ditolak di halaman",
+    "langkah": [
+        "buka /terminal",
+        "isi \"Cabang pull\" dengan \"-x bad\"",
+        "lihat teks \"Nama cabang hanya boleh\"",
+        "isi \"Cabang push\" dengan \"a..b\"",
+        "lihat teks \"Nama cabang tidak sesuai aturan penamaan git.\"",
+        "isi \"Cabang push\" dengan \"main\"",
+        "isi \"Cabang pull\" dengan \"main\"",
+        "lihat teks \"git pull --ff-only origin main\"",
+        "tanpa error console"
+    ]
+}

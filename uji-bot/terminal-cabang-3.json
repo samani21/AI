@@ -1,0 +1,17 @@
+{
+    "judul": "Isian cabang Push dan Pull tetap setelah muat ulang",
+    "langkah": [
+        "buka /terminal",
+        "isi \"Cabang push\" dengan \"dev\"",
+        "isi \"Cabang pull\" dengan \"staging\"",
+        "lihat teks \"git push origin dev\"",
+        "lihat teks \"git pull --ff-only origin staging\"",
+        "buka /terminal",
+        "lihat teks \"git push origin dev\"",
+        "lihat teks \"git pull --ff-only origin staging\"",
+        "isi \"Cabang push\" dengan \"main\"",
+        "isi \"Cabang pull\" dengan \"main\"",
+        "lihat teks \"git push origin main\"",
+        "tanpa error console"
+    ]
+}

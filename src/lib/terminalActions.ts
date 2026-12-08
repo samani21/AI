@@ -1,9 +1,9 @@
 /**
- * Aksi tombol di halaman Terminal (add, commit, push, build, pm2-restart). Murni (tanpa Node API): dipakai client untuk
+ * Aksi tombol di halaman Terminal (add, commit, push, pull, build, pm2-restart). Murni (tanpa Node API): dipakai client untuk
  * pratinjau dan server sebagai penjaga sebenarnya. Aksi ini tidak lewat isian perintah bebas,
  * jadi aturan di `terminalCommand.ts` tidak dilonggarkan.
  */
-export type TerminalAction = 'run' | 'add' | 'commit' | 'push' | 'build' | 'pm2-restart';
+export type TerminalAction = 'run' | 'add' | 'commit' | 'push' | 'pull' | 'build' | 'pm2-restart';
 
 /** Satu permintaan ke POST /api/terminal. `command` dipakai server hanya untuk aksi `run`; selain itu hanya label riwayat. */
 export interface TerminalJob {
@@ -12,22 +12,29 @@ export interface TerminalJob {
     message?: string;
     /** Nama proses PM2, hanya untuk aksi `pm2-restart`. */
     processName?: string;
+    /** Nama cabang remote, hanya untuk aksi `push` dan `pull`. */
+    branch?: string;
 }
 
 export const COMMIT_MESSAGE_MAX = 200;
 export const BUILD_COMMAND = 'npm run build';
-export const PUSH_COMMAND = 'git push origin main';
 export const ADD_COMMAND = 'git add .';
+
+export const DEFAULT_BRANCH = 'main';
+export const BRANCH_NAME_MAX = 100;
 
 export const PM2_DEFAULT_PROCESS = 'usahaku-v2-staging';
 export const PM2_NAME_MAX = 100;
 
 export const BUILD_CONFIRM_REASON =
     'npm run build menimpa folder .next milik repo. Bila server dev repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai dijalankan ulang. Build bisa memakan waktu sampai 5 menit.';
-export const PUSH_CONFIRM_REASON =
-    'Ini mengirim commit lokal cabang main ke remote origin. Pastikan commit sudah benar, karena push tidak bisa dibatalkan dari halaman ini.';
 export const PM2_RESTART_CONFIRM_REASON =
     'Proses PM2 ini akan dihentikan lalu dijalankan ulang, jadi aplikasinya tidak bisa diakses beberapa detik. Bila nama ini adalah proses bot sendiri, halaman ini akan kehilangan koneksi dan hasilnya tidak tampil.';
+
+export const pushConfirmReason = (branch: string): string =>
+    `Ini mengirim commit lokal ke remote origin cabang ${branch}. Pastikan commit dan nama cabang sudah benar, karena push tidak bisa dibatalkan dari halaman ini.`;
+export const pullConfirmReason = (branch: string): string =>
+    `Ini mengambil commit dari remote origin cabang ${branch} lalu menggabungkannya ke cabang yang sedang aktif di repo ini, hanya bila bisa digabung lurus (fast-forward). Berkas di folder repo bisa berubah, jadi simpan atau commit dulu perubahan lokal yang belum aman.`;
 
 /** Berkas rahasia berpola glob: tidak ikut di-stage walau belum ada di .gitignore. */
 const SECRET_EXCLUDE_GLOBS: readonly string[] = [
@@ -66,7 +73,16 @@ export function addArgs(mode: AddMode, unignoredPaths: readonly string[]): strin
 /** Pengecualian penuh (semua jalur rahasia), dipertahankan untuk pemakai lama. */
 export const COMMIT_ADD_ARGS: readonly string[] = addArgs('all', SECRET_EXCLUDE_PATHS);
 
-export const PUSH_ARGS: readonly string[] = ['push', 'origin', 'main'];
+export const pushArgs = (branch: string): string[] => ['push', 'origin', branch];
+export const pushCommand = (branch: string): string => `git push origin ${branch}`;
+
+/** `--ff-only`: pull tidak membuat commit gabungan dan tidak meninggalkan konflik di repo; gagal bila cabang sudah menyimpang. */
+export const pullArgs = (branch: string): string[] => ['pull', '--ff-only', 'origin', branch];
+export const pullCommand = (branch: string): string => `git pull --ff-only origin ${branch}`;
+
+/** Dipertahankan untuk pemakai lama: push ke cabang bawaan. */
+export const PUSH_ARGS: readonly string[] = pushArgs(DEFAULT_BRANCH);
+export const PUSH_COMMAND = pushCommand(DEFAULT_BRANCH);
 
 export const commitArgs = (message: string): string[] => [...GIT_QUIET_ARGS, 'commit', '-m', message];
 
@@ -81,6 +97,7 @@ export function parseAction(raw: unknown): TerminalAction | null {
         raw === 'add' ||
         raw === 'commit' ||
         raw === 'push' ||
+        raw === 'pull' ||
         raw === 'build' ||
         raw === 'pm2-restart'
     ) {
@@ -134,4 +151,38 @@ export function validatePm2Name(raw: string): Pm2NameCheck {
         return { ok: false, reason: 'Nama all tidak diizinkan karena me-restart semua proses PM2.' };
     }
     return { ok: true, name };
+}
+
+export type BranchCheck = { ok: true; branch: string } | { ok: false; reason: string };
+
+/**
+ * Nama cabang remote: huruf, angka, titik, garis bawah, tanda hubung, dan garis miring (mis. `feature/login`),
+ * diawali huruf atau angka (bukan opsi `-x`). Aturan penamaan git yang sering terlewat ikut ditolak:
+ * `..`, `//`, `/.`, akhiran `/`, `.`, atau `.lock`.
+ */
+const BRANCH_REGEX = /^[A-Za-z0-9][A-Za-z0-9._/-]*$/;
+
+export function validateBranchName(raw: string): BranchCheck {
+    const branch = raw.trim();
+    if (!branch) return { ok: false, reason: 'Tulis nama cabang dulu.' };
+    if (branch.length > BRANCH_NAME_MAX) {
+        return { ok: false, reason: `Nama cabang terlalu panjang (maksimal ${BRANCH_NAME_MAX} karakter).` };
+    }
+    if (!BRANCH_REGEX.test(branch)) {
+        return {
+            ok: false,
+            reason: 'Nama cabang hanya boleh huruf, angka, titik, garis bawah, tanda hubung, dan garis miring, diawali huruf atau angka.',
+        };
+    }
+    if (
+        branch.includes('..') ||
+        branch.includes('//') ||
+        branch.includes('/.') ||
+        branch.endsWith('/') ||
+        branch.endsWith('.') ||
+        branch.endsWith('.lock')
+    ) {
+        return { ok: false, reason: 'Nama cabang tidak sesuai aturan penamaan git.' };
+    }
+    return { ok: true, branch };
 }

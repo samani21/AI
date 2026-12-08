@@ -1679,3 +1679,26 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Ganti nama proses menjadi nama lain, refresh halaman Terminal, lihat isian, lalu kembalikan ke `usahaku-v2-staging`.
   - Hasil benar: setelah refresh, isian berisi nama yang terakhir diketik.
   - Lulus: [x]
+
+## Uji: terminal-cabang
+### BOT
+1. Typecheck lolos
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tanpa error TypeScript.
+  - Lulus: [x]
+2. Lint lolos
+  - Langkah: `npm run lint`
+  - Hasil benar: tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Isian cabang tetap setelah muat ulang
+  - Langkah: Browser: jalankan uji-bot/terminal-cabang-3.json
+  - Hasil benar: setelah halaman dimuat ulang, isian tetap `dev` (push) dan `staging` (pull), dan pratinjau perintah ikut. Di akhir uji isian dikembalikan ke `main`, jadi tidak ada yang perlu dibersihkan.
+  - Lulus: [x]
+4. Nama cabang tidak valid ditolak
+  - Langkah: Browser: jalankan uji-bot/terminal-cabang-4.json
+  - Hasil benar: pesan merah muncul untuk `-x bad` dan `a..b`, lalu isian dikembalikan ke `main` dan pratinjau pull kembali normal.
+  - Lulus: [x]
+5. Dialog konfirmasi menyebut cabang, lalu pindah halaman dan kembali
+  - Langkah: Di halaman Terminal isi Cabang push dengan `dev`, klik Push dan baca dialognya, lalu klik Batal. Buka halaman Editor, kembali ke Terminal, dan periksa isian Cabang push. Terakhir isi lagi dengan `main`.
+  - Hasil benar: dialog menampilkan `git push origin dev` dan teks "cabang dev"; setelah Batal tidak ada entri baru di riwayat; isian tetap `dev` sesudah pindah halaman. Pull di VPS dengan cabang yang ada (mis. `main`) menyelesaikan dengan kode keluar 0 atau pesan "Already up to date".
+  - Lulus: [x]
