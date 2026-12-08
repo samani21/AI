@@ -1625,3 +1625,26 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Jalankan `npm run dev`, buka Orkestrator, lalu klik "Buka di browser" pada uji yang punya langkah `buka` ke halaman lain (mis. `ujiurl-2`).
   - Hasil benar: tab baru pindah halaman lalu melanjutkan langkah berikutnya, panel di pojok layar menampilkan LULUS, dan Orkestrator menandai nomor ujinya otomatis
   - Lulus: [x]
+
+## Uji: terminal-add
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tanpa error TypeScript.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Tombol git add . berhasil
+  - Langkah: Browser: jalankan uji-bot/terminal-add-1.json
+  - Hasil benar: riwayat menampilkan `git add .` berstatus Selesai dengan "kode keluar 0". Log tidak memuat "paths are ignored" maupun peringatan CRLF. Perubahan di repo ter-stage. Pembersihan manual bila perlu: jalankan `git reset` di repo itu.
+  - Lulus: [x]
+4. Commit tidak lagi gagal karena bot-databases
+  - Langkah: Buka halaman Terminal, ubah satu berkas di repo (misalnya tambah satu baris komentar), isi pesan commit "uji: commit terminal", klik Commit.
+  - Hasil benar: riwayat berstatus Selesai dengan kode keluar 0, toast "Commit berhasil." muncul, dan log tidak memuat "paths are ignored" maupun peringatan CRLF. Commit ini dibuat sungguhan. Bila perlu dibatalkan, jalankan `git reset --soft HEAD~1` sendiri.
+  - Lulus: [x]
+5. Berkas rahasia tetap tidak ikut ter-stage
+  - Langkah: Setelah uji 3 atau 4, jalankan `git status` lewat isian Terminal, lalu periksa log.
+  - Hasil benar: tidak ada `bot-databases/`, `bot-config.json`, `bot-projects.json`, maupun berkas `.env` di daftar yang ter-stage.
+  - Lulus: [x]
