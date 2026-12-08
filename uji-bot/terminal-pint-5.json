@@ -1,0 +1,9 @@
+{
+    "judul": "Opsi pint yang tidak diizinkan ditolak",
+    "langkah": [
+        "buka /terminal",
+        "isi \"Perintah\" dengan \"php vendor/bin/pint --repair\"",
+        "lihat teks \"tidak diizinkan\"",
+        "tanpa error console"
+    ]
+}

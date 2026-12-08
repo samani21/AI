@@ -52,8 +52,8 @@ import type { BotConfig, RepoConfig, RepoStack } from '@/lib/types';
 
 const BASE_PRESETS: Record<RepoStack, string[]> = {
     node: ['npm run typecheck', 'npm run lint', 'git status'],
-    laravel: ['composer validate', 'php artisan route:list', 'git status'],
-    php: ['composer validate', 'git status'],
+    laravel: ['composer validate', 'php artisan route:list', 'php vendor/bin/pint --test', 'git status'],
+    php: ['composer validate', 'php vendor/bin/pint --test', 'git status'],
     other: ['git status'],
 };
 
@@ -180,6 +180,8 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const [pullBranch, setPullBranch] = useState(() => readStored(PULL_BRANCH_KEY, DEFAULT_BRANCH));
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
+    /** Kartu "Git dan build" bisa dibuka-tutup; isiannya tidak hilang saat ditutup karena hanya disembunyikan. */
+    const [gitOpen, setGitOpen] = useState(true);
 
     const repo = config.repos.find((r) => r.id === repoId) ?? config.repos[0];
     const verdict = command.trim() ? classifyCommand(command) : null;
@@ -330,7 +332,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             <Field
                                 label="Perintah"
                                 htmlFor="terminal-command"
-                                hint="Hanya npm, npx, node, composer, php artisan, dan git. Tanpa &&, ;, |, atau >."
+                                hint="Hanya npm, npx, node, composer, php artisan, php vendor/bin/pint, dan git. Tanpa &&, ;, |, atau >."
                             >
                                 <TextInput
                                     id="terminal-command"
@@ -381,8 +383,29 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 </Card>
 
                 {repo && (
-                    <Card title="Git dan build">
-                        <div className="space-y-5">
+                    <Card
+                        title="Git dan build"
+                        actions={
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                aria-expanded={gitOpen}
+                                aria-controls="terminal-git-panel"
+                                icon={
+                                    gitOpen ? (
+                                        <ChevronUp className="size-3.5" aria-hidden />
+                                    ) : (
+                                        <ChevronDown className="size-3.5" aria-hidden />
+                                    )
+                                }
+                                onClick={() => setGitOpen((prev) => !prev)}
+                            >
+                                {gitOpen ? 'Tutup' : 'Buka'}
+                            </Button>
+                        }
+                    >
+                        <div id="terminal-git-panel" className={gitOpen ? 'space-y-5' : 'hidden'}>
                             <div className="min-w-0">
                                 <p className="mb-2 text-xs text-muted">
                                     git add . men-stage semua perubahan di repo yang dipilih, tanpa .env dan berkas

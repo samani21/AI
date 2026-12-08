@@ -1,0 +1,9 @@
+{
+    "judul": "Pint tanpa --test meminta konfirmasi",
+    "langkah": [
+        "buka /terminal",
+        "isi \"Perintah\" dengan \"php vendor/bin/pint\"",
+        "lihat teks \"Perlu konfirmasi\"",
+        "tanpa error console"
+    ]
+}

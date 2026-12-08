@@ -10,7 +10,7 @@ export type CommandVerdict =
 export const MAX_COMMAND_LENGTH = 160;
 
 /** Alat yang boleh, argumen tanpa metakarakter shell. */
-const COMMAND_REGEX = /^(?:npm|npx|node|git|composer|php artisan)(?: [\w:@./=-]+)*$/;
+const COMMAND_REGEX = /^(?:npm|npx|node|git|composer|php artisan|php vendor\/bin\/pint)(?: [\w:@./=-]+)*$/;
 
 const SECRET_TOKEN = /\.env|bot-config|bot-projects|bot-databases|id_rsa|\.pem\b|\.key\b/i;
 const OUTSIDE_REPO = /(?:^|[=/])\.\.(?:\/|$)|^(?:\/|[a-zA-Z]:\/)|=(?:\/|[a-zA-Z]:\/)/;
@@ -25,6 +25,8 @@ const COMPOSER_DEPS_REASON = 'Perintah ini mengubah dependensi repo (composer.js
 const MIGRATE_REASON =
     'Perintah ini mengubah struktur database yang dipakai repo. Pastikan koneksi di .env mengarah ke database yang benar.';
 const SEED_REASON = 'Perintah ini mengisi atau mengubah data di database yang dipakai repo.';
+const PINT_REASON =
+    'php vendor/bin/pint tanpa --test menulis ulang berkas PHP di repo supaya sesuai gaya kode. Jalankan dulu dengan --test untuk melihat apa yang akan berubah, dan simpan atau commit perubahan lokal yang belum aman.';
 
 const OK: CommandVerdict = { kind: 'ok' };
 const reject = (reason: string): CommandVerdict => ({ kind: 'reject', reason });
@@ -132,6 +134,18 @@ function artisanVerdict(args: string[]): CommandVerdict {
     return OK;
 }
 
+// ---- php vendor/bin/pint (Laravel Pint, perapi gaya kode) ----
+/** Hanya opsi ini yang boleh; opsi lain (mis. --config=, --preset=, --repair) ditolak. Token tanpa tanda minus dianggap path. */
+const PINT_FLAGS = new Set(['--test', '--dirty', '-v']);
+
+function pintVerdict(args: string[]): CommandVerdict {
+    const bad = args.find((a) => a.startsWith('-') && !PINT_FLAGS.has(a));
+    if (bad) {
+        return reject(`Opsi pint "${bad}" tidak diizinkan. Yang boleh: --test, --dirty, dan -v, ditambah path di dalam repo.`);
+    }
+    return args.includes('--test') ? OK : confirm(PINT_REASON);
+}
+
 /** Putusan untuk satu baris perintah: boleh, perlu konfirmasi, atau ditolak beserta alasannya. */
 export function classifyCommand(raw: string): CommandVerdict {
     if (/[\r\n]/.test(raw)) return reject('Tulis satu perintah saja, tanpa baris baru.');
@@ -139,13 +153,14 @@ export function classifyCommand(raw: string): CommandVerdict {
     if (!cmd) return reject('Ketik perintah dulu.');
     if (cmd.length > MAX_COMMAND_LENGTH) return reject(`Perintah terlalu panjang (maksimal ${MAX_COMMAND_LENGTH} karakter).`);
     if (!COMMAND_REGEX.test(cmd)) {
-        return reject('Hanya npm, npx, node, composer, php artisan, dan git yang boleh, tanpa tanda &&, ;, |, >, kutip, atau karakter khusus lain.');
+        return reject('Hanya npm, npx, node, composer, php artisan, php vendor/bin/pint, dan git yang boleh, tanpa tanda &&, ;, |, >, kutip, atau karakter khusus lain.');
     }
 
     const tokens = cmd.split(' ');
-    const isArtisan = tokens[0] === 'php';
-    const tool = isArtisan ? 'artisan' : tokens[0];
-    const args = tokens.slice(isArtisan ? 2 : 1);
+    const isPhp = tokens[0] === 'php';
+    // Regex di atas menjamin kata kedua `php` hanya `artisan` atau `vendor/bin/pint`.
+    const tool = isPhp ? (tokens[1] === 'artisan' ? 'artisan' : 'pint') : tokens[0];
+    const args = tokens.slice(isPhp ? 2 : 1);
 
     for (const token of args) {
         if (SECRET_TOKEN.test(token)) return reject(`"${token}" menunjuk berkas rahasia, jadi ditolak.`);
@@ -171,6 +186,8 @@ export function classifyCommand(raw: string): CommandVerdict {
             return composerVerdict(args);
         case 'artisan':
             return artisanVerdict(args);
+        case 'pint':
+            return pintVerdict(args);
         default:
             return reject('Alat tidak dikenal.');
     }

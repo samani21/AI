@@ -1,0 +1,10 @@
+{
+    "judul": "Pint dengan --test tidak ditolak",
+    "langkah": [
+        "buka /terminal",
+        "isi \"Perintah\" dengan \"php vendor/bin/pint --test\"",
+        "tidak ada teks \"tanpa tanda\"",
+        "tidak ada teks \"Perlu konfirmasi\"",
+        "tanpa error console"
+    ]
+}
