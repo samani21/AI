@@ -1,0 +1,15 @@
+{
+    "judul": "Isian Perintah build tidak hilang saat refresh",
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "isi \"Perintah build\" dengan \"npm run build:staging\"",
+        "lihat teks \"Perintah: npm run build:staging\"",
+        "buka /terminal",
+        "klik \"Buka\"",
+        "lihat teks \"Perintah: npm run build:staging\"",
+        "isi \"Perintah build\" dengan \"npm run build\"",
+        "lihat teks \"Perintah: npm run build\"",
+        "tanpa error console"
+    ]
+}

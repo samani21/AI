@@ -9,6 +9,7 @@ import type { RepoConfig, TestSide } from '@/lib/types';
 import type { ToastVariant } from './Toast';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
+import { Field, TextInput } from './ui/Field';
 
 type StatusMap = Record<string, boolean>;
 type StripState = 'pass' | 'fail' | 'pending';
@@ -172,6 +173,9 @@ interface Props {
     statuses: Record<TestSide, StatusMap>;
     busyAction: string | null;
     report: string;
+    /** Alamat dasar uji yang diketik untuk repo aktif ('' = pakai URL dev di Pengaturan). */
+    baseUrl: string;
+    onBaseUrlChange: (repoId: string, value: string) => void;
     onTabChange: (tab: TestSide) => void;
     onRunBrowser: (repoId: string, item: ParsedTestItem) => void;
     onRunTest: (repoId: string, item: ParsedTestItem) => void;
@@ -191,6 +195,8 @@ export function TestListCard({
     statuses,
     busyAction,
     report,
+    baseUrl,
+    onBaseUrlChange,
     onTabChange,
     onRunBrowser,
     onRunTest,
@@ -209,6 +215,9 @@ export function TestListCard({
     const busy = busyAction !== null;
     const canChrome = chromeEnabled && activeRepo?.role === 'frontend';
     const logFiles = repos.map((r) => r.testLogFile).filter(Boolean);
+    // Isian alamat dasar hanya perlu bila ada uji yang membuka halaman (Chrome atau tab browser).
+    const needsBase = tests.length > 0 && (canChrome || tests.some((t) => parseUjiRef(t.raw) !== null));
+    const settingsUrl = activeRepo?.devUrl.trim() ?? '';
 
     const states: StripState[] = tests.map((t) => {
         const s = sideStatuses[t.number];
@@ -274,6 +283,28 @@ export function TestListCard({
                     </div>
                 )}
             </div>
+
+            {needsBase && activeRepo && (
+                <div className="mb-4">
+                    <Field
+                        label="Alamat dasar uji"
+                        htmlFor="uji-base-url"
+                        hint={
+                            settingsUrl
+                                ? 'Kosong = pakai URL dev repo di Pengaturan. Halaman yang dibuka mengikuti langkah buka /path di uji. Hanya localhost atau 127.0.0.1.'
+                                : 'URL dev repo di Pengaturan masih kosong. Isi di sini supaya Chrome tahu ke mana; bila kosong, tab Buka di browser memakai alamat bot ini. Hanya localhost atau 127.0.0.1.'
+                        }
+                    >
+                        <TextInput
+                            id="uji-base-url"
+                            value={baseUrl}
+                            placeholder={settingsUrl || 'http://localhost:3000'}
+                            className="font-mono text-xs"
+                            onChange={(e) => onBaseUrlChange(activeRepo.id, e.target.value)}
+                        />
+                    </Field>
+                </div>
+            )}
 
             {tests.length === 0 ? (
                 <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-line py-8 text-center">

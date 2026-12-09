@@ -22,10 +22,13 @@ export interface TerminalJob {
     processName?: string;
     /** Nama cabang remote, hanya untuk aksi `push` dan `pull`. */
     branch?: string;
+    /** Perintah build (boleh diawali variabel), hanya untuk aksi `build`. Kosong dibaca `npm run build`. */
+    buildCommand?: string;
 }
 
 export const COMMIT_MESSAGE_MAX = 200;
 export const BUILD_COMMAND = 'npm run build';
+export const BUILD_COMMAND_MAX = 300;
 export const ADD_COMMAND = 'git add .';
 
 export const DEFAULT_BRANCH = 'main';
@@ -43,8 +46,9 @@ export const ARTISAN_CACHE_COMMANDS: readonly string[] = [
 ];
 export const ARTISAN_CACHE_LABEL = 'php artisan optimize:clear, config:cache, route:cache, view:cache';
 
-export const BUILD_CONFIRM_REASON =
-    'npm run build menimpa folder .next milik repo. Bila server dev repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai dijalankan ulang. Build bisa memakan waktu sampai 5 menit.';
+export const buildConfirmReason = (command: string): string =>
+    `${command} akan dijalankan di folder repo ini dan bisa menimpa hasil build (misalnya folder .next). Bila server dev repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai dijalankan ulang. Perintah bisa memakan waktu sampai 5 menit.`;
+export const BUILD_CONFIRM_REASON = buildConfirmReason(BUILD_COMMAND);
 export const PM2_RESTART_CONFIRM_REASON =
     'Proses PM2 ini akan dihentikan lalu dijalankan ulang, jadi aplikasinya tidak bisa diakses beberapa detik. Bila nama ini adalah proses bot sendiri, halaman ini akan kehilangan koneksi dan hasilnya tidak tampil.';
 export const ARTISAN_CACHE_CONFIRM_REASON =
@@ -145,6 +149,114 @@ export function validateCommitMessage(raw: string): CommitMessageCheck {
         return { ok: false, reason: `Pesan commit terlalu panjang (maksimal ${COMMIT_MESSAGE_MAX} karakter).` };
     }
     return { ok: true, message };
+}
+
+/**
+ * Hasil pemeriksaan perintah build.
+ * `command` = bagian yang dijalankan (tanpa variabel), `env` = variabel yang dipasang ke proses,
+ * `display` = teks lengkap (variabel + perintah) untuk pratinjau, konfirmasi, dan riwayat.
+ */
+export interface BuildCommandOk {
+    ok: true;
+    command: string;
+    env: Record<string, string>;
+    display: string;
+}
+export type BuildCommandCheck = BuildCommandOk | { ok: false; reason: string };
+
+/** Tiap kata hanya huruf, angka, dan : @ . / = _ -, jadi aman ditulis ke baris perintah shell. */
+const BUILD_TOKEN_REGEX = /^[\w:@./=-]+$/;
+const BUILD_SECRET_TOKEN = /\.env|bot-config|bot-projects|bot-databases|id_rsa|\.pem\b|\.key\b/i;
+const BUILD_OUTSIDE_REPO = /(?:^|[=/])\.\.(?:\/|$)|^(?:\/|[a-zA-Z]:\/)|=(?:\/|[a-zA-Z]:\/)/;
+const BUILD_URL_TOKEN = /:\/\/|^git\+|^github:/i;
+const BUILD_LONG_RUNNING = /(?:^|[:-])(?:dev|serve|start|watch|watchall|preview|storybook)(?:$|[:-])/i;
+
+/** Variabel di depan perintah, mis. `NODE_ENV=production`. Hanya nama di daftar ini yang boleh. */
+const ENV_ASSIGN_REGEX = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
+const ENV_NAME_ALLOWED = /^(?:NEXT_PUBLIC_[A-Z0-9_]+|NEXT_TELEMETRY_DISABLED|NODE_ENV)$/;
+const ENV_VALUE_REGEX = /^[\w:@./-]{1,200}$/;
+const NODE_ENV_VALUES: readonly string[] = ['production', 'development', 'test'];
+const MAX_BUILD_ENV = 5;
+
+/** Skrip pendek `pnpm build` atau `pnpm build:staging`; subperintah pnpm lain (install, add, dlx) tidak lolos. */
+const PNPM_BUILD_SHORTHAND = /^build(?:[:-][\w:-]+)?$/;
+
+const BUILD_FORMAT_REASON =
+    'Perintah build hanya boleh npm run <skrip>, pnpm run <skrip>, pnpm build, composer run <skrip>, atau npx next build, dan boleh diawali variabel NODE_ENV, NEXT_TELEMETRY_DISABLED, atau NEXT_PUBLIC_*.';
+
+const buildFail = (reason: string): BuildCommandCheck => ({ ok: false, reason });
+
+/**
+ * Perintah build yang boleh: `npm run <skrip>`, `pnpm run <skrip>`, `pnpm build`, `composer run <skrip>` (atau `run-script`),
+ * dan `npx next build`, masing-masing boleh diikuti argumen dan diawali variabel dari daftar di atas.
+ * Tanpa metakarakter shell, tanpa skrip server atau watch, tanpa berkas rahasia, path luar repo, atau URL.
+ * Kosong ditangani pemanggil (server membacanya `npm run build`).
+ */
+export function validateBuildCommand(raw: string): BuildCommandCheck {
+    if (/[\r\n]/.test(raw)) return buildFail('Perintah build satu baris saja.');
+    const text = raw.trim().replace(/\s+/g, ' ');
+    if (!text) return buildFail('Tulis perintah build dulu.');
+    if (text.length > BUILD_COMMAND_MAX) {
+        return buildFail(`Perintah build terlalu panjang (maksimal ${BUILD_COMMAND_MAX} karakter).`);
+    }
+
+    const tokens = text.split(' ');
+    if (!tokens.every((t) => BUILD_TOKEN_REGEX.test(t))) {
+        return buildFail('Perintah build tidak boleh memakai &&, ;, |, >, kutip, atau karakter khusus lain.');
+    }
+
+    // Variabel di depan: dipisah dari perintah dan nanti dipasang lewat opsi proses, bukan ditulis ke shell.
+    const env: Record<string, string> = {};
+    let index = 0;
+    while (index < tokens.length) {
+        const match = ENV_ASSIGN_REGEX.exec(tokens[index]);
+        if (!match) break;
+        const name = match[1];
+        const value = match[2];
+        if (!ENV_NAME_ALLOWED.test(name)) {
+            return buildFail(`Variabel ${name} tidak diizinkan di perintah build. Yang boleh: NODE_ENV, NEXT_TELEMETRY_DISABLED, dan NEXT_PUBLIC_*.`);
+        }
+        if (Object.keys(env).includes(name)) return buildFail(`Variabel ${name} ditulis dua kali.`);
+        if (!ENV_VALUE_REGEX.test(value)) {
+            return buildFail(`Nilai variabel ${name} harus diisi dan hanya huruf, angka, dan tanda _ : @ . / -.`);
+        }
+        if (BUILD_SECRET_TOKEN.test(value)) return buildFail(`Nilai variabel ${name} menunjuk berkas rahasia, jadi ditolak.`);
+        if (name === 'NODE_ENV' && !NODE_ENV_VALUES.includes(value)) {
+            return buildFail('NODE_ENV hanya boleh production, development, atau test.');
+        }
+        env[name] = value;
+        index += 1;
+        if (Object.keys(env).length > MAX_BUILD_ENV) {
+            return buildFail(`Variabel di depan perintah maksimal ${MAX_BUILD_ENV}.`);
+        }
+    }
+
+    const rest = tokens.slice(index);
+    if (rest.length === 0) return buildFail('Tulis perintah build setelah variabel, misalnya pnpm build.');
+
+    const [tool, sub = '', target = ''] = rest;
+    const viaRunner =
+        ((tool === 'npm' || tool === 'pnpm') && sub === 'run') ||
+        (tool === 'composer' && (sub === 'run' || sub === 'run-script'));
+    const viaPnpmShort = tool === 'pnpm' && PNPM_BUILD_SHORTHAND.test(sub);
+    const viaNext = tool === 'npx' && sub === 'next' && target === 'build';
+    if (!viaRunner && !viaPnpmShort && !viaNext) return buildFail(BUILD_FORMAT_REASON);
+    if (viaRunner && (!target || target.startsWith('-'))) {
+        return buildFail('Tulis nama skrip setelah run, misalnya npm run build.');
+    }
+
+    for (const token of rest.slice(1)) {
+        if (BUILD_SECRET_TOKEN.test(token)) return buildFail(`"${token}" menunjuk berkas rahasia, jadi ditolak.`);
+        if (BUILD_OUTSIDE_REPO.test(token)) return buildFail(`"${token}" menunjuk ke luar folder repo, jadi ditolak.`);
+        if (BUILD_URL_TOKEN.test(token)) return buildFail(`"${token}" berupa alamat luar, jadi ditolak.`);
+        if (BUILD_LONG_RUNNING.test(token)) {
+            return buildFail(`"${token}" berjalan terus (server atau watch), jadi tidak bisa dijalankan di sini.`);
+        }
+    }
+
+    const command = rest.join(' ');
+    const display = [...Object.entries(env).map(([k, v]) => `${k}=${v}`), command].join(' ');
+    return { ok: true, command, env, display };
 }
 
 export type Pm2NameCheck = { ok: true; name: string } | { ok: false; reason: string };

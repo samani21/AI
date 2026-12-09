@@ -233,6 +233,8 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
               statuses={bot.statuses}
               busyAction={bot.busyAction}
               report={report}
+              baseUrl={bot.baseUrls[activeTab] ?? ''}
+              onBaseUrlChange={bot.setBaseUrl}
               onTabChange={setChosenTab}
               onRunBrowser={bot.runBrowser}
               onRunTest={bot.runTest}

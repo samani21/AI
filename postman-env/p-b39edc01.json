@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "envs": {
+    "local": [
+      {
+        "key": "master_bank_id",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY3Njk0MDQsImV4cCI6MTc5Njc3MDMwNCwibmJmIjoxNzk2NzY5NDA0LCJqdGkiOiJRUk5rSFF3Q1JOd1VaVnpyIiwic3ViIjoiMzU3IiwicHJ2IjoiMjNiZDVjODk0OWY2MDBhZGIzOWU3MDFjNDAwODcyZGI3YTU5NzZmNyJ9.pJy6KHLdmRmqaBiOG66ncNJx8QyImDHdAY91NQoD7C0",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "new_password",
+        "value": "BaruAman123",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email",
+        "value": "Eksloba21@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "base_url",
+        "value": "https://staging-api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      }
+    ]
+  },
+  "login": {
+    "postmanRelPath": "postman/Usahaku Store.postman_collection.json",
+    "requestKey": "0/1/0",
+    "requestName": "Login",
+    "identity": {
+      "field": "email",
+      "envVar": "email"
+    },
+    "password": {
+      "field": "password",
+      "envVar": "password"
+    },
+    "maps": [
+      {
+        "path": "data.access_token",
+        "envVar": "token"
+      }
+    ]
+  }
+}

@@ -48,6 +48,7 @@ export function useTerminal(tabId: string) {
                 message: job.message,
                 processName: job.processName,
                 branch: job.branch,
+                buildCommand: job.buildCommand,
                 confirm,
             });
             if (!res.success) {

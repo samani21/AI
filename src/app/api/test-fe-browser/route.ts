@@ -1,5 +1,6 @@
 import { chromium } from 'playwright';
 import type { Browser, ConsoleMessage, Page, Request as PwRequest } from 'playwright';
+import { cleanBaseUrl, isLocalBaseUrl } from '@/lib/baseUrl';
 import { parseBrowserPlan } from '@/lib/browserSteps';
 import { readBotConfig } from '@/lib/config';
 import { runBrowserSteps } from '@/lib/feStepRunner';
@@ -77,11 +78,13 @@ interface BrowserTestBody {
   testStepText: string;
   /** Id repo yang diuji; dipakai untuk memilih URL dev. Kosong = URL FE bawaan. */
   repoId?: string;
+  /** Alamat dasar dari isian Orkestrator. Bila ada, menggantikan URL dev repo; hanya localhost atau 127.0.0.1. */
+  baseUrl?: string;
 }
 
 export async function POST(req: Request) {
   try {
-    const { testTitle, testStepText, repoId } = (await req.json()) as BrowserTestBody;
+    const { testTitle, testStepText, repoId, baseUrl } = (await req.json()) as BrowserTestBody;
     const config = await readBotConfig();
 
     if (!config.features.chrome) {
@@ -91,11 +94,24 @@ export async function POST(req: Request) {
       });
     }
     const repo = repoId ? config.repos.find((r) => r.id === repoId) : undefined;
-    const targetUrl = repo?.devUrl || config.feUrl;
+    let targetUrl = repo?.devUrl || config.feUrl;
+
+    const override = typeof baseUrl === 'string' ? baseUrl.trim() : '';
+    if (override) {
+      const clean = cleanBaseUrl(override);
+      if (!clean || !isLocalBaseUrl(clean)) {
+        return fail('Alamat dasar uji tidak valid.', 400, {
+          passed: false,
+          log: 'Alamat dasar uji harus berupa http atau https ke localhost atau 127.0.0.1, mis. localhost:3000.',
+        });
+      }
+      targetUrl = clean;
+    }
+
     if (!targetUrl) {
       return fail('URL halaman uji belum diisi.', 400, {
         passed: false,
-        log: 'Isi "URL dev / halaman uji" pada repo frontend di Pengaturan.',
+        log: 'Isi "URL dev / halaman uji" pada repo frontend di Pengaturan, atau ketik Alamat dasar uji di Orkestrator.',
       });
     }
 

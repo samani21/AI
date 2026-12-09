@@ -33,18 +33,20 @@ import {
     ARTISAN_CACHE_LABEL,
     BRANCH_NAME_MAX,
     BUILD_COMMAND,
-    BUILD_CONFIRM_REASON,
+    BUILD_COMMAND_MAX,
     COMMIT_MESSAGE_MAX,
     DEFAULT_BRANCH,
     PM2_DEFAULT_PROCESS,
     PM2_NAME_MAX,
     PM2_RESTART_CONFIRM_REASON,
+    buildConfirmReason,
     pm2RestartCommand,
     pullCommand,
     pullConfirmReason,
     pushCommand,
     pushConfirmReason,
     validateBranchName,
+    validateBuildCommand,
     validateCommitMessage,
     validatePm2Name,
     type TerminalJob,
@@ -71,6 +73,7 @@ const STATUS_LABEL: Record<TerminalEntry['status'], string> = {
 const PM2_NAME_KEY = 'bot-terminal-pm2-name';
 const PUSH_BRANCH_KEY = 'bot-terminal-push-branch';
 const PULL_BRANCH_KEY = 'bot-terminal-pull-branch';
+const BUILD_COMMAND_KEY = 'bot-terminal-build-command';
 
 function readStored(key: string, fallback: string): string {
     if (typeof window === 'undefined') return fallback;
@@ -181,6 +184,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const [pm2Name, setPm2Name] = useState(() => readStored(PM2_NAME_KEY, PM2_DEFAULT_PROCESS));
     const [pushBranch, setPushBranch] = useState(() => readStored(PUSH_BRANCH_KEY, DEFAULT_BRANCH));
     const [pullBranch, setPullBranch] = useState(() => readStored(PULL_BRANCH_KEY, DEFAULT_BRANCH));
+    const [buildCommand, setBuildCommand] = useState(() => readStored(BUILD_COMMAND_KEY, BUILD_COMMAND));
     const [pending, setPending] = useState<PendingRun | null>(null);
     const [openMap, setOpenMap] = useState<Record<number, boolean>>({});
     /** Kartu "Git dan build" tertutup saat halaman dibuka dan bisa dibuka-tutup; isiannya tidak hilang karena hanya disembunyikan. */
@@ -193,6 +197,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const pm2Check = validatePm2Name(pm2Name);
     const pushCheck = validateBranchName(pushBranch);
     const pullCheck = validateBranchName(pullBranch);
+    const buildCheck = validateBuildCommand(buildCommand);
 
     /** Aksi yang perlu konfirmasi membuka dialog dulu; yang lain langsung jalan. */
     const launch = (job: TerminalJob, reason: string | null) => {
@@ -251,6 +256,11 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         saveStored(PULL_BRANCH_KEY, value);
     };
 
+    const changeBuildCommand = (value: string) => {
+        setBuildCommand(value);
+        saveStored(BUILD_COMMAND_KEY, value);
+    };
+
     const restartPm2 = () => {
         if (!pm2Check.ok) return;
         launch(
@@ -275,6 +285,14 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         );
     };
 
+    const buildNow = () => {
+        if (!buildCheck.ok) return;
+        launch(
+            { action: 'build', command: buildCheck.display, buildCommand: buildCheck.display },
+            buildConfirmReason(buildCheck.display),
+        );
+    };
+
     const rebuildCache = () => {
         launch({ action: 'artisan-cache', command: ARTISAN_CACHE_LABEL }, ARTISAN_CACHE_CONFIRM_REASON);
     };
@@ -288,6 +306,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (p.job.action === 'pm2-restart') show('PM2 restart selesai.');
         if (p.job.action === 'push') show('Push selesai.');
         if (p.job.action === 'pull') show('Pull selesai.');
+        if (p.job.action === 'build') show('Build selesai.');
         if (p.job.action === 'artisan-cache') show('Cache Laravel selesai dibangun ulang.');
     };
 
@@ -456,18 +475,37 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 </Button>
                             </div>
 
-                            <div className="min-w-0 border-t border-line pt-4">
-                                <p className="mb-2 text-xs text-muted">
-                                    Build menjalankan npm run build dan meminta konfirmasi dulu.
-                                </p>
+                            <div className="min-w-0 space-y-3 border-t border-line pt-4">
+                                <Field
+                                    label="Perintah build"
+                                    htmlFor="terminal-build-command"
+                                    hint="Build menjalankan perintah ini di repo yang dipilih dan meminta konfirmasi dulu. Boleh npm run <skrip>, pnpm build, composer run <skrip>, atau npx next build, dan boleh diawali NODE_ENV, NEXT_TELEMETRY_DISABLED, atau NEXT_PUBLIC_*. Perintah terakhir diingat di browser ini."
+                                >
+                                    <TextInput
+                                        id="terminal-build-command"
+                                        className="font-mono"
+                                        value={buildCommand}
+                                        maxLength={BUILD_COMMAND_MAX}
+                                        placeholder={BUILD_COMMAND}
+                                        autoCapitalize="off"
+                                        autoCorrect="off"
+                                        spellCheck={false}
+                                        onChange={(e) => changeBuildCommand(e.target.value)}
+                                    />
+                                    {buildCheck.ok ? (
+                                        <p className="mt-1.5 font-mono text-xs break-all text-muted">
+                                            Perintah: {buildCheck.display}
+                                        </p>
+                                    ) : (
+                                        <p className="mt-1.5 text-xs text-fail">{buildCheck.reason}</p>
+                                    )}
+                                </Field>
                                 <Button
                                     size="md"
-                                    disabled={t.busy}
+                                    disabled={!buildCheck.ok || t.busy}
                                     icon={<Hammer className="size-4" aria-hidden />}
                                     className="w-full sm:w-auto"
-                                    onClick={() =>
-                                        launch({ action: 'build', command: BUILD_COMMAND }, BUILD_CONFIRM_REASON)
-                                    }
+                                    onClick={buildNow}
                                 >
                                     Build proyek
                                 </Button>

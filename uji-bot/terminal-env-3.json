@@ -1,0 +1,18 @@
+{
+    "judul": "Perintah build dengan variabel dan pnpm diterima dan tersimpan saat refresh",
+    "data": {
+        "perintah": "NEXT_PUBLIC_UJI_ENABLED=true NODE_ENV=production pnpm build"
+    },
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "isi \"Perintah build\" dengan \"{{perintah}}\"",
+        "lihat teks \"Perintah: NEXT_PUBLIC_UJI_ENABLED=true NODE_ENV=production pnpm build\"",
+        "buka /terminal",
+        "klik \"Buka\"",
+        "lihat teks \"Perintah: NEXT_PUBLIC_UJI_ENABLED=true NODE_ENV=production pnpm build\"",
+        "isi \"Perintah build\" dengan \"npm run build\"",
+        "lihat teks \"Perintah: npm run build\"",
+        "tanpa error console"
+    ]
+}

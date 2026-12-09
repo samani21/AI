@@ -1,0 +1,14 @@
+{
+    "judul": "Perintah build server atau di luar daftar ditolak",
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "isi \"Perintah build\" dengan \"npm run dev\"",
+        "lihat teks \"berjalan terus\"",
+        "isi \"Perintah build\" dengan \"npm install lodash\"",
+        "lihat teks \"hanya boleh\"",
+        "isi \"Perintah build\" dengan \"npm run build\"",
+        "lihat teks \"Perintah: npm run build\"",
+        "tanpa error console"
+    ]
+}

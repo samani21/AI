@@ -8,11 +8,11 @@ import {
     ARTISAN_CACHE_COMMANDS,
     ARTISAN_CACHE_CONFIRM_REASON,
     BUILD_COMMAND,
-    BUILD_CONFIRM_REASON,
     DEFAULT_BRANCH,
     PM2_RESTART_CONFIRM_REASON,
     SECRET_EXCLUDE_PATHS,
     addArgs,
+    buildConfirmReason,
     commitArgs,
     parseAction,
     pm2RestartCommand,
@@ -21,6 +21,7 @@ import {
     pushArgs,
     pushConfirmReason,
     validateBranchName,
+    validateBuildCommand,
     validateCommitMessage,
     validatePm2Name,
     type AddMode,
@@ -66,9 +67,11 @@ interface ExecResult {
 /**
  * Satu langkah proses: perintah lewat shell (aksi run, build, pm2-restart, dan artisan-cache), git tanpa shell (commit, push, dan pull),
  * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
+ * Langkah shell boleh membawa `env` (variabel tambahan yang dipasang ke proses, bukan ditulis ke baris shell)
+ * dan `label` (teks untuk riwayat bila berbeda dari perintahnya).
  */
 type Step =
-    | { kind: 'shell'; command: string }
+    | { kind: 'shell'; command: string; env?: Readonly<Record<string, string>>; label?: string }
     | { kind: 'git'; args: readonly string[] }
     | { kind: 'add'; mode: AddMode };
 
@@ -133,16 +136,18 @@ function finishLog(parts: string[]): string {
 }
 
 function labelOf(step: Step): string {
-    if (step.kind === 'shell') return step.command;
+    if (step.kind === 'shell') return step.label ?? step.command;
     if (step.kind === 'add') return step.mode === 'dot' ? 'git add .' : 'git add -A';
     const shown = step.args.filter((a, i, all) => a !== '-c' && all[i - 1] !== '-c');
     return `git ${shown.join(' ')}`;
 }
 
 function spawnStep(step: RunnableStep, cwd: string) {
+    // Variabel tambahan (mis. NODE_ENV untuk build) dipasang setelah penyaringan childEnv, jadi nilai eksplisit dari pemakai tetap berlaku.
+    const env = step.kind === 'shell' && step.env ? { ...childEnv(), ...step.env } : childEnv();
     const options = {
         cwd,
-        env: childEnv(),
+        env,
         timeout: TIMEOUT_MS,
         maxBuffer: MAX_BUFFER,
         windowsHide: true,
@@ -249,7 +254,16 @@ async function runSteps(steps: Step[], cwd: string, combine: boolean): Promise<E
 /** Susun langkah dan alasan konfirmasi. Semua isian dari client diperiksa ulang di sini. */
 function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
     if (action === 'build') {
-        return { steps: [{ kind: 'shell', command: BUILD_COMMAND }], confirmReason: BUILD_CONFIRM_REASON };
+        // `buildCommand` kosong dibaca `npm run build` supaya client lama tetap jalan.
+        const rawBuild = str(body.buildCommand);
+        const checked = validateBuildCommand(rawBuild.trim() === '' ? BUILD_COMMAND : rawBuild);
+        if (!checked.ok) throw new HttpError(400, checked.reason);
+        // Kata perintah sudah dibatasi ke huruf, angka, dan : @ . / = _ -. Variabel di depan tidak ikut ke baris shell:
+        // dipasang lewat opsi `env` proses, jadi jalan sama di Windows dan Linux.
+        return {
+            steps: [{ kind: 'shell', command: checked.command, env: checked.env, label: checked.display }],
+            confirmReason: buildConfirmReason(checked.display),
+        };
     }
     if (action === 'artisan-cache') {
         // Daftar perintah tetap di server: tidak ada isian dari client yang ikut ke shell.

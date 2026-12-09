@@ -1733,3 +1733,33 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
   - Langkah: Jalankan tombol cache di repo yang bukan Laravel (mis. repo Node), lalu konfirmasi.
   - Hasil benar: entri riwayat berstatus Gagal, log hanya memuat perintah pertama dengan pesan error dan baris "Berhenti: ... gagal, perintah berikutnya tidak dijalankan.", tanpa toast sukses.
   - Lulus: [x]
+
+## Uji: Perintah build dengan variabel dan pnpm
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tanpa error TypeScript.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Variabel dan pnpm diterima, tersimpan saat refresh
+  - Langkah: Browser: jalankan uji-bot/terminal-env-3.json
+  - Hasil benar: pratinjau menampilkan perintah lengkap dengan variabelnya, dan tetap sama setelah halaman dimuat ulang. Isian dikembalikan ke `npm run build` di akhir uji, jadi tidak ada yang perlu dibersihkan.
+  - Lulus: [x]
+4. Variabel dan perintah yang tidak diizinkan ditolak di halaman
+  - Langkah: Browser: jalankan uji-bot/terminal-env-4.json
+  - Hasil benar: `PATH`, `NODE_ENV=staging`, `pnpm install`, dan variabel tanpa perintah masing-masing menampilkan pesan penolakan, lalu pratinjau normal lagi setelah isian dikembalikan.
+  - Lulus: [x]
+5. Build memakai variabel dan tampil lengkap di riwayat
+  - Langkah: Buka halaman Terminal, buka kartu "Git dan build", isi Perintah build dengan "NEXT_PUBLIC_UJI_ENABLED=true npm run typecheck", klik Build proyek, lalu konfirmasi di dialog. Setelah selesai, kembalikan isian ke "npm run build".
+  - Hasil benar: dialog dan riwayat menampilkan "NEXT_PUBLIC_UJI_ENABLED=true npm run typecheck" lengkap, status Selesai, dan toast "Build selesai." muncul.
+  - Lulus: [x]
+6. Server memeriksa ulang variabel dan perintah
+  - Langkah: Kirim `POST /api/terminal` dengan `action: 'build'` lewat alat uji API (header `x-bot-token`) tiga kali: `buildCommand: 'PATH=/tmp npm run build'`, `buildCommand: 'NEXT_PUBLIC_A=1 npm run dev'`, dan `buildCommand: 'NODE_ENV=production pnpm build'` tanpa `confirm`.
+  - Hasil benar: dua yang pertama dijawab 400 (variabel tidak diizinkan, skrip berjalan terus). Yang ketiga dijawab 409 `needsConfirm` dan alasannya menyebut "NODE_ENV=production pnpm build".
+  - Lulus: [x]
+
+### Belum bisa diuji
+butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sungguhan di VPS.

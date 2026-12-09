@@ -1,0 +1,18 @@
+{
+    "judul": "Variabel dan perintah build yang tidak diizinkan ditolak",
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "isi \"Perintah build\" dengan \"PATH=/tmp npm run build\"",
+        "lihat teks \"Variabel PATH tidak diizinkan\"",
+        "isi \"Perintah build\" dengan \"NODE_ENV=staging npm run build\"",
+        "lihat teks \"NODE_ENV hanya boleh\"",
+        "isi \"Perintah build\" dengan \"NEXT_PUBLIC_A=true pnpm install\"",
+        "lihat teks \"hanya boleh npm run\"",
+        "isi \"Perintah build\" dengan \"NEXT_PUBLIC_A=true NODE_ENV=production\"",
+        "lihat teks \"Tulis perintah build setelah variabel\"",
+        "isi \"Perintah build\" dengan \"npm run build\"",
+        "lihat teks \"Perintah: npm run build\"",
+        "tanpa error console"
+    ]
+}

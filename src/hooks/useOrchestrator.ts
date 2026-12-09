@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { cleanBaseUrl, isLocalBaseUrl } from '@/lib/baseUrl';
 import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
 import { savePostmanPath } from '@/lib/postmanStorage';
@@ -27,6 +28,13 @@ type StatusState = Record<TestSide, StatusMap>;
 const UJI_TIMEOUT_MS = 180000;
 const UJI_POLL_MS = 1500;
 
+interface OverrideCheck {
+  /** Alamat rapi dari isian Orkestrator; null bila isian kosong atau tidak valid. */
+  url: string | null;
+  /** Pesan salah; kosong bila isian kosong atau valid. */
+  error: string;
+}
+
 /** `tabId` = id tab project aktif; path koleksi hasil Terapkan disimpan untuk tab ini saja. */
 export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig, tabId: string) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -35,12 +43,27 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
   const [auditResults, setAuditResults] = useState<Record<string, AuditRuleResult[]>>({});
   const [postmanResults, setPostmanResults] = useState<PostmanSummary | null>(null);
   const [statuses, setStatuses] = useState<StatusState>({});
+  // Alamat dasar uji per repo yang diketik di Orkestrator. Kosong = pakai URL dev repo di Pengaturan.
+  const [baseUrls, setBaseUrls] = useState<Record<string, string>>({});
 
   const postmanFile = useMemo(() => parsed.files.find((f) => f.target === 'POSTMAN'), [parsed.files]);
   const repoName = (id: string) => config.repos.find((r) => r.id === id)?.name ?? id;
 
   const setSideStatuses = (side: TestSide, updater: (prev: StatusMap) => StatusMap) =>
     setStatuses((prev) => ({ ...prev, [side]: updater(prev[side] ?? {}) }));
+
+  const setBaseUrl = (repoId: string, value: string) => setBaseUrls((prev) => ({ ...prev, [repoId]: value }));
+
+  /** Periksa isian alamat dasar: kosong dibiarkan, selain localhost atau 127.0.0.1 ditolak. */
+  const checkOverride = (repoId: string): OverrideCheck => {
+    const raw = (baseUrls[repoId] ?? '').trim();
+    if (!raw) return { url: null, error: '' };
+    const clean = cleanBaseUrl(raw);
+    if (!clean || !isLocalBaseUrl(clean)) {
+      return { url: null, error: 'Alamat dasar uji harus berupa http atau https ke localhost atau 127.0.0.1, mis. localhost:3000.' };
+    }
+    return { url: clean, error: '' };
+  };
 
   /** Satu tempat untuk busy-state + penanganan error jaringan. */
   const withBusy = async (key: string, task: () => Promise<void>) => {
@@ -145,11 +168,21 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
 
   const runBrowser = (repoId: string, item: ParsedTestItem) =>
     withBusy(`CHROME:${repoId}:${item.number}`, async () => {
-      setTerminalLogs(`Membuka Chrome untuk uji #${item.number}: ${item.title}...\nBila diminta login, login manual di jendela Chrome.\n`);
+      const override = checkOverride(repoId);
+      if (override.error) {
+        setTerminalLogs(`[ERROR uji #${item.number}]\n${override.error}`);
+        return;
+      }
+      setTerminalLogs(
+        `Membuka Chrome untuk uji #${item.number}: ${item.title}...\n` +
+          (override.url ? `Alamat dasar: ${override.url}\n` : '') +
+          'Bila diminta login, login manual di jendela Chrome.\n',
+      );
       const data = await postJson<BrowserTestResponse>('/api/test-fe-browser', {
         testTitle: item.title,
         testStepText: item.raw,
         repoId,
+        baseUrl: override.url ?? undefined,
       });
       setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: Boolean(data.passed) }));
       setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
@@ -163,6 +196,15 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
         setTerminalLogs(`Uji #${item.number} tidak punya Langkah "Browser: jalankan uji-bot/<paket>-<nomor>.json".`);
         return;
       }
+
+      const override = checkOverride(repoId);
+      if (override.error) {
+        setTerminalLogs(`[ERROR uji #${item.number}]\n${override.error}`);
+        return;
+      }
+      // Urutan alamat: isian Orkestrator, URL dev repo di Pengaturan, lalu alamat bot ini (perilaku lama).
+      const repoUrl = cleanBaseUrl(config.repos.find((r) => r.id === repoId)?.devUrl ?? '');
+      const base = override.url ?? repoUrl ?? window.location.origin;
 
       // Tab dibuka dulu selagi masih di dalam klik supaya tidak diblokir pop-up; alamatnya diisi setelah berkas uji lolos validasi.
       const tab = window.open('about:blank', '_blank');
@@ -179,13 +221,14 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
         return;
       }
 
-      const url = `${window.location.origin}/${ujiHash(ref, repoId)}`;
+      const url = `${base}/${ujiHash(ref, repoId)}`;
       if (tab) tab.location.href = url;
       setTerminalLogs(
         `Uji #${item.number}: ${started.judul ?? item.title} (${started.jumlahLangkah ?? 0} langkah)\n` +
+          `Alamat tab: ${url}\n` +
           (tab
             ? 'Berjalan di tab baru. Menunggu hasil...\n'
-            : `Pop-up diblokir browser. Buka alamat ini di tab baru: ${url}\nMenunggu hasil...\n`),
+            : `Pop-up diblokir browser. Buka alamat di atas di tab baru.\nMenunggu hasil...\n`),
       );
 
       const deadline = Date.now() + UJI_TIMEOUT_MS;
@@ -283,6 +326,8 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     postmanResults,
     postmanFile,
     statuses,
+    baseUrls,
+    setBaseUrl,
     reset,
     applyFiles,
     runCheck,
