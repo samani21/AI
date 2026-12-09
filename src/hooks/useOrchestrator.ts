@@ -35,14 +35,22 @@ interface OverrideCheck {
   error: string;
 }
 
-/** `tabId` = id tab project aktif; path koleksi hasil Terapkan disimpan untuk tab ini saja. */
-export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig, tabId: string) {
+/**
+ * `tabId` = id tab project aktif; path koleksi hasil Terapkan disimpan untuk tab ini saja.
+ * `initialStatuses` = status uji tersimpan yang dipulihkan saat area kerja dibuka.
+ */
+export function useOrchestrator(
+  parsed: ParsedClaudeResponse,
+  config: BotConfig,
+  tabId: string,
+  initialStatuses: StatusState = {},
+) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [applyResults, setApplyResults] = useState<ApplyResultItem[]>([]);
   const [terminalLogs, setTerminalLogs] = useState('');
   const [auditResults, setAuditResults] = useState<Record<string, AuditRuleResult[]>>({});
   const [postmanResults, setPostmanResults] = useState<PostmanSummary | null>(null);
-  const [statuses, setStatuses] = useState<StatusState>({});
+  const [statuses, setStatuses] = useState<StatusState>(initialStatuses);
   // Alamat dasar uji per repo yang diketik di Orkestrator. Kosong = pakai URL dev repo di Pengaturan.
   const [baseUrls, setBaseUrls] = useState<Record<string, string>>({});
 
@@ -77,12 +85,15 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     }
   };
 
+  /** Bersihkan hasil Terapkan, Postman, dan audit. Status uji ikut catatan tersimpan, jadi tidak disentuh di sini. */
   const reset = () => {
     setApplyResults([]);
     setPostmanResults(null);
     setAuditResults({});
-    setStatuses({});
   };
+
+  /** Kosongkan semua status Lulus dan Gagal (dipakai saat catatan diganti atau dibersihkan). */
+  const clearStatuses = () => setStatuses({});
 
   const applyFiles = async () => {
     if (parsed.files.length === 0) return;
@@ -329,6 +340,7 @@ export function useOrchestrator(parsed: ParsedClaudeResponse, config: BotConfig,
     baseUrls,
     setBaseUrl,
     reset,
+    clearStatuses,
     applyFiles,
     runCheck,
     runSeed,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { ActionBar, scrollToStep, type BarAction } from '@/components/ActionBar';
 import { AppHeader } from '@/components/AppHeader';
 import { ApplyFilesCard } from '@/components/ApplyFilesCard';
@@ -14,9 +14,19 @@ import { TestListCard } from '@/components/TestListCard';
 import { Toast, useToast } from '@/components/Toast';
 import { useBotConfig } from '@/hooks/useBotConfig';
 import { useOrchestrator } from '@/hooks/useOrchestrator';
-import { parseClaudeOutput } from '@/lib/claudeParser';
+import { parseClaudeOutput, type ParsedClaudeResponse } from '@/lib/claudeParser';
 import { buildReport } from '@/lib/report';
-import type { BotConfig } from '@/lib/types';
+import {
+  clearRepoNotes,
+  countTests,
+  loadNotes,
+  repoPayload,
+  saveRepoNotes,
+  testSignature,
+  type LoadedNotes,
+  type SavedNotes,
+} from '@/lib/testNotesStorage';
+import type { BotConfig, RepoConfig } from '@/lib/types';
 
 interface WorkspaceProps {
   config: BotConfig;
@@ -24,13 +34,28 @@ interface WorkspaceProps {
   saving: boolean;
   save: (next?: BotConfig) => Promise<boolean>;
   tabsBar: ReactNode;
-  /** Id tab project aktif (dipakai untuk menyimpan path koleksi Postman per project). */
+  /** Id tab project aktif (dipakai untuk menyimpan path koleksi Postman dan catatan uji per project). */
   tabId: string;
+}
+
+interface BodyProps extends WorkspaceProps {
+  /** Catatan uji yang terbaca dari repo saat area kerja dibuka. */
+  initial: LoadedNotes;
 }
 
 const STEP_TITLES = ['Jawaban Claude', 'Terapkan file ke repo', 'Catat hasil uji'] as const;
 
-function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: WorkspaceProps) {
+/** Tanda isi catatan satu repo; '' = repo itu tidak punya catatan. */
+function signatureOf(
+  saved: SavedNotes | null,
+  statuses: Record<string, Record<string, boolean>>,
+  repoId: string,
+): string {
+  const payload = repoPayload(saved, statuses[repoId], repoId);
+  return payload ? JSON.stringify(payload) : '';
+}
+
+function WorkspaceBody({ config, setConfig, saving, save, tabsBar, tabId, initial }: BodyProps) {
   const [showSettings, setShowSettings] = useState(false);
   const [rerunSetup, setRerunSetup] = useState(false);
   const [rawClaudeText, setRawClaudeText] = useState('');
@@ -39,23 +64,90 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   const [manualOpen, setManualOpen] = useState<Record<number, boolean>>({});
   const { toast, show } = useToast();
 
+  // Catatan uji terakhir milik project ini, dibaca dari folder tiap repo saat area kerja dibuka.
+  const [saved, setSaved] = useState<SavedNotes | null>(initial.saved);
+  // Sidik jari uji di teks tempelan yang sengaja disembunyikan setelah "Bersihkan catatan".
+  const [hiddenSig, setHiddenSig] = useState('');
+
   const parsed = useMemo(() => parseClaudeOutput(rawClaudeText, config.repos), [rawClaudeText, config.repos]);
-  const bot = useOrchestrator(parsed, config, tabId);
-  const report = useMemo(() => buildReport(parsed, bot.statuses), [parsed, bot.statuses]);
+  const parsedHasTests = countTests(parsed.tests) > 0;
+  const showParsed = parsedHasTests && testSignature(parsed.tests) !== hiddenSig;
+  const savedSig = saved ? testSignature(saved.tests) : '';
+
+  // Tampilan yang dipakai Orkestrator: uji dari teks tempelan bila ada, kalau tidak catatan tersimpan.
+  const view = useMemo<ParsedClaudeResponse>(() => {
+    if (showParsed) return parsed;
+    const tests = Object.fromEntries(config.repos.map((r) => [r.id, saved?.tests[r.id] ?? []]));
+    return {
+      ...parsed,
+      packageTitle: saved?.packageTitle ?? parsed.packageTitle,
+      untestedNotes: saved?.untestedNotes ?? '',
+      tests,
+    };
+  }, [showParsed, parsed, saved, config.repos]);
+
+  const bot = useOrchestrator(view, config, tabId, initial.statuses);
+  const report = useMemo(() => buildReport(view, bot.statuses), [view, bot.statuses]);
+
+  // Isi yang sudah sama dengan berkas di repo, supaya tidak menulis ulang tanpa perubahan.
+  const syncedRef = useRef<Record<string, string>>(
+    Object.fromEntries(config.repos.map((r) => [r.id, signatureOf(initial.saved, initial.statuses, r.id)])),
+  );
+  const queueRef = useRef<Promise<void>>(Promise.resolve());
+
+  // Tulis catatan dan status ke uji-catatan.json tiap repo bila berubah; tanpa uji, berkasnya dihapus.
+  useEffect(() => {
+    for (const repo of config.repos) {
+      if (!repo.path.trim()) continue;
+      const payload = repoPayload(saved, bot.statuses[repo.id], repo.id);
+      const sig = payload ? JSON.stringify(payload) : '';
+      if ((syncedRef.current[repo.id] ?? '') === sig) continue;
+      syncedRef.current[repo.id] = sig;
+      queueRef.current = queueRef.current.then(async () => {
+        const result = payload
+          ? await saveRepoNotes(tabId, repo.id, payload)
+          : await clearRepoNotes(tabId, repo.id);
+        if (!result.ok) {
+          // Hapus tanda supaya dicoba lagi pada perubahan berikutnya.
+          delete syncedRef.current[repo.id];
+          show(`Catatan uji ${repo.name} gagal disimpan ke repo. ${result.message}`.trim(), 'error');
+        }
+      });
+    }
+  }, [saved, bot.statuses, config.repos, tabId, show]);
 
   // Tab aktif: pilihan pengguna bila masih valid, kalau tidak repo pertama yang punya uji.
   const activeTab = config.repos.some((r) => r.id === chosenTab)
     ? chosenTab
-    : (config.repos.find((r) => (parsed.tests[r.id]?.length ?? 0) > 0)?.id ?? config.repos[0]?.id ?? '');
+    : (config.repos.find((r) => (view.tests[r.id]?.length ?? 0) > 0)?.id ?? config.repos[0]?.id ?? '');
 
   const handleSaveConfig = async () => {
     if (await save()) setShowSettings(false);
   };
 
+  // Semua teks jawaban masuk lewat sini: bila isi ujinya baru, catatan diganti dan status dikosongkan.
+  const changeRaw = (text: string) => {
+    setRawClaudeText(text);
+    const next = parseClaudeOutput(text, config.repos);
+    if (countTests(next.tests) === 0) return;
+    if (testSignature(next.tests) === savedSig) return;
+    setSaved({ packageTitle: next.packageTitle, untestedNotes: next.untestedNotes, tests: next.tests });
+    setHiddenSig('');
+    bot.clearStatuses();
+  };
+
+  // Bersihkan jawaban yang ditempel dan hasil Terapkan. Catatan uji tersimpan tetap ada.
   const handleClear = () => {
     setRawClaudeText('');
     setManualOpen({});
     bot.reset();
+  };
+
+  const handleClearNotes = () => {
+    setSaved(null);
+    setHiddenSig(parsedHasTests ? testSignature(parsed.tests) : '');
+    bot.clearStatuses();
+    show('Catatan hasil uji dibersihkan.', 'success');
   };
 
   // Catat hasil uji, lalu beri tahu lewat toast supaya jelas tombolnya sudah bekerja.
@@ -69,7 +161,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
     try {
       const text = await navigator.clipboard.readText();
       if (!text.trim()) return false;
-      setRawClaudeText(text);
+      changeRaw(text);
       return true;
     } catch {
       return false;
@@ -105,9 +197,9 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
           initial={config}
           saving={saving}
           onFinish={async (next) => {
-            const saved = await save(next);
-            if (saved) setRerunSetup(false);
-            return saved;
+            const done = await save(next);
+            if (done) setRerunSetup(false);
+            return done;
           }}
           onCancel={rerunSetup ? () => setRerunSetup(false) : undefined}
         />
@@ -117,7 +209,8 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
 
   const busy = bot.busyAction !== null;
   const hasText = rawClaudeText.trim().length > 0;
-  const totalTests = Object.values(parsed.tests).reduce((sum, list) => sum + list.length, 0);
+  const pastedTests = countTests(parsed.tests);
+  const totalTests = countTests(view.tests);
   const hasTests = totalTests > 0;
   const okCount = bot.applyResults.filter((r) => r.status === 'ok').length;
   const errCount = bot.applyResults.length - okCount;
@@ -139,9 +232,9 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   // Satu aksi berikutnya yang paling masuk akal, ditampilkan di bilah bawah.
   let current = 0;
   let action: BarAction;
-  if (!hasText) {
+  if (!hasText && !hasTests) {
     action = { kind: 'paste', label: 'Tempel jawaban', onClick: handleBarPaste };
-  } else if (parsed.files.length > 0 && !applied) {
+  } else if (hasText && parsed.files.length > 0 && !applied) {
     current = 1;
     action = {
       kind: 'apply',
@@ -164,7 +257,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
   }
 
   const summaries = [
-    hasText ? `${parsed.files.length} file, ${totalTests} uji dikenali` : 'Belum ada jawaban',
+    hasText ? `${parsed.files.length} file, ${pastedTests} uji dikenali` : 'Belum ada jawaban',
     applied
       ? `${okCount} berhasil${errCount > 0 ? `, ${errCount} gagal` : ''}`
       : parsed.files.length > 0
@@ -194,6 +287,12 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
     <div className="min-h-dvh">
       <AppHeader config={config} tabs={tabsBar} onOpenSettings={() => setShowSettings(true)} />
 
+      {initial.warning && (
+        <p className="mx-auto max-w-6xl px-4 pt-3 text-xs text-fail sm:px-6">
+          Catatan uji sebagian gagal dibaca dari repo: {initial.warning}
+        </p>
+      )}
+
       {/* HP: satu kolom + panel bawah. Desktop (lg): rel progres di kiri, langkah di kanan. */}
       <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-6 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <aside className="lg:sticky lg:top-28">
@@ -206,7 +305,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
               value={rawClaudeText}
               parsed={parsed}
               repos={config.repos}
-              onChange={setRawClaudeText}
+              onChange={changeRaw}
               onClear={handleClear}
               onPasteClipboard={handlePasteClipboard}
             />
@@ -226,7 +325,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
 
           <StepShell {...stepProps(3)}>
             <TestListCard
-              parsed={parsed}
+              parsed={view}
               repos={config.repos}
               chromeEnabled={config.features.chrome}
               activeTab={activeTab}
@@ -242,6 +341,7 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
               onSetStatus={bot.setStatus}
               onMarkAll={bot.markAll}
               onSaveDocs={handleSaveDocs}
+              onClearNotes={handleClearNotes}
               onNotify={show}
             />
             <OutputPanel logs={bot.terminalLogs} busyAction={bot.busyAction} />
@@ -265,6 +365,29 @@ function Workspace({ config, setConfig, saving, save, tabsBar, tabId }: Workspac
       <Toast toast={toast} />
     </div>
   );
+}
+
+/** Membaca catatan uji dari folder repo lebih dulu, baru menampilkan area kerja. */
+function Workspace(props: WorkspaceProps) {
+  const { tabId } = props;
+  // Repo yang dibaca ditetapkan sekali saat area kerja dibuka.
+  const [initialRepos] = useState<RepoConfig[]>(props.config.repos);
+  const [initial, setInitial] = useState<LoadedNotes | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadNotes(tabId, initialRepos).then((result) => {
+      if (alive) setInitial(result);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [tabId, initialRepos]);
+
+  if (!initial) {
+    return <div className="grid min-h-dvh place-items-center text-sm text-muted">Memuat catatan uji...</div>;
+  }
+  return <WorkspaceBody {...props} initial={initial} />;
 }
 
 export function BotCommandCenter() {

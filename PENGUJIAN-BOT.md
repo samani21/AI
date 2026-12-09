@@ -1856,3 +1856,85 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Di card Terminal, ketik `rm -rf .next` di isian Perintah.
   - Hasil benar: muncul pesan penolakan merah dan tombol Jalankan nonaktif.
   - Lulus: [x]
+
+## Uji: catatan-uji-tersimpan
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: perintah selesai tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Catatan bertahan setelah refresh
+  - Langkah: Tempel jawaban Claude yang berisi beberapa uji di langkah 1, tandai uji nomor 1 Lulus dan nomor 2 Gagal, lalu refresh halaman dan login lagi bila diminta.
+  - Hasil benar: kartu Catat hasil uji langsung menampilkan semua uji tadi, nomor 1 berstatus Lulus dan nomor 2 berstatus Gagal, tanpa menempel ulang.
+  - Lulus: [x]
+4. Catatan terpisah per project
+  - Langkah: Dengan catatan dari uji 3 masih ada, pindah ke tab project lain, lihat kartu Catat hasil uji, lalu kembali ke tab project semula.
+  - Hasil benar: tab project lain tidak menampilkan catatan itu (atau menampilkan catatannya sendiri), dan tab semula masih menampilkan catatan beserta statusnya.
+  - Lulus: [x]
+5. Jawaban baru menimpa catatan
+  - Langkah: Tempel jawaban Claude lain yang berisi uji berbeda di langkah 1.
+  - Hasil benar: daftar uji berganti ke yang baru, semua status kosong (belum dicek), dan setelah refresh yang tampil tetap daftar baru.
+  - Lulus: [x]
+6. Jawaban tanpa uji tidak menghapus catatan
+  - Langkah: Tempel teks yang tidak memuat uji (misalnya hanya satu blok kode), lihat kartu Catat hasil uji.
+  - Hasil benar: daftar uji dan statusnya yang lama masih tampil.
+  - Lulus: [x]
+7. Tombol Bersihkan catatan
+  - Langkah: Klik Bersihkan catatan di header kartu Catat hasil uji, lalu refresh halaman.
+  - Hasil benar: muncul toast catatan dibersihkan, daftar uji kosong ("Belum ada uji"), dan setelah refresh tetap kosong.
+  - Lulus: [x]
+8. Bersihkan di kartu Jawaban tidak menghapus catatan
+  - Langkah: Buat catatan dengan satu uji berstatus Lulus, lalu klik tombol Bersihkan di kartu Jawaban Claude (langkah 1).
+  - Hasil benar: kotak teks kosong, tetapi daftar uji dan status Lulus di kartu Catat hasil uji tetap ada.
+  - Lulus: [x]
+9. Catat hasil setelah refresh
+  - Langkah: Buat catatan dengan status, refresh halaman, klik Catat hasil tanpa menempel ulang, lalu buka berkas catatan uji repo.
+  - Hasil benar: toast sukses muncul dan berkas catatan uji berisi uji dan status dari catatan tersimpan.
+  - Lulus: [x]
+
+## Uji: catatan-uji-di-repo
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: perintah selesai tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Catatan tertulis ke folder repo
+  - Langkah: Tempel jawaban Claude yang berisi beberapa uji untuk satu repo, tandai uji nomor 1 Lulus dan nomor 2 Gagal, lalu buka halaman Editor dan lihat berkas `uji-catatan.json` di akar repo itu.
+  - Hasil benar: berkas ada, berisi daftar uji dan status nomor 1 true serta nomor 2 false.
+  - Lulus: [x]
+4. Catatan bertahan setelah refresh
+  - Langkah: Refresh halaman Orkestrator dan login lagi bila diminta.
+  - Hasil benar: tulisan "Memuat catatan uji..." sekilas, lalu kartu Catat hasil uji menampilkan semua uji dengan status tadi tanpa menempel ulang.
+  - Lulus: [x]
+5. Catatan terbaca di perangkat atau browser lain
+  - Langkah: Buka bot di browser lain (atau profil browser lain) lalu login ke project yang sama.
+  - Hasil benar: kartu Catat hasil uji langsung menampilkan daftar uji dan status yang sama.
+  - Lulus: [x]
+6. Catatan terpisah per project
+  - Langkah: Pindah ke tab project lain lalu kembali ke tab semula.
+  - Hasil benar: project lain tidak menampilkan catatan itu, dan tab semula masih menampilkan catatan beserta statusnya.
+  - Lulus: [x]
+7. Jawaban baru menimpa catatan
+  - Langkah: Tempel jawaban Claude lain yang berisi uji berbeda, lalu lihat `uji-catatan.json` di Editor.
+  - Hasil benar: daftar uji berganti ke yang baru, semua status kosong, dan isi berkas ikut berganti.
+  - Lulus: [x]
+8. Jawaban tanpa uji tidak menghapus catatan
+  - Langkah: Tempel teks yang tidak memuat uji, lalu lihat kartu Catat hasil uji.
+  - Hasil benar: daftar uji dan status lama masih tampil, berkas di repo tidak berubah.
+  - Lulus: [x]
+9. Bersihkan catatan menghapus berkas
+  - Langkah: Klik Bersihkan catatan lalu buka tree Editor dan muat ulang daftar berkas repo.
+  - Hasil benar: muncul toast catatan dibersihkan, daftar uji kosong, dan `uji-catatan.json` tidak ada lagi di repo.
+  - Lulus: [x]
+10. Bersihkan di kartu Jawaban tidak menghapus catatan
+  - Langkah: Buat catatan dengan satu uji berstatus Lulus, lalu klik Bersihkan di kartu Jawaban Claude.
+  - Hasil benar: kotak teks kosong, tetapi daftar uji, status Lulus, dan berkas di repo tetap ada.
+  - Lulus: [x]

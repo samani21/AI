@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ClipboardCopy, ExternalLink, FileCheck2, ListChecks, Play, X } from 'lucide-react';
+import { Check, ClipboardCopy, ExternalLink, FileCheck2, ListChecks, Play, Trash2, X } from 'lucide-react';
 import { parseBrowserPlan } from '@/lib/browserSteps';
 import type { ParsedClaudeResponse, ParsedTestItem } from '@/lib/claudeParser';
 import { ROLE_BADGE } from '@/lib/repoDefaults';
@@ -183,6 +183,8 @@ interface Props {
     onSetStatus: (side: TestSide, number: string, value: boolean) => void;
     onMarkAll: (side: TestSide, value: boolean) => void;
     onSaveDocs: () => void;
+    /** Menghapus catatan uji tersimpan beserta statusnya. */
+    onClearNotes: () => void;
     /** Menampilkan toast (dipakai saat Salin hasil uji). */
     onNotify: (message: string, variant: ToastVariant) => void;
 }
@@ -204,6 +206,7 @@ export function TestListCard({
     onSetStatus,
     onMarkAll,
     onSaveDocs,
+    onClearNotes,
     onNotify,
 }: Props) {
     const [copyState, setCopyState] = useState<'idle' | 'ok' | 'error'>('idle');
@@ -246,10 +249,23 @@ export function TestListCard({
             step={3}
             title="Catat hasil uji"
             actions={
-                tests.length > 0 && (
-                    <Button variant="ghost" icon={<ListChecks className="size-3.5" aria-hidden />} onClick={() => onMarkAll(activeTab, true)}>
-                        Tandai semua lulus
-                    </Button>
+                hasAnyTest && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {tests.length > 0 && (
+                            <Button variant="ghost" icon={<ListChecks className="size-3.5" aria-hidden />} onClick={() => onMarkAll(activeTab, true)}>
+                                Tandai semua lulus
+                            </Button>
+                        )}
+                        <Button
+                            variant="ghost"
+                            disabled={busy}
+                            icon={<Trash2 className="size-3.5" aria-hidden />}
+                            onClick={onClearNotes}
+                            title="Hapus catatan uji tersimpan beserta status Lulus dan Gagal"
+                        >
+                            Bersihkan catatan
+                        </Button>
+                    </div>
                 )
             }
         >
@@ -351,6 +367,7 @@ export function TestListCard({
                     ) : (
                         'Belum ada file catatan uji. Atur di Pengaturan pada tiap repo.'
                     )}
+                    {hasAnyTest && ' Daftar uji dan statusnya tersimpan di browser ini per project, sampai ada jawaban baru atau dibersihkan.'}
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <Button

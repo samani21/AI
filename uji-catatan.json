@@ -1,0 +1,79 @@
+{
+  "packageTitle": "catatan-uji-di-repo",
+  "untestedNotes": "",
+  "tests": [
+    {
+      "number": "1",
+      "title": "Typecheck bersih",
+      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: perintah selesai tanpa error tipe.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "2",
+      "title": "Lint bersih",
+      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: perintah selesai tanpa error dan tanpa peringatan baru.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "3",
+      "title": "Catatan tertulis ke folder repo",
+      "raw": "3. Catatan tertulis ke folder repo\n  - Langkah: Tempel jawaban Claude yang berisi beberapa uji untuk satu repo, tandai uji nomor 1 Lulus dan nomor 2 Gagal, lalu buka halaman Editor dan lihat berkas `uji-catatan.json` di akar repo itu.\n  - Hasil benar: berkas ada, berisi daftar uji dan status nomor 1 true serta nomor 2 false.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "4",
+      "title": "Catatan bertahan setelah refresh",
+      "raw": "4. Catatan bertahan setelah refresh\n  - Langkah: Refresh halaman Orkestrator dan login lagi bila diminta.\n  - Hasil benar: tulisan \"Memuat catatan uji...\" sekilas, lalu kartu Catat hasil uji menampilkan semua uji dengan status tadi tanpa menempel ulang.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "5",
+      "title": "Catatan terbaca di perangkat atau browser lain",
+      "raw": "5. Catatan terbaca di perangkat atau browser lain\n  - Langkah: Buka bot di browser lain (atau profil browser lain) lalu login ke project yang sama.\n  - Hasil benar: kartu Catat hasil uji langsung menampilkan daftar uji dan status yang sama.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "6",
+      "title": "Catatan terpisah per project",
+      "raw": "6. Catatan terpisah per project\n  - Langkah: Pindah ke tab project lain lalu kembali ke tab semula.\n  - Hasil benar: project lain tidak menampilkan catatan itu, dan tab semula masih menampilkan catatan beserta statusnya.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "7",
+      "title": "Jawaban baru menimpa catatan",
+      "raw": "7. Jawaban baru menimpa catatan\n  - Langkah: Tempel jawaban Claude lain yang berisi uji berbeda, lalu lihat `uji-catatan.json` di Editor.\n  - Hasil benar: daftar uji berganti ke yang baru, semua status kosong, dan isi berkas ikut berganti.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "8",
+      "title": "Jawaban tanpa uji tidak menghapus catatan",
+      "raw": "8. Jawaban tanpa uji tidak menghapus catatan\n  - Langkah: Tempel teks yang tidak memuat uji, lalu lihat kartu Catat hasil uji.\n  - Hasil benar: daftar uji dan status lama masih tampil, berkas di repo tidak berubah.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "9",
+      "title": "Bersihkan catatan menghapus berkas",
+      "raw": "9. Bersihkan catatan menghapus berkas\n  - Langkah: Klik Bersihkan catatan lalu buka tree Editor dan muat ulang daftar berkas repo.\n  - Hasil benar: muncul toast catatan dibersihkan, daftar uji kosong, dan `uji-catatan.json` tidak ada lagi di repo.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "10",
+      "title": "Bersihkan di kartu Jawaban tidak menghapus catatan",
+      "raw": "10. Bersihkan di kartu Jawaban tidak menghapus catatan\n  - Langkah: Buat catatan dengan satu uji berstatus Lulus, lalu klik Bersihkan di kartu Jawaban Claude.\n  - Hasil benar: kotak teks kosong, tetapi daftar uji, status Lulus, dan berkas di repo tetap ada.\n  - Lulus: [ ]",
+      "passed": null
+    }
+  ],
+  "statuses": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true,
+    "8": true,
+    "9": true,
+    "10": true
+  },
+  "savedAt": "2026-12-09T21:48:02.658Z"
+}
