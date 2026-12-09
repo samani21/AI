@@ -1,5 +1,5 @@
 /**
- * Aksi tombol di halaman Terminal (add, commit, push, pull, build, pm2-restart, artisan-cache). Murni (tanpa Node API): dipakai client untuk
+ * Aksi tombol di halaman Terminal (add, commit, push, pull, build, pm2-restart, artisan-cache, clean-next). Murni (tanpa Node API): dipakai client untuk
  * pratinjau dan server sebagai penjaga sebenarnya. Aksi ini tidak lewat isian perintah bebas,
  * jadi aturan di `terminalCommand.ts` tidak dilonggarkan.
  */
@@ -11,7 +11,8 @@ export type TerminalAction =
     | 'pull'
     | 'build'
     | 'pm2-restart'
-    | 'artisan-cache';
+    | 'artisan-cache'
+    | 'clean-next';
 
 /** Satu permintaan ke POST /api/terminal. `command` dipakai server hanya untuk aksi `run`; selain itu hanya label riwayat. */
 export interface TerminalJob {
@@ -37,6 +38,11 @@ export const BRANCH_NAME_MAX = 100;
 export const PM2_DEFAULT_PROCESS = 'usahaku-v2-staging';
 export const PM2_NAME_MAX = 100;
 
+/** Folder yang dihapus aksi `clean-next`: tetap di sini, tidak pernah dari client. */
+export const CLEAN_NEXT_DIR = '.next';
+/** Teks untuk riwayat dan dialog konfirmasi. Server menghapus lewat Node, bukan menjalankan perintah ini. */
+export const CLEAN_NEXT_LABEL = 'rm -rf .next';
+
 /** Empat perintah cache Laravel, tetap di sini (bukan dari client) dan dijalankan berurutan oleh aksi `artisan-cache`. */
 export const ARTISAN_CACHE_COMMANDS: readonly string[] = [
     'php artisan optimize:clear',
@@ -53,6 +59,8 @@ export const PM2_RESTART_CONFIRM_REASON =
     'Proses PM2 ini akan dihentikan lalu dijalankan ulang, jadi aplikasinya tidak bisa diakses beberapa detik. Bila nama ini adalah proses bot sendiri, halaman ini akan kehilangan koneksi dan hasilnya tidak tampil.';
 export const ARTISAN_CACHE_CONFIRM_REASON =
     'Ini menjalankan empat perintah php artisan berurutan: optimize:clear, config:cache, route:cache, lalu view:cache. Cache config, route, dan view repo ini dihapus lalu dibangun ulang, dan proses berhenti di perintah pertama yang gagal. Setelah config:cache, perubahan .env baru terbaca bila cache dibangun ulang lagi.';
+export const CLEAN_NEXT_CONFIRM_REASON =
+    'Folder .next di repo ini akan dihapus beserta seluruh isinya (hasil build dan cache Next.js). Bila server dev atau production repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai build atau dev dijalankan ulang. Folder dibuat lagi otomatis oleh build berikutnya.';
 
 export const pushConfirmReason = (branch: string): string =>
     `Ini mengirim commit lokal ke remote origin cabang ${branch}. Pastikan commit dan nama cabang sudah benar, karena push tidak bisa dibatalkan dari halaman ini.`;
@@ -123,7 +131,8 @@ export function parseAction(raw: unknown): TerminalAction | null {
         raw === 'pull' ||
         raw === 'build' ||
         raw === 'pm2-restart' ||
-        raw === 'artisan-cache'
+        raw === 'artisan-cache' ||
+        raw === 'clean-next'
     ) {
         return raw;
     }

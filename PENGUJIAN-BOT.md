@@ -1829,3 +1829,30 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Browser: jalankan uji-bot/urluji-7.json
   - Hasil benar: kosongkan isian "Alamat dasar uji", lalu klik "Buka di browser". Tab baru memakai URL dev repo bot dari Pengaturan (`http://localhost:4000`), uji berjalan, dan hasil LULUS ditandai otomatis.
   - Lulus: [x]
+
+## Uji: tombol hapus folder .next
+### BOT
+1. Typecheck dan lint lulus
+  - Langkah: `npm run typecheck`, lalu `npm run lint`
+  - Hasil benar: kedua perintah selesai tanpa error (kode keluar 0).
+  - Lulus: [x]
+2. Tombol dan keterangannya tampil di kartu Git dan build
+  - Langkah: Browser: jalankan uji-bot/terminal-next-2.json
+  - Hasil benar: setelah kartu "Git dan build" dibuka, tombol "Hapus folder .next" dan teks `rm -rf .next` tampil, tanpa error console.
+  - Lulus: [x]
+3. Konfirmasi muncul dan Batal tidak menghapus apa pun
+  - Langkah: Buka halaman Terminal, buka kartu "Git dan build", pilih repo yang server dev-nya tidak sedang berjalan, klik "Hapus folder .next", lalu klik Batal di dialog.
+  - Hasil benar: dialog konfirmasi muncul dengan perintah `rm -rf .next` dan alasan tentang menghentikan server; setelah Batal, folder `.next` repo itu masih ada dan riwayat tidak bertambah.
+  - Lulus: [x]
+4. Hapus berhasil bila folder ada
+  - Langkah: Pastikan repo yang dipilih punya folder `.next` (jalankan Build bila belum ada), klik "Hapus folder .next", lalu setujui di dialog.
+  - Hasil benar: toast "Folder .next selesai dihapus." muncul, riwayat mencatat `rm -rf .next` berstatus Selesai dengan log `.next dihapus.`, dan folder `.next` sudah tidak ada di repo.
+  - Lulus: [x]
+5. Folder tidak ada tetap lulus
+  - Langkah: Klik "Hapus folder .next" lagi di repo yang sama dan setujui di dialog.
+  - Hasil benar: riwayat berstatus Selesai dengan log `.next tidak ada, tidak ada yang dihapus.`
+  - Lulus: [x]
+6. Isian bebas tetap menolak rm
+  - Langkah: Di card Terminal, ketik `rm -rf .next` di isian Perintah.
+  - Hasil benar: muncul pesan penolakan merah dan tombol Jalankan nonaktif.
+  - Lulus: [x]

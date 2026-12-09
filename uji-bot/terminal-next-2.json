@@ -1,0 +1,10 @@
+{
+    "judul": "Tombol Hapus folder .next tampil di kartu Git dan build",
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "lihat teks \"Hapus folder .next\"",
+        "lihat teks \"rm -rf .next\"",
+        "tanpa error console"
+    ]
+}

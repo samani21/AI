@@ -7,6 +7,7 @@ import {
     ChevronUp,
     Copy,
     Download,
+    FolderX,
     GitCommit,
     Hammer,
     Layers,
@@ -34,6 +35,8 @@ import {
     BRANCH_NAME_MAX,
     BUILD_COMMAND,
     BUILD_COMMAND_MAX,
+    CLEAN_NEXT_CONFIRM_REASON,
+    CLEAN_NEXT_LABEL,
     COMMIT_MESSAGE_MAX,
     DEFAULT_BRANCH,
     PM2_DEFAULT_PROCESS,
@@ -293,6 +296,10 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         );
     };
 
+    const cleanNext = () => {
+        launch({ action: 'clean-next', command: CLEAN_NEXT_LABEL }, CLEAN_NEXT_CONFIRM_REASON);
+    };
+
     const rebuildCache = () => {
         launch({ action: 'artisan-cache', command: ARTISAN_CACHE_LABEL }, ARTISAN_CACHE_CONFIRM_REASON);
     };
@@ -307,6 +314,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (p.job.action === 'push') show('Push selesai.');
         if (p.job.action === 'pull') show('Pull selesai.');
         if (p.job.action === 'build') show('Build selesai.');
+        if (p.job.action === 'clean-next') show('Folder .next selesai dihapus.');
         if (p.job.action === 'artisan-cache') show('Cache Laravel selesai dibangun ulang.');
     };
 
@@ -508,6 +516,24 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     onClick={buildNow}
                                 >
                                     Build proyek
+                                </Button>
+                            </div>
+
+                            <div className="min-w-0 space-y-2 border-t border-line pt-4">
+                                <p className="text-xs text-muted">
+                                    Hapus folder .next di repo yang dipilih (setara{' '}
+                                    <span className="font-mono">{CLEAN_NEXT_LABEL}</span>) lalu meminta konfirmasi
+                                    dulu. Hentikan server dev repo itu lebih dulu, dan jalankan Build atau dev lagi
+                                    sesudahnya.
+                                </p>
+                                <Button
+                                    size="md"
+                                    disabled={t.busy}
+                                    icon={<FolderX className="size-4" aria-hidden />}
+                                    className="w-full sm:w-auto"
+                                    onClick={cleanNext}
+                                >
+                                    Hapus folder .next
                                 </Button>
                             </div>
 

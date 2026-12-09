@@ -8,6 +8,9 @@ import {
     ARTISAN_CACHE_COMMANDS,
     ARTISAN_CACHE_CONFIRM_REASON,
     BUILD_COMMAND,
+    CLEAN_NEXT_CONFIRM_REASON,
+    CLEAN_NEXT_DIR,
+    CLEAN_NEXT_LABEL,
     DEFAULT_BRANCH,
     PM2_RESTART_CONFIRM_REASON,
     SECRET_EXCLUDE_PATHS,
@@ -66,16 +69,18 @@ interface ExecResult {
 
 /**
  * Satu langkah proses: perintah lewat shell (aksi run, build, pm2-restart, dan artisan-cache), git tanpa shell (commit, push, dan pull),
- * atau `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore).
+ * `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore),
+ * atau `clean` yang menghapus satu folder di dalam repo lewat Node (tanpa shell).
  * Langkah shell boleh membawa `env` (variabel tambahan yang dipasang ke proses, bukan ditulis ke baris shell)
  * dan `label` (teks untuk riwayat bila berbeda dari perintahnya).
  */
 type Step =
     | { kind: 'shell'; command: string; env?: Readonly<Record<string, string>>; label?: string }
     | { kind: 'git'; args: readonly string[] }
-    | { kind: 'add'; mode: AddMode };
+    | { kind: 'add'; mode: AddMode }
+    | { kind: 'clean'; relPath: string; label: string };
 
-type RunnableStep = Exclude<Step, { kind: 'add' }>;
+type RunnableStep = Extract<Step, { kind: 'shell' | 'git' }>;
 
 interface Plan {
     steps: Step[];
@@ -138,6 +143,7 @@ function finishLog(parts: string[]): string {
 function labelOf(step: Step): string {
     if (step.kind === 'shell') return step.label ?? step.command;
     if (step.kind === 'add') return step.mode === 'dot' ? 'git add .' : 'git add -A';
+    if (step.kind === 'clean') return step.label;
     const shown = step.args.filter((a, i, all) => a !== '-c' && all[i - 1] !== '-c');
     return `git ${shown.join(' ')}`;
 }
@@ -190,6 +196,33 @@ async function execute(step: RunnableStep, cwd: string, command: string): Promis
     }
 }
 
+/**
+ * Hapus satu folder di dalam repo lewat Node (setara `rm -rf`, tanpa shell). Path dikunci ke repo lewat `resolveInside`.
+ * Folder yang tidak ada dianggap lulus. Symlink atau berkas biasa tidak dihapus.
+ */
+async function removeDir(step: Extract<Step, { kind: 'clean' }>, cwd: string): Promise<ExecResult> {
+    const started = Date.now();
+    const finish = (passed: boolean, log: string): ExecResult => ({
+        command: step.label,
+        passed,
+        exitCode: passed ? 0 : 1,
+        timedOut: false,
+        durationMs: Date.now() - started,
+        log,
+    });
+
+    try {
+        const target = resolveInside(cwd, step.relPath);
+        const info = await fs.lstat(target).catch(() => null);
+        if (!info) return finish(true, `${step.relPath} tidak ada, tidak ada yang dihapus.`);
+        if (!info.isDirectory()) return finish(false, `${step.relPath} bukan folder biasa, jadi tidak dihapus.`);
+        await fs.rm(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
+        return finish(true, `${step.relPath} dihapus.`);
+    } catch (err: unknown) {
+        return finish(false, finishLog([err instanceof Error ? err.message : 'Gagal menghapus folder.']));
+    }
+}
+
 /** True bila git menganggap jalur ini sudah ada di .gitignore (`git check-ignore` kode keluar 0). */
 async function isIgnored(cwd: string, relPath: string): Promise<boolean> {
     try {
@@ -211,7 +244,7 @@ async function unignoredSecretPaths(cwd: string): Promise<string[]> {
     return SECRET_EXCLUDE_PATHS.filter((_, i) => !flags[i]);
 }
 
-async function resolveStep(step: Step, cwd: string): Promise<RunnableStep> {
+async function resolveStep(step: Exclude<Step, { kind: 'clean' }>, cwd: string): Promise<RunnableStep> {
     if (step.kind !== 'add') return step;
     return { kind: 'git', args: addArgs(step.mode, await unignoredSecretPaths(cwd)) };
 }
@@ -240,8 +273,10 @@ async function runSteps(steps: Step[], cwd: string, combine: boolean): Promise<E
     };
 
     for (const step of steps) {
-        const runnable = await resolveStep(step, cwd);
-        result = await execute(runnable, cwd, labelOf(step));
+        result =
+            step.kind === 'clean'
+                ? await removeDir(step, cwd)
+                : await execute(await resolveStep(step, cwd), cwd, labelOf(step));
         totalMs += result.durationMs;
         labels.push(result.command);
         sections.push(`$ ${result.command}\n${result.log}`);
@@ -253,6 +288,13 @@ async function runSteps(steps: Step[], cwd: string, combine: boolean): Promise<E
 
 /** Susun langkah dan alasan konfirmasi. Semua isian dari client diperiksa ulang di sini. */
 function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
+    if (action === 'clean-next') {
+        // Folder dan label tetap di server: tidak ada isian dari client yang menentukan apa yang dihapus.
+        return {
+            steps: [{ kind: 'clean', relPath: CLEAN_NEXT_DIR, label: CLEAN_NEXT_LABEL }],
+            confirmReason: CLEAN_NEXT_CONFIRM_REASON,
+        };
+    }
     if (action === 'build') {
         // `buildCommand` kosong dibaca `npm run build` supaya client lama tetap jalan.
         const rawBuild = str(body.buildCommand);
