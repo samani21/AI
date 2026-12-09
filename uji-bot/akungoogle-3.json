@@ -1,0 +1,15 @@
+{
+    "judul": "Akun Google: tambah email lalu tandai",
+    "langkah": [
+        "buka /",
+        "klik \"Akun Google\"",
+        "isi \"Email akun Google\" dengan \"uji-bot@example.com\"",
+        "klik \"Tambah\"",
+        "lihat teks \"uji-bot@example.com\"",
+        "lihat teks \"Belum pernah ditandai\"",
+        "klik \"uji-bot@example.com\"",
+        "lihat teks \"Terakhir ditandai\"",
+        "ada request \"/api/akun-google\"",
+        "tanpa error console"
+    ]
+}

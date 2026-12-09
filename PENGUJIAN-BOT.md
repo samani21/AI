@@ -1965,3 +1965,42 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Klik "Buka di browser" pada uji yang berkas `uji-bot/<paket>-<nomor>.json`-nya tidak ada di repo.
   - Hasil benar: tab kosong yang sempat terbuka tertutup lagi, dan panel keluaran menampilkan `[ERROR uji #n]` dengan pesan berkas tidak ada. Tombol tidak berputar.
   - Lulus: [x]
+
+## Uji: Akun Google
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: perintah selesai tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Tambah email lalu tandai
+  - Langkah: Browser: jalankan uji-bot/akungoogle-3.json
+  - Hasil benar: email uji-bot@example.com muncul di daftar dengan tulisan "Belum pernah ditandai", lalu setelah diklik tampil "Terakhir ditandai" dan kotak tercentang. Email ini tertinggal di daftar, jadi hapus lewat ikon sampah (uji 8). Bila email sudah ada dari uji sebelumnya, hapus dulu.
+  - Lulus: [x]
+4. Tanggal dan jam tersimpan di file
+  - Langkah: Buka modal Akun Google, tandai satu email, tutup modal, muat ulang halaman, lalu buka modal lagi. Buka juga berkas akun-google.json di akar repo BOT.
+  - Hasil benar: centang dan tulisan "Terakhir ditandai: tanggal dan jam" masih ada setelah muat ulang. Berkas berisi email itu dengan markedAt terisi dan active true.
+  - Lulus: [x]
+5. Mematikan centang lewat klik
+  - Langkah: Klik centang email yang sedang aktif sampai kosong.
+  - Hasil benar: centang mati, tulisan berubah menjadi "Terakhir ditandai: tanggal dan jam · nonaktif", tanggal tidak hilang. Di berkas akun-google.json, active menjadi false dan markedAt tetap ada.
+  - Lulus: [x]
+6. Tanda mati sendiri setelah 5 jam
+  - Langkah: Tandai satu email. Tutup modal. Di berkas akun-google.json (lewat halaman Editor atau editor teks), ubah markedAt email itu ke waktu lebih dari 5 jam lalu (misalnya mundurkan hari), simpan, lalu buka modal lagi.
+  - Hasil benar: centang email itu mati dan tulisan memuat "nonaktif" dengan tanggal lama tetap tampil. Berkas ikut diperbarui menjadi active false. Email yang ditandai kurang dari 5 jam lalu tetap tercentang.
+  - Lulus: [x]
+7. Email salah dan email ganda ditolak
+  - Langkah: Isi "bukan-email" lalu klik Tambah. Setelah itu tambah email yang sudah ada di daftar (huruf besar kecil beda juga dicoba).
+  - Hasil benar: email tanpa format benar ditolak dengan pesan "Format email tidak valid.", email yang sudah ada ditolak dengan "Email sudah ada di daftar.", daftar tidak bertambah, dan isian tidak dikosongkan.
+  - Lulus: [x]
+8. Hapus email
+  - Langkah: Klik ikon sampah di baris uji-bot@example.com.
+  - Hasil benar: baris hilang dari daftar dan dari berkas akun-google.json, muncul toast "Email dihapus.".
+  - Lulus: [x]
+9. Tombol di semua halaman dan modal tertutup dengan benar
+  - Langkah: Buka halaman Tugas lalu klik tombol Akun Google di samping Keluar. Tutup dengan tombol X, buka lagi lalu tutup dengan Esc, buka lagi lalu tutup dengan klik di luar kotak. Ulangi dengan lebar layar 375px.
+  - Hasil benar: tombol dan modal ada di halaman Tugas, ketiga cara menutup bekerja, dan di 375px tidak ada geser samping, tombol hanya berupa ikon, dan isian serta kotak centang mudah diketuk.
+  - Lulus: [x]
