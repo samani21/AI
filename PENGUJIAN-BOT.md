@@ -1938,3 +1938,30 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Buat catatan dengan satu uji berstatus Lulus, lalu klik Bersihkan di kartu Jawaban Claude.
   - Hasil benar: kotak teks kosong, tetapi daftar uji, status Lulus, dan berkas di repo tetap ada.
   - Lulus: [x]
+
+## Uji: hapus loading Buka di browser
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript, termasuk tidak ada sisa prop `runningUji`.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan baru.
+  - Lulus: [x]
+3. Tombol tidak berputar dan tombol lain tetap aktif
+  - Langkah: Buka halaman Orkestrator, tempel jawaban berisi uji berlangkah `Browser: jalankan uji-bot/...json`, lalu klik "Buka di browser" pada salah satu uji.
+  - Hasil benar: tab baru terbuka dan menjalankan uji. Tombol "Buka di browser" tidak menampilkan spinner. Tombol Play, Lulus, Gagal, Salin hasil uji, dan Catat hasil tetap bisa diklik selama menunggu.
+  - Lulus: [x]
+4. Hasil tetap ditandai otomatis
+  - Langkah: Tunggu uji nomor 3 selesai di tab baru, lalu lihat kartu Catat hasil uji dan panel keluaran.
+  - Hasil benar: panel keluaran memuat "Menunggu hasil..." lalu berganti menjadi `[Uji #n - LULUS]` atau `GAGAL` beserta lognya. Nomor ujinya ditandai Lulus atau Gagal sesuai hasil.
+  - Lulus: [x]
+5. Klik ganda tidak membuka dua tab
+  - Langkah: Klik "Buka di browser" dua kali dengan cepat pada uji yang sama.
+  - Hasil benar: hanya satu tab baru yang terbuka.
+  - Lulus: [x]
+6. Berkas uji tidak ada tetap ditolak dengan pesan
+  - Langkah: Klik "Buka di browser" pada uji yang berkas `uji-bot/<paket>-<nomor>.json`-nya tidak ada di repo.
+  - Hasil benar: tab kosong yang sempat terbuka tertutup lagi, dan panel keluaran menampilkan `[ERROR uji #n]` dengan pesan berkas tidak ada. Tombol tidak berputar.
+  - Lulus: [x]

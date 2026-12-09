@@ -44,7 +44,6 @@ interface ItemProps {
     status: boolean | undefined;
     running: boolean;
     runningTest: boolean;
-    runningUji: boolean;
     busy: boolean;
     onRunBrowser: (item: ParsedTestItem) => void;
     onRunTest: (item: ParsedTestItem) => void;
@@ -58,7 +57,6 @@ function TestItemCard({
     status,
     running,
     runningTest,
-    runningUji,
     busy,
     onRunBrowser,
     onRunTest,
@@ -124,7 +122,6 @@ function TestItemCard({
                     )}
                     {uji && (
                         <Button
-                            loading={runningUji}
                             disabled={busy}
                             icon={<ExternalLink className="size-3.5" aria-hidden />}
                             onClick={() => onRunUji(item)}
@@ -340,7 +337,6 @@ export function TestListCard({
                             status={sideStatuses[item.number]}
                             running={busyAction === `CHROME:${activeTab}:${item.number}`}
                             runningTest={busyAction === `TEST:${activeTab}:${item.number}`}
-                            runningUji={busyAction === `UJI:${activeTab}:${item.number}`}
                             busy={busy}
                             onRunBrowser={(it) => onRunBrowser(activeTab, it)}
                             onRunTest={(it) => onRunTest(activeTab, it)}

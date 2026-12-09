@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { cleanBaseUrl, isLocalBaseUrl } from '@/lib/baseUrl';
 import { postJson } from '@/lib/client';
 import { errorMessage } from '@/lib/errorMessage';
@@ -53,6 +53,8 @@ export function useOrchestrator(
   const [statuses, setStatuses] = useState<StatusState>(initialStatuses);
   // Alamat dasar uji per repo yang diketik di Orkestrator. Kosong = pakai URL dev repo di Pengaturan.
   const [baseUrls, setBaseUrls] = useState<Record<string, string>>({});
+  // Uji browser yang sedang menunggu hasil. Tidak memakai busyAction, jadi tombol tidak berputar dan tombol lain tetap aktif.
+  const ujiRunning = useRef<Set<string>>(new Set());
 
   const postmanFile = useMemo(() => parsed.files.find((f) => f.target === 'POSTMAN'), [parsed.files]);
   const repoName = (id: string) => config.repos.find((r) => r.id === id)?.name ?? id;
@@ -199,76 +201,90 @@ export function useOrchestrator(
       setTerminalLogs(`[Uji #${item.number} - ${data.passed ? 'LULUS' : 'PERLU CEK'}]\n${data.log}`);
     });
 
-  /** Tombol "Buka di browser": buka tab baru yang menjalankan berkas uji-bot, lalu tunggu hasilnya dikirim balik. */
-  const runUji = (repoId: string, item: ParsedTestItem) =>
-    withBusy(`UJI:${repoId}:${item.number}`, async () => {
-      const ref = parseUjiRef(item.raw);
-      if (!ref) {
-        setTerminalLogs(`Uji #${item.number} tidak punya Langkah "Browser: jalankan uji-bot/<paket>-<nomor>.json".`);
-        return;
-      }
+  /** Isi uji browser: buka tab baru yang menjalankan berkas uji-bot, lalu tunggu hasilnya dikirim balik. */
+  const execUji = async (repoId: string, item: ParsedTestItem) => {
+    const ref = parseUjiRef(item.raw);
+    if (!ref) {
+      setTerminalLogs(`Uji #${item.number} tidak punya Langkah "Browser: jalankan uji-bot/<paket>-<nomor>.json".`);
+      return;
+    }
 
-      const override = checkOverride(repoId);
-      if (override.error) {
-        setTerminalLogs(`[ERROR uji #${item.number}]\n${override.error}`);
-        return;
-      }
-      // Urutan alamat: isian Orkestrator, URL dev repo di Pengaturan, lalu alamat bot ini (perilaku lama).
-      const repoUrl = cleanBaseUrl(config.repos.find((r) => r.id === repoId)?.devUrl ?? '');
-      const base = override.url ?? repoUrl ?? window.location.origin;
+    const override = checkOverride(repoId);
+    if (override.error) {
+      setTerminalLogs(`[ERROR uji #${item.number}]\n${override.error}`);
+      return;
+    }
+    // Urutan alamat: isian Orkestrator, URL dev repo di Pengaturan, lalu alamat bot ini (perilaku lama).
+    const repoUrl = cleanBaseUrl(config.repos.find((r) => r.id === repoId)?.devUrl ?? '');
+    const base = override.url ?? repoUrl ?? window.location.origin;
 
-      // Tab dibuka dulu selagi masih di dalam klik supaya tidak diblokir pop-up; alamatnya diisi setelah berkas uji lolos validasi.
-      const tab = window.open('about:blank', '_blank');
-      const started = await callUji<UjiStartResponse>({
-        action: 'start',
+    // Tab dibuka dulu selagi masih di dalam klik supaya tidak diblokir pop-up; alamatnya diisi setelah berkas uji lolos validasi.
+    const tab = window.open('about:blank', '_blank');
+    const started = await callUji<UjiStartResponse>({
+      action: 'start',
+      tabId,
+      repoId,
+      paket: ref.paket,
+      nomor: ref.nomor,
+    });
+    if (!started.success) {
+      tab?.close();
+      setTerminalLogs(`[ERROR uji #${item.number}]\n${started.message ?? 'Berkas uji tidak bisa disiapkan.'}`);
+      return;
+    }
+
+    const url = `${base}/${ujiHash(ref, repoId)}`;
+    if (tab) tab.location.href = url;
+    setTerminalLogs(
+      `Uji #${item.number}: ${started.judul ?? item.title} (${started.jumlahLangkah ?? 0} langkah)\n` +
+        `Alamat tab: ${url}\n` +
+        (tab
+          ? 'Berjalan di tab baru. Menunggu hasil...\n'
+          : `Pop-up diblokir browser. Buka alamat di atas di tab baru.\nMenunggu hasil...\n`),
+    );
+
+    const deadline = Date.now() + UJI_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      await sleep(UJI_POLL_MS);
+      const status = await callUji<UjiStatusResponse>({
+        action: 'status',
         tabId,
         repoId,
         paket: ref.paket,
         nomor: ref.nomor,
       });
-      if (!started.success) {
-        tab?.close();
-        setTerminalLogs(`[ERROR uji #${item.number}]\n${started.message ?? 'Berkas uji tidak bisa disiapkan.'}`);
+      if (!status.success) {
+        setTerminalLogs(`[ERROR uji #${item.number}]\n${status.message ?? 'Hasil uji tidak bisa dibaca.'}`);
         return;
       }
-
-      const url = `${base}/${ujiHash(ref, repoId)}`;
-      if (tab) tab.location.href = url;
-      setTerminalLogs(
-        `Uji #${item.number}: ${started.judul ?? item.title} (${started.jumlahLangkah ?? 0} langkah)\n` +
-          `Alamat tab: ${url}\n` +
-          (tab
-            ? 'Berjalan di tab baru. Menunggu hasil...\n'
-            : `Pop-up diblokir browser. Buka alamat di atas di tab baru.\nMenunggu hasil...\n`),
-      );
-
-      const deadline = Date.now() + UJI_TIMEOUT_MS;
-      while (Date.now() < deadline) {
-        await sleep(UJI_POLL_MS);
-        const status = await callUji<UjiStatusResponse>({
-          action: 'status',
-          tabId,
-          repoId,
-          paket: ref.paket,
-          nomor: ref.nomor,
-        });
-        if (!status.success) {
-          setTerminalLogs(`[ERROR uji #${item.number}]\n${status.message ?? 'Hasil uji tidak bisa dibaca.'}`);
-          return;
-        }
-        if (status.done) {
-          const passed = Boolean(status.passed);
-          setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: passed }));
-          setTerminalLogs(`[Uji #${item.number} - ${passed ? 'LULUS' : 'GAGAL'}]\n${status.log ?? ''}`);
-          return;
-        }
-        if (tab?.closed) {
-          setTerminalLogs(`Tab uji #${item.number} ditutup sebelum hasil masuk. Klik Buka di browser lagi untuk mengulang.`);
-          return;
-        }
+      if (status.done) {
+        const passed = Boolean(status.passed);
+        setSideStatuses(repoId, (prev) => ({ ...prev, [item.number]: passed }));
+        setTerminalLogs(`[Uji #${item.number} - ${passed ? 'LULUS' : 'GAGAL'}]\n${status.log ?? ''}`);
+        return;
       }
-      setTerminalLogs(`Waktu habis: hasil uji #${item.number} tidak masuk dalam ${UJI_TIMEOUT_MS / 60000} menit.`);
-    });
+      if (tab?.closed) {
+        setTerminalLogs(`Tab uji #${item.number} ditutup sebelum hasil masuk. Klik Buka di browser lagi untuk mengulang.`);
+        return;
+      }
+    }
+    setTerminalLogs(`Waktu habis: hasil uji #${item.number} tidak masuk dalam ${UJI_TIMEOUT_MS / 60000} menit.`);
+  };
+
+  /** Tombol "Buka di browser": tanpa busy-state, jadi tombol tidak berputar dan tombol lain tidak ikut nonaktif. */
+  const runUji = async (repoId: string, item: ParsedTestItem) => {
+    const key = `UJI:${repoId}:${item.number}`;
+    // Uji yang sama masih menunggu hasil: abaikan klik berikutnya supaya tidak membuka tab ganda.
+    if (ujiRunning.current.has(key)) return;
+    ujiRunning.current.add(key);
+    try {
+      await execUji(repoId, item);
+    } catch (err) {
+      setTerminalLogs(`[ERROR ${key}]\n${errorMessage(err, 'Terjadi kesalahan tak terduga')}`);
+    } finally {
+      ujiRunning.current.delete(key);
+    }
+  };
 
   /** Tombol Play: jalankan perintah di baris Langkah; berhasil = Lulus, gagal = Gagal. */
   const runTest = (repoId: string, item: ParsedTestItem) =>
