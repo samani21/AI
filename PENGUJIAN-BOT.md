@@ -1763,3 +1763,69 @@ pelari tidak aktif di build production, jadi perlu `next build` dan `next start`
 
 ### Belum bisa diuji
 butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sungguhan di VPS.
+
+## Uji: url-uji
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan baru.
+  - Lulus: [x]
+3. Isian alamat dasar muncul untuk uji browser
+  - Langkah: Tempel jawaban Claude yang berisi satu uji berawalan Chrome (atau Browser) untuk repo frontend, lalu buka langkah Catat hasil uji di Orkestrator.
+  - Hasil benar: di atas daftar uji ada isian "Alamat dasar uji". Placeholder-nya berisi URL dev repo dari Pengaturan, atau `http://localhost:3000` bila Pengaturan kosong. Pada repo yang ujinya hanya perintah terminal, isian ini tidak tampil.
+  - Lulus: [x]
+4. Chrome memakai alamat dari isian
+  - Langkah: Kosongkan URL dev repo di Pengaturan, ketik localhost:3000 di isian alamat dasar, lalu klik Jalankan di Chrome pada uji berawalan Chrome dengan langkah buka /tasks.
+  - Hasil benar: Chrome terbuka di alamat http://localhost:3000/tasks, dan log di bawah daftar uji menyebut alamat dasar http://localhost:3000.
+  - Lulus: [x]
+5. Isian kosong memakai URL dev dari Pengaturan
+  - Langkah: Isi URL dev repo di Pengaturan dengan http://localhost:3001, kosongkan isian alamat dasar, lalu jalankan uji Chrome yang sama.
+  - Hasil benar: Chrome menuju http://localhost:3001 sesuai Pengaturan, tanpa perubahan dari perilaku lama.
+  - Lulus: [x]
+6. Alamat di luar localhost ditolak
+  - Langkah: Ketik https://contoh.com di isian alamat dasar, lalu klik Jalankan di Chrome.
+  - Hasil benar: Chrome tidak dibuka, dan log menampilkan pesan bahwa alamat harus ke localhost atau 127.0.0.1.
+  - Lulus: [x]
+7. Buka di browser memakai alamat dari isian
+  - Langkah: Pada uji berawalan Browser (berkas uji-bot yang ada di repo), ketik localhost:4000 di isian alamat dasar, lalu klik Buka di browser.
+  - Hasil benar: tab baru terbuka di alamat berawalan http://localhost:4000/ dan berakhiran #uji=paket.nomor&repo=id, uji berjalan, dan hasil Lulus atau Gagal ditandai otomatis di Orkestrator.
+  - Lulus: [x]
+8. Perilaku lama tetap jalan bila semua alamat kosong
+  - Langkah: Kosongkan URL dev repo di Pengaturan dan isian alamat dasar, lalu klik Buka di browser pada uji berawalan Browser.
+  - Hasil benar: tab baru terbuka di alamat bot ini (sama seperti sebelum perubahan) dan uji berjalan sampai hasilnya ditandai.
+  - Lulus: [x]
+
+## Uji: urluji
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan baru.
+  - Lulus: [x]
+3. Chrome memakai alamat dari isian Orkestrator
+  - Langkah: Chrome: buka /tasks; tunggu login manual; lihat url "/tasks"; lihat teks "Tugas"; tanpa error console
+  - Hasil benar: sebelum klik "Jalankan di Chrome", ketik `localhost:4000` di isian "Alamat dasar uji" (isian ada di atas daftar uji). Chrome terbuka di halaman Tugas bot, dan log di bawah daftar uji memuat baris "Alamat dasar: http://localhost:4000". Setelah login manual semua langkah berstatus LULUS.
+  - Lulus: [x]
+4. Isian kosong memakai URL dev dari Pengaturan
+  - Langkah: Chrome: buka /tasks; tunggu login manual; lihat url "/tasks"; tanpa error console
+  - Hasil benar: pastikan "URL dev / halaman uji" repo bot di Pengaturan berisi `http://localhost:4000` dan kosongkan isian "Alamat dasar uji". Klik "Jalankan di Chrome". Chrome menuju `http://localhost:4000/tasks` seperti sebelum perubahan, dan log tidak memuat baris "Alamat dasar".
+  - Lulus: [x]
+5. Alamat di luar localhost ditolak
+  - Langkah: Chrome: buka /tasks; lihat teks "Tugas"
+  - Hasil benar: ketik `https://contoh.com` di isian "Alamat dasar uji" lalu klik "Jalankan di Chrome". Chrome tidak dibuka dan log menampilkan pesan bahwa alamat harus ke localhost atau 127.0.0.1. Uji ini otomatis ditandai Gagal karena ditolak, jadi ubah manual ke Lulus bila penolakannya benar.
+  - Lulus: [x]
+6. Buka di browser memakai alamat dari isian
+  - Langkah: Browser: jalankan uji-bot/urluji-6.json
+  - Hasil benar: ketik `localhost:4000` di isian "Alamat dasar uji", lalu klik "Buka di browser". Tab baru terbuka di alamat berawalan `http://localhost:4000/` dan berakhiran `#uji=urluji.6&repo=bot`. Panel kecil di pojok layar menampilkan progres, dan hasil LULUS ditandai otomatis di Orkestrator. Log menyebut "Alamat tab: http://localhost:4000/#uji=...".
+  - Lulus: [x]
+7. Buka di browser tanpa isian alamat dasar
+  - Langkah: Browser: jalankan uji-bot/urluji-7.json
+  - Hasil benar: kosongkan isian "Alamat dasar uji", lalu klik "Buka di browser". Tab baru memakai URL dev repo bot dari Pengaturan (`http://localhost:4000`), uji berjalan, dan hasil LULUS ditandai otomatis.
+  - Lulus: [x]

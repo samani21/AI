@@ -1,0 +1,8 @@
+{
+  "judul": "Buka halaman Prompt tanpa isian alamat dasar",
+  "langkah": [
+    "buka /prompt",
+    "lihat url \"/prompt\"",
+    "tanpa error console"
+  ]
+}

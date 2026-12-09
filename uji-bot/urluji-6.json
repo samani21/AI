@@ -1,0 +1,9 @@
+{
+  "judul": "Buka halaman Tugas lewat alamat dasar dari isian",
+  "langkah": [
+    "buka /tasks",
+    "lihat url \"/tasks\"",
+    "lihat teks \"Tugas\"",
+    "tanpa error console"
+  ]
+}
