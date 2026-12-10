@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
 import { PostmanAddRequest, type NewRequestInput } from '@/components/PostmanAddRequest';
+import { PostmanConfirmDelete } from '@/components/PostmanConfirmDelete';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
 import { PostmanLoginPanel } from '@/components/PostmanLogin';
 import { PostmanPathForm } from '@/components/PostmanPathForm';
@@ -39,6 +40,12 @@ interface Adding {
     path: string | null;
     folderKey: string;
     label: string;
+}
+
+/** Request yang menunggu konfirmasi hapus; terikat ke path collection supaya batal sendiri saat pindah collection. */
+interface Removing {
+    path: string | null;
+    req: PostmanRequestInfo;
 }
 
 type DraftView = { fields: PostmanField[]; raw: string; url: string };
@@ -102,6 +109,8 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const selectedKey = selection !== null && selection.path === ed.postmanPath ? selection.key : null;
     const [adding, setAdding] = useState<Adding | null>(null);
     const addingHere = adding !== null && adding.path === ed.postmanPath ? adding : null;
+    const [removing, setRemoving] = useState<Removing | null>(null);
+    const removingHere = removing !== null && removing.path === ed.postmanPath ? removing : null;
     const detailRef = useRef<HTMLDivElement | null>(null);
 
     const production = env.envName === 'production';
@@ -141,6 +150,22 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (result.error !== null) return result.error;
         if (result.key !== null) select(result.key, false);
         else setAdding(null);
+        return null;
+    };
+
+    const startRemove = (req: PostmanRequestInfo) => setRemoving({ path: ed.postmanPath, req });
+
+    /**
+     * Mengembalikan pesan error untuk ditampilkan di modal, atau null bila request sudah dihapus.
+     * Key request lain bergeser, jadi pilihan dan form tambah dibatalkan.
+     */
+    const submitRemove = async (): Promise<string | null> => {
+        if (!removingHere) return 'Request belum dipilih.';
+        const error = await ed.deleteRequest(removingHere.req.key);
+        if (error !== null) return error;
+        setSelection(null);
+        setAdding(null);
+        setRemoving(null);
         return null;
     };
 
@@ -268,6 +293,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             }}
                             onPlayFolder={playFolder}
                             onAddRequest={startAdd}
+                            onDeleteRequest={startRemove}
                         />
                     </aside>
 
@@ -324,7 +350,8 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             ) : (
                                 <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
                                     Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL dan isian, lalu menjalankannya.
-                                    Tombol plus di judul folder menambah request baru.
+                                    Tombol plus di judul folder menambah request baru, tombol tempat sampah di baris request
+                                    menghapusnya.
                                 </div>
                             )}
                         </div>
@@ -333,6 +360,18 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                     </section>
                 </div>
             </main>
+
+            {removingHere && (
+                <PostmanConfirmDelete
+                    key={`${removingHere.path}|${removingHere.req.key}`}
+                    name={removingHere.req.name}
+                    method={removingHere.req.method}
+                    folder={removingHere.req.folder}
+                    hasDrafts={ed.editedCount > 0}
+                    onConfirm={submitRemove}
+                    onCancel={() => setRemoving(null)}
+                />
+            )}
         </div>
     );
 }

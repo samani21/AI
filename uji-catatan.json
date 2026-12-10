@@ -1,92 +1,61 @@
 {
-  "packageTitle": "tambah request di folder Postman",
+  "packageTitle": "Hapus request Postman",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
-      "title": "Typecheck lulus",
-      "raw": "1. Typecheck lulus\n  - Langkah: `npm run typecheck`\n  - Hasil benar: tidak ada error TypeScript.\n  - Lulus: [ ]",
+      "title": "Typecheck bersih",
+      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: selesai tanpa error.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
-      "title": "Lint lulus",
-      "raw": "2. Lint lulus\n  - Langkah: `npm run lint`\n  - Hasil benar: tidak ada error dan tidak ada peringatan baru.\n  - Lulus: [ ]",
+      "title": "Lint bersih",
+      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: selesai tanpa error atau peringatan baru.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Tambah request di folder Auth",
-      "raw": "3. Tambah request di folder Auth\n  - Langkah: Buka halaman Postman, pilih collection, lalu klik ikon plus di baris folder Auth. Di form isi nama \"Uji tambah\", metode POST, URL `{{base_url}}/api/v1/auth/uji-tambah`, dan body `{\"a\": 1}`. Klik \"Tambah request\".\n  - Hasil benar: form menutup, request \"Uji tambah\" muncul di folder Auth dan langsung terpilih di detail endpoint, lengkap dengan URL dan body yang diisi. Berkas collection di repo BE berubah. Setelah uji, hapus request itu dari berkas collection (mis. `git checkout` pada berkas itu di repo BE).\n  - Lulus: [ ]",
+      "title": "Modal muncul dan Batal tidak mengubah apa pun",
+      "raw": "3. Modal muncul dan Batal tidak mengubah apa pun\n  - Langkah: Buka halaman Postman, pilih collection, lalu klik ikon tempat sampah di salah satu baris request. Klik Batal.\n  - Hasil benar: modal \"Hapus request ini?\" muncul dengan metode, nama, dan folder request yang benar. Setelah Batal, modal tertutup, daftar request sama seperti sebelumnya, dan berkas collection di repo BE tidak berubah.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Request dengan nama dan metode yang sama ditolak",
-      "raw": "4. Request dengan nama dan metode yang sama ditolak\n  - Langkah: Ulangi uji 3 dengan nama, metode, dan folder yang sama persis.\n  - Hasil benar: form tetap terbuka dengan pesan bahwa request itu sudah ada di folder ini, dan collection tidak menambah request ganda.\n  - Lulus: [ ]",
+      "title": "Esc dan klik di luar modal menutupnya",
+      "raw": "4. Esc dan klik di luar modal menutupnya\n  - Langkah: Buka modal hapus, tekan Esc. Buka lagi, lalu klik area gelap di luar kotak modal.\n  - Hasil benar: kedua cara menutup modal tanpa menghapus request.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Isian kosong ditolak dan metode GET tanpa body",
-      "raw": "5. Isian kosong ditolak dan metode GET tanpa body\n  - Langkah: Klik plus di folder yang sama, kosongkan nama lalu klik \"Tambah request\". Setelah itu isi nama \"Uji get\", ganti metode ke GET, isi URL, dan tambah lagi.\n  - Hasil benar: nama kosong menampilkan pesan \"Nama request wajib diisi.\" tanpa request ke server. Pada GET isian Body JSON tidak tampil, request berhasil ditambah, dan detailnya memakai pesan bahwa GET tidak punya body yang bisa diedit. Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
+      "title": "Hapus request",
+      "raw": "5. Hapus request\n  - Langkah: Tambah dulu request uji lewat tombol plus di sebuah folder (nama \"Uji Hapus\", metode GET, URL `{{base_url}}/uji`). Klik ikon tempat sampah di baris \"Uji Hapus\", lalu klik \"Ya, hapus\".\n  - Hasil benar: modal tertutup, request \"Uji Hapus\" hilang dari daftar, panel detail kembali ke pesan \"Pilih endpoint\", dan log di bawah menampilkan pesan request dihapus. Di berkas collection di repo BE, hanya request itu yang hilang dan request lain utuh. Request uji ini sekaligus pembersihannya, tidak ada data lain yang perlu dibersihkan.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Draf endpoint lain tidak hilang",
-      "raw": "6. Draf endpoint lain tidak hilang\n  - Langkah: Ubah URL di satu endpoint lain tanpa menyimpan, lalu tambah request baru lewat plus di folder mana pun.\n  - Hasil benar: endpoint yang diubah tetap bertanda \"diubah\" dan isinya utuh. Klik Simpan pada endpoint itu menyimpan perubahannya ke endpoint yang benar. Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
+      "title": "Peringatan draf yang belum disimpan",
+      "raw": "6. Peringatan draf yang belum disimpan\n  - Langkah: Pilih sebuah endpoint, ubah URL-nya tanpa menekan Simpan. Klik ikon tempat sampah di request lain.\n  - Hasil benar: modal menampilkan peringatan merah bahwa perubahan endpoint yang belum disimpan ikut dibuang. Klik Batal, draf tetap ada (titik \"diubah\" masih tampil).\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "7",
-      "title": "Request baru bisa dijalankan",
-      "raw": "7. Request baru bisa dijalankan\n  - Langkah: Tambah request GET dengan URL endpoint BE yang valid, lalu klik Jalankan.\n  - Hasil benar: request terkirim memakai env aktif dan hasilnya tampil di \"Hasil terakhir\". Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
+      "title": "Draf dibuang setelah hapus",
+      "raw": "7. Draf dibuang setelah hapus\n  - Langkah: Ulangi uji 6, lalu kali ini klik \"Ya, hapus\" pada request yang bukan yang diubah.\n  - Hasil benar: setelah daftar dimuat ulang, tidak ada request yang menampilkan titik \"diubah\", dan tidak ada request yang tiba-tiba memuat URL atau isian dari draf tadi.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "8",
-      "title": "Typecheck lulus",
-      "raw": "8. Typecheck lulus\n  - Langkah: `npm run typecheck`\n  - Hasil benar: tidak ada error TypeScript.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "9",
-      "title": "Lint lulus",
-      "raw": "9. Lint lulus\n  - Langkah: `npm run lint`\n  - Hasil benar: tidak ada error dan tidak ada peringatan baru.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "10",
-      "title": "Tambah request di folder Auth",
-      "raw": "10. Tambah request di folder Auth\n  - Langkah: Buka halaman Postman, pilih collection, lalu klik ikon plus di baris folder Auth. Di form isi nama \"Uji tambah\", metode POST, URL `{{base_url}}/api/v1/auth/uji-tambah`, dan body `{\"a\": 1}`. Klik \"Tambah request\".\n  - Hasil benar: form menutup, request \"Uji tambah\" muncul di folder Auth dan langsung terpilih di detail endpoint, lengkap dengan URL dan body yang diisi. Berkas collection di repo BE berubah. Setelah uji, hapus request itu dari berkas collection (mis. `git checkout` pada berkas itu di repo BE).\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "11",
-      "title": "Request dengan nama dan metode yang sama ditolak",
-      "raw": "11. Request dengan nama dan metode yang sama ditolak\n  - Langkah: Ulangi uji 3 dengan nama, metode, dan folder yang sama persis.\n  - Hasil benar: form tetap terbuka dengan pesan bahwa request itu sudah ada di folder ini, dan collection tidak menambah request ganda.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "12",
-      "title": "Isian kosong ditolak dan metode GET tanpa body",
-      "raw": "12. Isian kosong ditolak dan metode GET tanpa body\n  - Langkah: Klik plus di folder yang sama, kosongkan nama lalu klik \"Tambah request\". Setelah itu isi nama \"Uji get\", ganti metode ke GET, isi URL, dan tambah lagi.\n  - Hasil benar: nama kosong menampilkan pesan \"Nama request wajib diisi.\" tanpa request ke server. Pada GET isian Body JSON tidak tampil, request berhasil ditambah, dan detailnya memakai pesan bahwa GET tidak punya body yang bisa diedit. Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "13",
-      "title": "Draf endpoint lain tidak hilang",
-      "raw": "13. Draf endpoint lain tidak hilang\n  - Langkah: Ubah URL di satu endpoint lain tanpa menyimpan, lalu tambah request baru lewat plus di folder mana pun.\n  - Hasil benar: endpoint yang diubah tetap bertanda \"diubah\" dan isinya utuh. Klik Simpan pada endpoint itu menyimpan perubahannya ke endpoint yang benar. Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "14",
-      "title": "Request baru bisa dijalankan",
-      "raw": "14. Request baru bisa dijalankan\n  - Langkah: Tambah request GET dengan URL endpoint BE yang valid, lalu klik Jalankan.\n  - Hasil benar: request terkirim memakai env aktif dan hasilnya tampil di \"Hasil terakhir\". Setelah uji, bersihkan request uji dari berkas collection.\n  - Lulus: [ ]",
+      "title": "Request tidak ditemukan ditolak",
+      "raw": "8. Request tidak ditemukan ditolak\n  - Langkah: Buka halaman Postman di dua tab browser dengan collection yang sama. Di tab pertama hapus request terakhir di sebuah folder. Di tab kedua (belum dimuat ulang), klik tempat sampah pada request yang sama lalu \"Ya, hapus\".\n  - Hasil benar: modal tetap terbuka dan menampilkan pesan merah \"Request tidak ditemukan di collection.\" Tidak ada request lain yang ikut terhapus.\n  - Lulus: [ ]",
       "passed": null
     }
   ],
-  "statuses": {},
-  "savedAt": "2026-12-10T11:45:13.875Z"
+  "statuses": {
+    "1": true,
+    "2": true,
+    "3": true,
+    "4": true
+  },
+  "savedAt": "2026-12-10T12:12:13.599Z"
 }

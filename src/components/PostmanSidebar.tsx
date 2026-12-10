@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Loader2, Plus, Search } from 'lucide-react';
+import { Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import type { PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { PostmanPlayButton } from './PostmanPlayButton';
 
@@ -68,9 +68,10 @@ interface RowProps {
     disabled: boolean;
     onSelect: () => void;
     onPlay: () => void;
+    onDelete: () => void;
 }
 
-function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay }: RowProps) {
+function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay, onDelete }: RowProps) {
     return (
         <div
             className={`flex items-center gap-1.5 border-b border-line px-2.5 py-2 last:border-b-0 sm:py-1.5 ${
@@ -95,6 +96,16 @@ function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay 
                 {edited && <span role="img" aria-label="diubah" className="size-1.5 shrink-0 rounded-full bg-sun" />}
             </button>
             <PostmanPlayButton label={`Jalankan ${req.name}`} loading={playing} disabled={disabled} onClick={onPlay} />
+            <button
+                type="button"
+                aria-label={`Hapus request ${req.name}`}
+                title={`Hapus request ${req.name}`}
+                disabled={disabled}
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-fail/10 hover:text-fail disabled:cursor-not-allowed disabled:opacity-40 sm:size-7"
+                onClick={onDelete}
+            >
+                <Trash2 className="size-4" aria-hidden />
+            </button>
         </div>
     );
 }
@@ -147,6 +158,8 @@ interface Props {
     onPlayFolder: (key: string, label: string, items: PostmanRequestInfo[]) => void;
     /** Buka form request baru untuk folder ini (key folder dan nama untuk tampilan). */
     onAddRequest: (folderKey: string, label: string) => void;
+    /** Minta konfirmasi hapus untuk request ini. */
+    onDeleteRequest: (req: PostmanRequestInfo) => void;
 }
 
 export function PostmanSidebar({
@@ -167,6 +180,7 @@ export function PostmanSidebar({
     onPlayRequest,
     onPlayFolder,
     onAddRequest,
+    onDeleteRequest,
 }: Props) {
     const [query, setQuery] = useState('');
     const sections = useMemo(() => buildSections(requests), [requests]);
@@ -189,6 +203,7 @@ export function PostmanSidebar({
                 disabled={busy}
                 onSelect={() => onSelect(req)}
                 onPlay={() => onPlayRequest(req)}
+                onDelete={() => onDeleteRequest(req)}
             />
         ));
 

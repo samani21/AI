@@ -1,6 +1,7 @@
 import { readBotConfig } from '@/lib/config';
 import { addRequest } from '@/lib/postmanAdd';
 import { importCollection, listCollectionFiles, mergeCollectionFile } from '@/lib/postmanFiles';
+import { removeRequest } from '@/lib/postmanRemove';
 import { HttpError, errorMessage, fail, ok } from '@/lib/response';
 
 interface CollectionsRequest {
@@ -10,6 +11,7 @@ interface CollectionsRequest {
     overwrite?: unknown;
     postmanRelPath?: unknown;
     folderKey?: unknown;
+    requestKey?: unknown;
     name?: unknown;
     method?: unknown;
     url?: unknown;
@@ -35,6 +37,14 @@ export async function POST(req: Request) {
                 raw: body.raw,
             });
             return ok({ filePath: added.path, requestKey: added.requestKey, message: added.message });
+        }
+
+        if (body.action === 'delete-request') {
+            const removed = await removeRequest(config.repoBe, {
+                postmanRelPath: body.postmanRelPath,
+                requestKey: body.requestKey,
+            });
+            return ok({ filePath: removed.path, message: removed.message });
         }
 
         if (body.action === 'import') {

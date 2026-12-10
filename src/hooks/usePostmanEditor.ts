@@ -318,6 +318,34 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         }
     };
 
+    /**
+     * Hapus satu request dari collection. Key request lain di folder yang sama bergeser, jadi semua
+     * draf dan hasil Play collection ini dibuang supaya tidak menempel ke request yang salah.
+     * Mengembalikan pesan error, atau null bila berhasil.
+     */
+    const deleteRequest = async (key: string): Promise<string | null> => {
+        if (!postmanPath) return 'Belum ada collection yang dibuka.';
+        setBusyAction(`DELETE_${key}`);
+        try {
+            const data = await postJson<PostmanCollectionsResponse>('/api/postman/collections', {
+                action: 'delete-request',
+                postmanRelPath: postmanPath,
+                requestKey: key,
+            });
+            if (!data.success) return data.message ?? 'Gagal menghapus request.';
+            setDraftBox({ path: postmanPath, map: EMPTY_DRAFTS });
+            setStepBox({ path: postmanPath, map: EMPTY_STEPS });
+            setSummary(null);
+            setReloadKey((n) => n + 1);
+            setLog(data.message ?? 'Request dihapus.');
+            return null;
+        } catch (err: unknown) {
+            return errorMessage(err, 'Gagal menghapus request.');
+        } finally {
+            setBusyAction(null);
+        }
+    };
+
     const exportFile = (kind: 'collection' | 'environment') =>
         withBusy(`EXPORT_${kind}`, async () => {
             if (!postmanPath) return;
@@ -388,6 +416,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         save,
         saveRequest,
         addRequest,
+        deleteRequest,
         exportFile,
         importCollection,
     };
