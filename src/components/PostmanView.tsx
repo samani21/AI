@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
+import { PostmanAddRequest, type NewRequestInput } from '@/components/PostmanAddRequest';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
 import { PostmanLoginPanel } from '@/components/PostmanLogin';
 import { PostmanPathForm } from '@/components/PostmanPathForm';
@@ -31,6 +32,13 @@ interface WorkspaceProps {
 interface Selection {
     path: string | null;
     key: string;
+}
+
+/** Folder tujuan request baru; terikat ke path collection supaya batal sendiri saat pindah collection. */
+interface Adding {
+    path: string | null;
+    folderKey: string;
+    label: string;
 }
 
 type DraftView = { fields: PostmanField[]; raw: string; url: string };
@@ -92,6 +100,8 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     // Pilihan disimpan bersama path collection-nya: pindah collection otomatis membatalkan pilihan.
     const [selection, setSelection] = useState<Selection | null>(null);
     const selectedKey = selection !== null && selection.path === ed.postmanPath ? selection.key : null;
+    const [adding, setAdding] = useState<Adding | null>(null);
+    const addingHere = adding !== null && adding.path === ed.postmanPath ? adding : null;
     const detailRef = useRef<HTMLDivElement | null>(null);
 
     const production = env.envName === 'production';
@@ -102,17 +112,36 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const busy = ed.busyAction !== null;
     const isPlaying = (key: string) => ed.busyAction === `PLAY_${key}`;
 
-    /** Di HP (satu kolom) detail endpoint ada di bawah daftar, jadi halaman diturunkan ke sana. */
+    /** Di HP (satu kolom) detail ada di bawah daftar, jadi halaman diturunkan ke sana. */
+    const scrollToDetail = () => {
+        if (!window.matchMedia('(max-width: 1023px)').matches) return;
+        requestAnimationFrame(() =>
+            requestAnimationFrame(() => {
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                detailRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+            }),
+        );
+    };
+
     const select = (key: string, scroll = true) => {
+        setAdding(null);
         setSelection({ path: ed.postmanPath, key });
-        if (scroll && window.matchMedia('(max-width: 1023px)').matches) {
-            requestAnimationFrame(() =>
-                requestAnimationFrame(() => {
-                    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    detailRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-                }),
-            );
-        }
+        if (scroll) scrollToDetail();
+    };
+
+    const startAdd = (folderKey: string, label: string) => {
+        setAdding({ path: ed.postmanPath, folderKey, label });
+        scrollToDetail();
+    };
+
+    /** Mengembalikan pesan error untuk ditampilkan di form, atau null bila request sudah ditulis. */
+    const submitAdd = async (input: NewRequestInput): Promise<string | null> => {
+        if (!addingHere) return 'Folder tujuan belum dipilih.';
+        const result = await ed.addRequest({ folderKey: addingHere.folderKey, ...input });
+        if (result.error !== null) return result.error;
+        if (result.key !== null) select(result.key, false);
+        else setAdding(null);
+        return null;
     };
 
     /** Nilai yang dipakai saat Play: env aktif yang tidak kosong, lalu (hanya Local) bawaan Pengaturan. */
@@ -238,6 +267,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 playRequest(req);
                             }}
                             onPlayFolder={playFolder}
+                            onAddRequest={startAdd}
                         />
                     </aside>
 
@@ -282,11 +312,19 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     Belum ada koleksi yang dibuka. Pilih collection di daftar kiri, atau impor lewat panel
                                     &quot;Impor atau path manual&quot;.
                                 </div>
+                            ) : addingHere ? (
+                                <PostmanAddRequest
+                                    key={`${addingHere.path}|${addingHere.folderKey}`}
+                                    folderLabel={addingHere.label}
+                                    onSubmit={submitAdd}
+                                    onCancel={() => setAdding(null)}
+                                />
                             ) : selected ? (
                                 renderDetail(selected)
                             ) : (
                                 <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
                                     Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL dan isian, lalu menjalankannya.
+                                    Tombol plus di judul folder menambah request baru.
                                 </div>
                             )}
                         </div>

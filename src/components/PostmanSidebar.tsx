@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Loader2, Search } from 'lucide-react';
+import { Loader2, Plus, Search } from 'lucide-react';
 import type { PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { PostmanPlayButton } from './PostmanPlayButton';
 
@@ -99,6 +99,32 @@ function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay 
     );
 }
 
+interface AddButtonProps {
+    label: string;
+    disabled: boolean;
+    onClick: () => void;
+}
+
+/** Tombol plus di judul folder; berada di dalam summary, jadi klik tidak boleh membuka atau menutup folder. */
+function AddButton({ label, disabled, onClick }: AddButtonProps) {
+    return (
+        <button
+            type="button"
+            aria-label={label}
+            title={label}
+            disabled={disabled}
+            className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-raised hover:text-sun disabled:cursor-not-allowed disabled:opacity-40 sm:size-7"
+            onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onClick();
+            }}
+        >
+            <Plus className="size-4" aria-hidden />
+        </button>
+    );
+}
+
 interface Props {
     /** Collection di repo BE; yang diklik langsung dibuka. */
     collections: string[];
@@ -119,6 +145,8 @@ interface Props {
     onSelect: (req: PostmanRequestInfo) => void;
     onPlayRequest: (req: PostmanRequestInfo) => void;
     onPlayFolder: (key: string, label: string, items: PostmanRequestInfo[]) => void;
+    /** Buka form request baru untuk folder ini (key folder dan nama untuk tampilan). */
+    onAddRequest: (folderKey: string, label: string) => void;
 }
 
 export function PostmanSidebar({
@@ -138,6 +166,7 @@ export function PostmanSidebar({
     onSelect,
     onPlayRequest,
     onPlayFolder,
+    onAddRequest,
 }: Props) {
     const [query, setQuery] = useState('');
     const sections = useMemo(() => buildSections(requests), [requests]);
@@ -252,6 +281,13 @@ export function PostmanSidebar({
                                             {editedCount > 0 ? `, ${editedCount} diubah` : ''}
                                         </span>
                                         {section.key !== '' && (
+                                            <AddButton
+                                                label={`Tambah request di ${section.name}`}
+                                                disabled={busy}
+                                                onClick={() => onAddRequest(section.key, section.name)}
+                                            />
+                                        )}
+                                        {section.key !== '' && (
                                             <PostmanPlayButton
                                                 label={`Jalankan folder ${section.name}`}
                                                 loading={isPlaying(section.key)}
@@ -285,6 +321,13 @@ export function PostmanSidebar({
                                                               <span className="shrink-0 text-[11px] text-muted">
                                                                   {group.items.length}
                                                               </span>
+                                                              <AddButton
+                                                                  label={`Tambah request di ${group.label}`}
+                                                                  disabled={busy}
+                                                                  onClick={() =>
+                                                                      onAddRequest(group.key, `${section.name} / ${group.label}`)
+                                                                  }
+                                                              />
                                                               <PostmanPlayButton
                                                                   label={`Jalankan folder ${group.label}`}
                                                                   loading={isPlaying(group.key)}

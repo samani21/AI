@@ -41,6 +41,17 @@ interface EditorOptions {
     /** Dipanggil saat script mengubah variabel dan env di server ikut diperbarui. */
     onEnvChanged?: (note: string, envName: PostmanEnvName) => void;
 }
+/** Isian request baru yang ditulis ke folder di collection. */
+interface NewRequest {
+    folderKey: string;
+    name: string;
+    method: string;
+    url: string;
+    raw: string;
+}
+interface AddRequestResponse extends PostmanCollectionsResponse {
+    requestKey?: string;
+}
 
 const EMPTY_DRAFTS: Record<string, Draft> = {};
 const EMPTY_STEPS: Record<string, PostmanStep> = {};
@@ -284,6 +295,29 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
             setReloadKey((n) => n + 1);
         });
 
+    /**
+     * Tulis request baru di akhir folder collection. Key request yang sudah ada tidak bergeser,
+     * jadi draf endpoint lain dibiarkan. Mengembalikan pesan error atau key request baru.
+     */
+    const addRequest = async (input: NewRequest): Promise<{ error: string | null; key: string | null }> => {
+        if (!postmanPath) return { error: 'Belum ada collection yang dibuka.', key: null };
+        try {
+            const data = await postJson<AddRequestResponse>('/api/postman/collections', {
+                action: 'add-request',
+                postmanRelPath: postmanPath,
+                ...input,
+            });
+            if (!data.success || !data.requestKey) {
+                return { error: data.message ?? 'Gagal menambah request.', key: null };
+            }
+            setReloadKey((n) => n + 1);
+            setLog(data.message ?? 'Request ditambahkan.');
+            return { error: null, key: data.requestKey };
+        } catch (err: unknown) {
+            return { error: errorMessage(err, 'Gagal menambah request.'), key: null };
+        }
+    };
+
     const exportFile = (kind: 'collection' | 'environment') =>
         withBusy(`EXPORT_${kind}`, async () => {
             if (!postmanPath) return;
@@ -353,6 +387,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         play,
         save,
         saveRequest,
+        addRequest,
         exportFile,
         importCollection,
     };

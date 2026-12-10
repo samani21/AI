@@ -3,21 +3,21 @@
   "envs": {
     "local": [
       {
-        "key": "category_id",
-        "value": "2",
+        "key": "unit_id",
+        "value": "1",
         "secret": false,
         "enabled": true
       },
       {
-        "key": "baseUrl",
-        "value": "https://staging-api-v2.usahaku.store",
+        "key": "variant_id",
+        "value": "1",
         "secret": false,
         "enabled": true
       },
       {
-        "key": "token",
-        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY4MjgxODcsImV4cCI6MTc5NjgyOTA4NywibmJmIjoxNzk2ODI4MTg3LCJqdGkiOiJFcmxWYkU0UzJtNXFFOHRBIiwic3ViIjoiMSIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.yhUiW8wzZhtjGJmqfivCO6-oqpqdW4-V8AtcAs9_2II",
-        "secret": true,
+        "key": "product_id",
+        "value": "1",
+        "secret": false,
         "enabled": true
       },
       {
@@ -33,8 +33,20 @@
         "enabled": true
       },
       {
+        "key": "baseUrl",
+        "value": "https://staging-api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY4NzIyODMsImV4cCI6MTc5Njg3MzE4MywibmJmIjoxNzk2ODcyMjgzLCJqdGkiOiJFQVNIaDBsMkpsYmxSanA4Iiwic3ViIjoiMiIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.plcHYqvURf9p9T7_lqGCo_CeJbkMHgX1T5Xv0-tUUTc",
+        "secret": true,
+        "enabled": true
+      },
+      {
         "key": "email",
-        "value": "eksloba21@gmail.com",
+        "value": "ekslobatristal@gmail.com",
         "secret": false,
         "enabled": true
       },
@@ -47,7 +59,7 @@
       {
         "key": "password",
         "value": "Sam_ani123",
-        "secret": true,
+        "secret": false,
         "enabled": true
       }
     ],
