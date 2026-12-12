@@ -10,6 +10,8 @@ import type {
     PostmanEnvName,
     PostmanField,
     PostmanFieldKind,
+    PostmanFolderInfo,
+    PostmanHeader,
     PostmanLoadResponse,
     PostmanOverride,
     PostmanRequestInfo,
@@ -24,10 +26,13 @@ interface Draft {
     raw: string;
     /** URL endpoint (termasuk {{variabel}}); sama dengan URL di collection bila belum diubah. */
     url: string;
+    /** Header request; sama dengan header di collection bila belum diubah. */
+    headers: PostmanHeader[];
 }
 interface Loaded {
     stamp: string;
     requests: PostmanRequestInfo[];
+    folders: PostmanFolderInfo[];
     error?: string;
 }
 /** Data per collection: otomatis kosong saat path collection berganti. */
@@ -48,18 +53,33 @@ interface NewRequest {
     method: string;
     url: string;
     raw: string;
+    headers: PostmanHeader[];
+}
+/** Isian folder baru; parentKey kosong = akar collection. */
+interface NewFolder {
+    parentKey: string;
+    name: string;
 }
 interface AddRequestResponse extends PostmanCollectionsResponse {
     requestKey?: string;
+}
+interface AddFolderResponse extends PostmanCollectionsResponse {
+    folderKey?: string;
 }
 
 const EMPTY_DRAFTS: Record<string, Draft> = {};
 const EMPTY_STEPS: Record<string, PostmanStep> = {};
 const EMPTY_REQUESTS: PostmanRequestInfo[] = [];
+const EMPTY_FOLDERS: PostmanFolderInfo[] = [];
 
 const serverSnapshot = (): string | null => null;
 
-const baseDraft = (req: PostmanRequestInfo): Draft => ({ fields: req.fields, raw: req.raw, url: req.url });
+const baseDraft = (req: PostmanRequestInfo): Draft => ({
+    fields: req.fields,
+    raw: req.raw,
+    url: req.url,
+    headers: req.headers,
+});
 
 const emptyField = (kind: PostmanFieldKind): PostmanField => ({
     key: '',
@@ -70,6 +90,8 @@ const emptyField = (kind: PostmanFieldKind): PostmanField => ({
     enabled: true,
     needsUpload: kind === 'file',
 });
+
+const emptyHeader = (): PostmanHeader => ({ key: '', value: '', enabled: true });
 
 function readBox<T>(box: Box<T>, path: string | null, empty: Record<string, T>): Record<string, T> {
     return box.path === path ? box.map : empty;
@@ -123,10 +145,17 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         postJson<PostmanLoadResponse>('/api/postman/load', { postmanRelPath: postmanPath })
             .then((data) => {
                 if (cancelled) return;
-                setLoaded({ stamp, requests: data.requests ?? [], error: data.success ? undefined : data.message });
+                setLoaded({
+                    stamp,
+                    requests: data.requests ?? [],
+                    folders: data.folders ?? [],
+                    error: data.success ? undefined : data.message,
+                });
             })
             .catch((err: unknown) => {
-                if (!cancelled) setLoaded({ stamp, requests: [], error: errorMessage(err, 'Gagal memuat koleksi') });
+                if (!cancelled) {
+                    setLoaded({ stamp, requests: [], folders: [], error: errorMessage(err, 'Gagal memuat koleksi') });
+                }
             });
         return () => {
             cancelled = true;
@@ -150,6 +179,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
     const sameFile = loaded !== null && postmanPath !== null && loaded.stamp.startsWith(`${postmanPath}#`);
     const shown = current ?? (sameFile ? loaded : null);
     const requests = shown?.requests ?? EMPTY_REQUESTS;
+    const folders = shown?.folders ?? EMPTY_FOLDERS;
     const loading = stamp !== null && current === null;
 
     const draftOf = (req: PostmanRequestInfo): Draft => drafts[req.key] ?? baseDraft(req);
@@ -176,6 +206,15 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
     const removeField = (req: PostmanRequestInfo, index: number) =>
         updateDraft(req, (d) => ({ ...d, fields: d.fields.filter((_, i) => i !== index) }));
 
+    const patchHeader = (req: PostmanRequestInfo, index: number, patch: Partial<PostmanHeader>) =>
+        updateDraft(req, (d) => ({ ...d, headers: d.headers.map((h, i) => (i === index ? { ...h, ...patch } : h)) }));
+
+    const addHeader = (req: PostmanRequestInfo, header?: PostmanHeader) =>
+        updateDraft(req, (d) => ({ ...d, headers: [...d.headers, header ?? emptyHeader()] }));
+
+    const removeHeader = (req: PostmanRequestInfo, index: number) =>
+        updateDraft(req, (d) => ({ ...d, headers: d.headers.filter((_, i) => i !== index) }));
+
     const dropDraft = (key: string) =>
         setDraftBox((prev) => {
             const map = { ...(prev.path === postmanPath ? prev.map : EMPTY_DRAFTS) };
@@ -185,12 +224,13 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
 
     const resetDraft = (req: PostmanRequestInfo) => dropDraft(req.key);
 
-    /** URL hanya dikirim bila berbeda dari collection, supaya URL yang tidak diubah tidak ikut ditulis ulang. */
+    /** URL dan header hanya dikirim bila berbeda dari collection, supaya yang tidak diubah tidak ikut ditulis ulang. */
     const overrides = useMemo<PostmanOverride[]>(
         () =>
             requests.flatMap((r): PostmanOverride[] => {
                 const d = drafts[r.key];
                 if (!d) return [];
+                const headersChanged = JSON.stringify(d.headers) !== JSON.stringify(r.headers);
                 return [
                     {
                         key: r.key,
@@ -198,6 +238,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
                         fields: d.fields,
                         raw: d.raw,
                         ...(d.url !== r.url ? { url: d.url } : {}),
+                        ...(headersChanged ? { headers: d.headers } : {}),
                     },
                 ];
             }),
@@ -319,6 +360,28 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
     };
 
     /**
+     * Tulis folder kosong di akhir daftar induknya (parentKey kosong = akar collection).
+     * Key yang sudah ada tidak bergeser, jadi draf dibiarkan. Mengembalikan pesan error, atau null bila berhasil.
+     */
+    const addFolder = async (input: NewFolder): Promise<string | null> => {
+        if (!postmanPath) return 'Belum ada collection yang dibuka.';
+        try {
+            const data = await postJson<AddFolderResponse>('/api/postman/collections', {
+                action: 'add-folder',
+                postmanRelPath: postmanPath,
+                folderKey: input.parentKey,
+                name: input.name,
+            });
+            if (!data.success) return data.message ?? 'Gagal menambah folder.';
+            setReloadKey((n) => n + 1);
+            setLog(data.message ?? 'Folder ditambahkan.');
+            return null;
+        } catch (err: unknown) {
+            return errorMessage(err, 'Gagal menambah folder.');
+        }
+    };
+
+    /**
      * Hapus satu request dari collection. Key request lain di folder yang sama bergeser, jadi semua
      * draf dan hasil Play collection ini dibuang supaya tidak menempel ke request yang salah.
      * Mengembalikan pesan error, atau null bila berhasil.
@@ -389,6 +452,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
     return {
         postmanPath,
         requests,
+        folders,
         collections,
         loading,
         loadError: current?.error,
@@ -408,6 +472,9 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         patchField,
         addField,
         removeField,
+        patchHeader,
+        addHeader,
+        removeHeader,
         resetDraft,
         uploadFile,
         reload,
@@ -416,6 +483,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         save,
         saveRequest,
         addRequest,
+        addFolder,
         deleteRequest,
         exportFile,
         importCollection,

@@ -1,9 +1,10 @@
 'use client';
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { Loader2, Plus, Search, Trash2 } from 'lucide-react';
-import type { PostmanRequestInfo, PostmanStep } from '@/lib/types';
+import { FolderPlus, Loader2, Plus, Search, Trash2 } from 'lucide-react';
+import type { PostmanFolderInfo, PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { PostmanPlayButton } from './PostmanPlayButton';
+import { Button } from './ui/Button';
 
 interface Group {
     label: string;
@@ -32,27 +33,45 @@ const collectionLabel = (path: string): string =>
         .replace(/\.postman_collection\.json$/, '')
         .replace(/\.json$/, '');
 
-/** Folder level atas (01, 03, ... 35, urut numerik) berisi sub-folder. */
-function buildSections(requests: PostmanRequestInfo[]): Section[] {
+function ensureSection(sections: Map<string, Section>, name: string, key: string): Section {
+    const id = `${key}|${name}`;
+    let section = sections.get(id);
+    if (!section) {
+        section = { name, key, items: [], groups: [] };
+        sections.set(id, section);
+    }
+    return section;
+}
+
+function ensureGroup(section: Section, label: string, key: string): Group {
+    let group = section.groups.find((g) => g.key === key);
+    if (!group) {
+        group = { label, key, items: [] };
+        section.groups.push(group);
+    }
+    return group;
+}
+
+/**
+ * Folder level atas (01, 03, ... 35, urut numerik) berisi sub-folder.
+ * Folder yang masih kosong ikut dibuat dari daftar folder collection.
+ */
+function buildSections(requests: PostmanRequestInfo[], folders: PostmanFolderInfo[]): Section[] {
     const sections = new Map<string, Section>();
+
+    for (const folder of folders) {
+        const top = folder.path.split(' / ')[0] || '(tanpa folder)';
+        const topKey = folder.key.split('/')[0] ?? '';
+        const section = ensureSection(sections, top, topKey);
+        ensureGroup(section, folder.path === top ? '' : folder.path.slice(top.length + 3), folder.key);
+    }
 
     for (const req of requests) {
         const top = req.folder.split(' / ')[0] || '(tanpa folder)';
         const topKey = req.folderKey.split('/')[0] ?? '';
-        const sectionId = `${topKey}|${top}`;
-
-        let section = sections.get(sectionId);
-        if (!section) {
-            section = { name: top, key: topKey, items: [], groups: [] };
-            sections.set(sectionId, section);
-        }
+        const section = ensureSection(sections, top, topKey);
         section.items.push(req);
-
-        let group = section.groups.find((g) => g.key === req.folderKey);
-        if (!group) {
-            group = { label: req.folder === top ? '' : req.folder.slice(top.length + 3), key: req.folderKey, items: [] };
-            section.groups.push(group);
-        }
+        const group = ensureGroup(section, req.folder === top ? '' : req.folder.slice(top.length + 3), req.folderKey);
         group.items.push(req);
     }
 
@@ -113,11 +132,12 @@ function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay,
 interface AddButtonProps {
     label: string;
     disabled: boolean;
+    icon?: ReactNode;
     onClick: () => void;
 }
 
-/** Tombol plus di judul folder; berada di dalam summary, jadi klik tidak boleh membuka atau menutup folder. */
-function AddButton({ label, disabled, onClick }: AddButtonProps) {
+/** Tombol ikon di judul folder; berada di dalam summary, jadi klik tidak boleh membuka atau menutup folder. */
+function AddButton({ label, disabled, icon, onClick }: AddButtonProps) {
     return (
         <button
             type="button"
@@ -131,7 +151,7 @@ function AddButton({ label, disabled, onClick }: AddButtonProps) {
                 onClick();
             }}
         >
-            <Plus className="size-4" aria-hidden />
+            {icon ?? <Plus className="size-4" aria-hidden />}
         </button>
     );
 }
@@ -146,6 +166,8 @@ interface Props {
     /** Tombol aksi di atas daftar endpoint (Jalankan semua, Muat ulang, dst). */
     header: ReactNode;
     requests: PostmanRequestInfo[];
+    /** Semua folder collection, termasuk yang kosong. */
+    folders: PostmanFolderInfo[];
     loading: boolean;
     loadError?: string;
     selectedKey: string | null;
@@ -158,6 +180,8 @@ interface Props {
     onPlayFolder: (key: string, label: string, items: PostmanRequestInfo[]) => void;
     /** Buka form request baru untuk folder ini (key folder dan nama untuk tampilan). */
     onAddRequest: (folderKey: string, label: string) => void;
+    /** Buka form folder baru; parentKey kosong = akar collection. */
+    onAddFolder: (parentKey: string, label: string) => void;
     /** Minta konfirmasi hapus untuk request ini. */
     onDeleteRequest: (req: PostmanRequestInfo) => void;
 }
@@ -169,6 +193,7 @@ export function PostmanSidebar({
     extra,
     header,
     requests,
+    folders,
     loading,
     loadError,
     selectedKey,
@@ -180,13 +205,16 @@ export function PostmanSidebar({
     onPlayRequest,
     onPlayFolder,
     onAddRequest,
+    onAddFolder,
     onDeleteRequest,
 }: Props) {
     const [query, setQuery] = useState('');
-    const sections = useMemo(() => buildSections(requests), [requests]);
+    const sections = useMemo(() => buildSections(requests, folders), [requests, folders]);
     const needle = query.trim().toLowerCase();
     const matches = (req: PostmanRequestInfo) =>
         needle === '' || `${req.method} ${req.name} ${req.url}`.toLowerCase().includes(needle);
+    // Folder kosong tampil bila tidak sedang mencari; saat mencari hanya yang punya endpoint cocok.
+    const visible = (items: PostmanRequestInfo[]) => needle === '' || items.some(matches);
 
     // Path yang dibuka manual (di luar daftar repo) tetap tampil supaya jelas mana yang aktif.
     const list = currentPath !== null && !collections.includes(currentPath) ? [currentPath, ...collections] : collections;
@@ -254,6 +282,14 @@ export function PostmanSidebar({
                 <div className="space-y-3 border-t border-line pt-3">
                     {header}
 
+                    <Button
+                        disabled={busy}
+                        icon={<FolderPlus className="size-3.5" aria-hidden />}
+                        onClick={() => onAddFolder('', 'akar collection')}
+                    >
+                        Folder baru
+                    </Button>
+
                     <div className="relative">
                         <Search
                             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
@@ -279,7 +315,7 @@ export function PostmanSidebar({
 
                     <div className="min-h-40 space-y-2 lg:max-h-[calc(100dvh-27rem)] lg:overflow-y-auto">
                         {sections.map((section) => {
-                            if (!section.items.some(matches)) return null;
+                            if (!visible(section.items)) return null;
                             const editedCount = section.items.filter((r) => isEdited(r)).length;
                             const containsSelected = selectedKey !== null && section.items.some((r) => r.key === selectedKey);
                             const flat = section.groups.length === 1 && section.groups[0]?.label === '';
@@ -297,6 +333,14 @@ export function PostmanSidebar({
                                         </span>
                                         {section.key !== '' && (
                                             <AddButton
+                                                label={`Tambah folder di ${section.name}`}
+                                                disabled={busy}
+                                                icon={<FolderPlus className="size-4" aria-hidden />}
+                                                onClick={() => onAddFolder(section.key, section.name)}
+                                            />
+                                        )}
+                                        {section.key !== '' && (
+                                            <AddButton
                                                 label={`Tambah request di ${section.name}`}
                                                 disabled={busy}
                                                 onClick={() => onAddRequest(section.key, section.name)}
@@ -306,7 +350,7 @@ export function PostmanSidebar({
                                             <PostmanPlayButton
                                                 label={`Jalankan folder ${section.name}`}
                                                 loading={isPlaying(section.key)}
-                                                disabled={busy}
+                                                disabled={busy || section.items.length === 0}
                                                 title={`Jalankan semua request di ${section.name}`}
                                                 onClick={() => onPlayFolder(section.key, `folder ${section.name}`, section.items)}
                                             />
@@ -314,49 +358,74 @@ export function PostmanSidebar({
                                     </summary>
 
                                     <div className="border-t border-line">
-                                        {flat
-                                            ? renderRows(section.items)
-                                            : section.groups.map((group) => {
-                                                  if (!group.items.some(matches)) return null;
-                                                  if (group.label === '') {
-                                                      return <div key={group.key || 'root'}>{renderRows(group.items)}</div>;
-                                                  }
-                                                  return (
-                                                      <details
-                                                          key={group.key}
-                                                          open={
-                                                              needle !== '' || group.items.some((r) => r.key === selectedKey)
-                                                                  ? true
-                                                                  : undefined
-                                                          }
-                                                          className="border-b border-line last:border-b-0"
-                                                      >
-                                                          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 bg-panel px-3 py-1.5 text-xs font-semibold hover:bg-raised/60">
-                                                              <span className="min-w-0 flex-1 truncate text-fg">{group.label}</span>
-                                                              <span className="shrink-0 text-[11px] text-muted">
-                                                                  {group.items.length}
-                                                              </span>
-                                                              <AddButton
-                                                                  label={`Tambah request di ${group.label}`}
-                                                                  disabled={busy}
-                                                                  onClick={() =>
-                                                                      onAddRequest(group.key, `${section.name} / ${group.label}`)
-                                                                  }
-                                                              />
-                                                              <PostmanPlayButton
-                                                                  label={`Jalankan folder ${group.label}`}
-                                                                  loading={isPlaying(group.key)}
-                                                                  disabled={busy}
-                                                                  title={`Jalankan semua request di ${group.label}`}
-                                                                  onClick={() =>
-                                                                      onPlayFolder(group.key, `folder ${group.label}`, group.items)
-                                                                  }
-                                                              />
-                                                          </summary>
-                                                          <div className="border-t border-line">{renderRows(group.items)}</div>
-                                                      </details>
-                                                  );
-                                              })}
+                                        {flat ? (
+                                            section.items.length === 0 ? (
+                                                <p className="px-3 py-2 text-[11px] text-muted">
+                                                    Folder kosong. Tambah request lewat tombol plus.
+                                                </p>
+                                            ) : (
+                                                renderRows(section.items)
+                                            )
+                                        ) : (
+                                            section.groups.map((group) => {
+                                                if (!visible(group.items)) return null;
+                                                if (group.label === '') {
+                                                    if (group.items.length === 0) return null;
+                                                    return <div key={group.key || 'root'}>{renderRows(group.items)}</div>;
+                                                }
+                                                return (
+                                                    <details
+                                                        key={group.key}
+                                                        open={
+                                                            needle !== '' || group.items.some((r) => r.key === selectedKey)
+                                                                ? true
+                                                                : undefined
+                                                        }
+                                                        className="border-b border-line last:border-b-0"
+                                                    >
+                                                        <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 bg-panel px-3 py-1.5 text-xs font-semibold hover:bg-raised/60">
+                                                            <span className="min-w-0 flex-1 truncate text-fg">{group.label}</span>
+                                                            <span className="shrink-0 text-[11px] text-muted">
+                                                                {group.items.length}
+                                                            </span>
+                                                            <AddButton
+                                                                label={`Tambah folder di ${group.label}`}
+                                                                disabled={busy}
+                                                                icon={<FolderPlus className="size-4" aria-hidden />}
+                                                                onClick={() =>
+                                                                    onAddFolder(group.key, `${section.name} / ${group.label}`)
+                                                                }
+                                                            />
+                                                            <AddButton
+                                                                label={`Tambah request di ${group.label}`}
+                                                                disabled={busy}
+                                                                onClick={() =>
+                                                                    onAddRequest(group.key, `${section.name} / ${group.label}`)
+                                                                }
+                                                            />
+                                                            <PostmanPlayButton
+                                                                label={`Jalankan folder ${group.label}`}
+                                                                loading={isPlaying(group.key)}
+                                                                disabled={busy || group.items.length === 0}
+                                                                title={`Jalankan semua request di ${group.label}`}
+                                                                onClick={() =>
+                                                                    onPlayFolder(group.key, `folder ${group.label}`, group.items)
+                                                                }
+                                                            />
+                                                        </summary>
+                                                        <div className="border-t border-line">
+                                                            {group.items.length === 0 ? (
+                                                                <p className="px-3 py-2 text-[11px] text-muted">
+                                                                    Folder kosong. Tambah request lewat tombol plus.
+                                                                </p>
+                                                            ) : (
+                                                                renderRows(group.items)
+                                                            )}
+                                                        </div>
+                                                    </details>
+                                                );
+                                            })
+                                        )}
                                     </div>
                                 </details>
                             );

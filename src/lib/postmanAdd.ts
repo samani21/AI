@@ -1,5 +1,5 @@
 import fs from 'fs/promises';
-import { assertCollectionPath, readCollection } from './postmanCollection';
+import { assertCollectionPath, parseHeaders, readCollection } from './postmanCollection';
 import { HttpError } from './response';
 import { resolveInside } from './safePath';
 
@@ -10,7 +10,7 @@ const MAX_NAME = 200;
 const MAX_URL = 2000;
 const MAX_RAW = 200_000;
 
-interface Node {
+export interface Node {
     name?: string;
     item?: Node[];
     request?: { method?: string; [k: string]: unknown };
@@ -24,6 +24,8 @@ export interface AddRequestInput {
     method: unknown;
     url: unknown;
     raw: unknown;
+    /** Header tambahan (array { key, value, enabled }); tidak dikirim = hanya header bawaan. */
+    headers?: unknown;
 }
 
 export interface AddRequestResult {
@@ -35,7 +37,7 @@ export interface AddRequestResult {
 }
 
 /** Teks satu baris: wajib berisi, dibatasi panjangnya. */
-function oneLine(value: unknown, label: string, max: number): string {
+export function oneLine(value: unknown, label: string, max: number): string {
     if (typeof value !== 'string') throw new HttpError(400, `${label} tidak valid.`);
     const text = value.trim();
     if (text === '') throw new HttpError(400, `${label} tidak boleh kosong.`);
@@ -46,7 +48,7 @@ function oneLine(value: unknown, label: string, max: number): string {
 }
 
 /** Cari folder lewat key bertingkat (mis. "2/0"); target harus folder, bukan request. */
-function findFolder(root: Node[] | undefined, key: string): Node {
+export function findFolder(root: Node[] | undefined, key: string): Node {
     let list = root;
     let node: Node | undefined;
     for (const part of key.split('/')) {
@@ -73,6 +75,7 @@ export async function addRequest(repoBe: string, input: AddRequestInput): Promis
     const url = oneLine(input.url, 'URL endpoint', MAX_URL);
     const raw = typeof input.raw === 'string' ? input.raw : '';
     if (raw.length > MAX_RAW) throw new HttpError(400, 'Body terlalu panjang.');
+    const extra = parseHeaders(input.headers) ?? [];
 
     const collection = await readCollection(repoBe, rel);
     const folder = findFolder(collection.item as unknown as Node[] | undefined, folderKey);
@@ -87,11 +90,18 @@ export async function addRequest(repoBe: string, input: AddRequestInput): Promis
     if (same) throw new HttpError(409, `Request ${method} "${name}" sudah ada di folder ini.`);
 
     const hasBody = BODY_METHODS.has(method);
+    // Content-Type JSON tetap otomatis untuk metode ber-body, kecuali pengguna menulis Content-Type sendiri.
+    const hasContentType = extra.some((h) => h.key.toLowerCase() === 'content-type');
+    const header = [
+        ...(hasBody && !hasContentType ? [{ key: 'Content-Type', value: 'application/json', type: 'text' }] : []),
+        ...extra.map((h) => ({ key: h.key, value: h.value, type: 'text', disabled: !h.enabled })),
+    ];
+
     list.push({
         name,
         request: {
             method,
-            header: hasBody ? [{ key: 'Content-Type', value: 'application/json', type: 'text' }] : [],
+            header,
             url,
             ...(hasBody ? { body: { mode: 'raw', raw, options: { raw: { language: 'json' } } } } : {}),
         },

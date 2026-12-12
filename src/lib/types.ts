@@ -135,6 +135,22 @@ export interface PostmanField {
   needsUpload: boolean;
 }
 
+/** Satu header request. Nilai boleh memakai {{variabel}}, mis. "Bearer {{token}}". */
+export interface PostmanHeader {
+  key: string;
+  value: string;
+  enabled: boolean;
+}
+
+/** Satu folder di collection (termasuk yang masih kosong). */
+export interface PostmanFolderInfo {
+  /** Indeks bertingkat folder, mis. "2/0". */
+  key: string;
+  name: string;
+  /** Nama berjenjang dipisah " / " (sama bentuknya dengan PostmanRequestInfo.folder). */
+  path: string;
+}
+
 export interface PostmanRequestInfo {
   /** Indeks bertingkat di collection, mis. "3/1/2". */
   key: string;
@@ -149,6 +165,8 @@ export interface PostmanRequestInfo {
   mode: PostmanBodyMode;
   fields: PostmanField[];
   raw: string;
+  /** Header level request (header turunan dari collection atau folder tidak ikut). */
+  headers: PostmanHeader[];
 }
 
 export interface PostmanOverride {
@@ -158,6 +176,8 @@ export interface PostmanOverride {
   raw: string;
   /** URL baru endpoint (termasuk {{variabel}}). Kosong = URL di collection tidak diubah. */
   url?: string;
+  /** Daftar header baru (menggantikan seluruh header request). Tidak dikirim = header tidak diubah. */
+  headers?: PostmanHeader[];
 }
 
 /** Variabel env Postman yang disimpan bot (postman-env/<idTab>.json). */
@@ -291,6 +311,8 @@ export interface BrowserTestResponse extends ApiResponse {
 }
 export interface PostmanLoadResponse extends ApiResponse {
   requests?: PostmanRequestInfo[];
+  /** Semua folder di collection, termasuk yang kosong. */
+  folders?: PostmanFolderInfo[];
 }
 export interface PostmanUploadResponse extends ApiResponse {
   filePath?: string;

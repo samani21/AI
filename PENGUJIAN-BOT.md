@@ -2035,3 +2035,50 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Matikan atau tahan dulu aksi lain di halaman Postman, lalu buka berkas `postman-env/<idTab>.json` project aktif di Editor dan hapus kunci `accounts` di bagian `login` (simpan salinannya dulu). Muat ulang halaman Postman.
   - Hasil benar: panel login menampilkan satu tombol "Login ke Local" dan klik tombol itu tetap login memakai variabel `identity` dan `password` seperti sebelumnya. Kembalikan berkasnya setelah uji.
   - Lulus: [x]
+
+## Uji: postman-folder-header
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: Perintah selesai tanpa error dan tanpa peringatan baru.
+  - Lulus: [x]
+3. Form folder baru bisa dibuka dan dibatalkan
+  - Langkah: Browser: jalankan uji-bot/postman-folder-header-3.json
+  - Hasil benar: Syarat awal: di tab project aktif sudah ada collection yang terbuka. Tombol "Folder baru" membuka kartu "Folder baru di akar collection", Batal menutupnya, dan tidak ada error console. Tidak ada data yang berubah.
+  - Lulus: [x]
+4. Tambah folder di akar collection
+  - Langkah: Buka halaman Postman dengan satu collection terbuka, klik "Folder baru", isi nama "Uji Folder", klik "Tambah folder".
+  - Hasil benar: Muncul pesan "Folder "Uji Folder" ditambahkan ...". Folder "Uji Folder" tampil di daftar kiri dengan hitungan 0 walau belum punya request, dan berkas collection di repo BE punya item `{ "name": "Uji Folder", "item": [] }` di akhir daftar teratas. Request lain tidak bergeser. Pembersihan: kembalikan berkas collection di repo BE dengan `git checkout` pada berkas itu.
+  - Lulus: [x]
+5. Tambah subfolder dan tolak nama ganda
+  - Langkah: Klik ikon folder-plus di judul "Uji Folder", isi nama "Anak", klik "Tambah folder". Ulangi dengan nama "anak" (huruf kecil).
+  - Hasil benar: Pertama berhasil dan "Anak" tampil di dalam "Uji Folder". Kedua ditolak dengan pesan folder sudah ada, tanpa menulis ulang berkas. Pembersihan sama dengan uji 4.
+  - Lulus: [x]
+6. Tambah request ke folder kosong
+  - Langkah: Klik tombol plus di judul folder "Anak", isi nama "Cek", metode GET, URL "{{base_url}}/api/uji", klik "Tambah request".
+  - Hasil benar: Request GET "Cek" muncul di folder "Anak" dan langsung terpilih di detail. Pembersihan: kembalikan berkas collection dengan `git checkout`.
+  - Lulus: [x]
+7. Pasang token di request yang sudah ada dan simpan
+  - Langkah: Pilih satu request, klik "Pasang token", lalu klik "Simpan". Muat ulang halaman dan pilih request yang sama.
+  - Hasil benar: Muncul baris header Authorization dengan nilai Bearer {{token}} dan centang aktif, dan {{token}} muncul di "Variabel di endpoint ini". Setelah Simpan dan muat ulang, header tetap ada di detail dan di berkas collection repo BE. Pembersihan: kembalikan berkas collection dengan `git checkout`.
+  - Lulus: [x]
+8. Lepas token lalu jalankan
+  - Langkah: Di request yang sama klik "Lepas token", klik "Jalankan", lalu lihat bagian Hasil terakhir.
+  - Hasil benar: Centang header Authorization mati tetapi barisnya tetap ada, tombol berubah kembali menjadi "Pasang token", dan header Authorization tidak ikut terkirim di hasil request. Klik "Pasang token" lagi lalu "Jalankan": header terkirim dengan nilai token env.
+  - Lulus: [x]
+9. Header kustom di request GET
+  - Langkah: Pilih request GET, klik "Header", isi nama "X-Uji" dan nilai "1", klik "Jalankan", lalu lihat hasil terakhir. Hapus baris itu dengan ikon tempat sampah.
+  - Hasil benar: Header X-Uji terlihat di request headers hasil Play. Setelah baris dihapus dan Simpan, header hilang dari collection.
+  - Lulus: [x]
+10. Header di form request baru
+  - Langkah: Buka form request baru di sebuah folder, isi nama "Uji Header", metode POST, URL, klik "Pasang token", klik "Header" dan isi X-Uji dengan nilai 2, lalu "Tambah request".
+  - Hasil benar: Request tertulis di collection dengan header Content-Type application/json (otomatis), Authorization Bearer {{token}}, dan X-Uji 2. Pembersihan: hapus request lewat tombol tempat sampah.
+  - Lulus: [x]
+11. Peringatan token asli
+  - Langkah: Di sebuah request, ubah nilai header Authorization menjadi teks tanpa kurung kurawal, misalnya "Bearer abc".
+  - Hasil benar: Muncul peringatan merah bahwa nilai rahasia terlihat seperti teks asli dan sebaiknya memakai variabel env. Jangan menyimpan perubahan ini; klik "Kembalikan ke isi collection".
+  - Lulus: [x]

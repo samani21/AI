@@ -7,6 +7,8 @@ import type {
     PostmanBodyMode,
     PostmanEnvVar,
     PostmanField,
+    PostmanFolderInfo,
+    PostmanHeader,
     PostmanOverride,
     PostmanRequestInfo,
 } from './types';
@@ -19,6 +21,9 @@ const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 const MODES = new Set<string>(['formdata', 'urlencoded', 'raw']);
 const MAX_FIELDS = 100;
 const MAX_URL = 2000;
+const MAX_HEADERS = 50;
+const MAX_HEADER_KEY = 200;
+const MAX_HEADER_VALUE = 4000;
 const KEY_PATTERN = /^\d+(\/\d+)*$/;
 
 interface RawField {
@@ -27,6 +32,13 @@ interface RawField {
     type?: string;
     src?: string | string[] | null;
     disabled?: boolean;
+}
+interface RawHeader {
+    key?: string;
+    value?: string;
+    type?: string;
+    disabled?: boolean;
+    [k: string]: unknown;
 }
 interface RawBody {
     mode?: string;
@@ -37,6 +49,7 @@ interface RawBody {
 }
 interface RawRequest {
     method?: string;
+    header?: RawHeader[] | string;
     body?: RawBody;
     url?: { raw?: string } | string;
     [k: string]: unknown;
@@ -102,6 +115,31 @@ function parseUrl(value: unknown): string | undefined {
     return url;
 }
 
+/**
+ * Header dari client: undefined = tidak diubah. Baris tanpa nama dibuang.
+ * Nama dan nilai harus satu baris, dan nama tidak boleh berisi ":".
+ */
+export function parseHeaders(value: unknown): PostmanHeader[] | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (!Array.isArray(value) || value.length > MAX_HEADERS) throw new HttpError(400, 'Format header tidak valid.');
+
+    const out: PostmanHeader[] = [];
+    for (const entry of value) {
+        const h = entry as Partial<PostmanHeader> | null;
+        const key = typeof h?.key === 'string' ? h.key.trim() : '';
+        if (key === '') continue;
+        const val = typeof h?.value === 'string' ? h.value.trim() : '';
+        if (key.length > MAX_HEADER_KEY || /[\r\n:]/.test(key)) {
+            throw new HttpError(400, `Nama header "${key.slice(0, 40)}" tidak valid.`);
+        }
+        if (val.length > MAX_HEADER_VALUE || /[\r\n]/.test(val)) {
+            throw new HttpError(400, `Nilai header "${key}" terlalu panjang atau berisi baris baru.`);
+        }
+        out.push({ key, value: val, enabled: h?.enabled !== false });
+    }
+    return out;
+}
+
 export function parseOverrides(value: unknown): PostmanOverride[] {
     if (value === undefined || value === null) return [];
     if (!Array.isArray(value)) throw new HttpError(400, 'Format override tidak valid.');
@@ -113,6 +151,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
         }
         const fields = Array.isArray(o.fields) ? o.fields.slice(0, MAX_FIELDS) : [];
         const url = parseUrl(o.url);
+        const headers = parseHeaders(o.headers);
         return {
             key: o.key,
             mode: o.mode,
@@ -129,6 +168,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
                 }),
             ),
             ...(url !== undefined ? { url } : {}),
+            ...(headers !== undefined ? { headers } : {}),
         };
     });
 }
@@ -149,6 +189,24 @@ function collect(items: RawItem[] | undefined, trail: number[], folders: string[
             collect(item.item, nextTrail, [...folders, item.name ?? `Folder ${idx + 1}`], out);
         }
     });
+}
+
+function collectFolders(items: RawItem[] | undefined, trail: number[], names: string[], out: PostmanFolderInfo[]): void {
+    items?.forEach((item, idx) => {
+        if (item.request) return;
+        const nextTrail = [...trail, idx];
+        const name = item.name ?? `Folder ${idx + 1}`;
+        const nextNames = [...names, name];
+        out.push({ key: nextTrail.join('/'), name, path: nextNames.join(' / ') });
+        collectFolders(item.item, nextTrail, nextNames, out);
+    });
+}
+
+/** Semua folder di collection (termasuk yang kosong), sesuai urutan di file. */
+export function listFolders(collection: RawCollection): PostmanFolderInfo[] {
+    const out: PostmanFolderInfo[] = [];
+    collectFolders(collection.item, [], [], out);
+    return out;
 }
 
 function findItem(collection: RawCollection, key: string): RawItem | undefined {
@@ -182,6 +240,17 @@ function modeOf(body: RawBody | undefined): PostmanBodyMode {
     if (body?.mode === 'urlencoded') return 'urlencoded';
     if (body?.mode === 'raw') return 'raw';
     return 'formdata';
+}
+
+function headersOf(request: RawRequest): PostmanHeader[] {
+    if (!Array.isArray(request.header)) return [];
+    return request.header.map(
+        (h): PostmanHeader => ({
+            key: String(h.key ?? ''),
+            value: String(h.value ?? ''),
+            enabled: !h.disabled,
+        }),
+    );
 }
 
 async function toInfo({ item, key, folderKey, folder }: Entry): Promise<PostmanRequestInfo> {
@@ -218,6 +287,7 @@ async function toInfo({ item, key, folderKey, folder }: Entry): Promise<PostmanR
         mode,
         fields,
         raw: mode === 'raw' ? (body?.raw ?? '') : '',
+        headers: headersOf(request),
     };
 }
 
@@ -281,6 +351,24 @@ async function buildBody(
     return { mode: 'formdata', formdata };
 }
 
+/**
+ * Tulis daftar header baru. Properti tambahan header lama (mis. deskripsi) dipertahankan
+ * bila namanya sama (tanpa membedakan huruf besar kecil).
+ */
+function buildHeaders(orig: RawRequest['header'], list: PostmanHeader[]): RawHeader[] {
+    const prior = Array.isArray(orig) ? orig : [];
+    const used = new Set<number>();
+    return list.map((h): RawHeader => {
+        const idx = prior.findIndex((p, i) => !used.has(i) && (p.key ?? '').toLowerCase() === h.key.toLowerCase());
+        let base: RawHeader = {};
+        if (idx >= 0) {
+            used.add(idx);
+            base = prior[idx] ?? {};
+        }
+        return { ...base, key: h.key, value: h.value, type: 'text', disabled: !h.enabled };
+    });
+}
+
 async function applyOverrides(collection: RawCollection, overrides: PostmanOverride[], repoBe: string): Promise<void> {
     for (const ov of overrides) {
         const item = findItem(collection, ov.key);
@@ -288,6 +376,9 @@ async function applyOverrides(collection: RawCollection, overrides: PostmanOverr
 
         // URL ditulis sebagai teks utuh; Postman dan Newman mengurainya sendiri saat dibuka.
         if (ov.url !== undefined) item.request.url = ov.url;
+
+        // Header berlaku untuk semua metode; tidak dikirim = header di collection dibiarkan.
+        if (ov.headers !== undefined) item.request.header = buildHeaders(item.request.header, ov.headers);
 
         // Body hanya diubah untuk metode yang memang punya body: GET dan sejenisnya dibiarkan.
         const method = (item.request.method ?? 'GET').toUpperCase();

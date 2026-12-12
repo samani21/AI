@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import type { PostmanHeader } from '@/lib/types';
+import { PostmanHeadersEditor } from './PostmanHeadersEditor';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { Field, TextArea, TextInput } from './ui/Field';
@@ -17,6 +19,7 @@ export interface NewRequestInput {
     method: string;
     url: string;
     raw: string;
+    headers: PostmanHeader[];
 }
 
 interface Props {
@@ -32,10 +35,17 @@ export function PostmanAddRequest({ folderLabel, onSubmit, onCancel }: Props) {
     const [method, setMethod] = useState<string>('POST');
     const [url, setUrl] = useState('');
     const [raw, setRaw] = useState('');
+    const [headers, setHeaders] = useState<PostmanHeader[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
 
     const hasBody = BODY_METHODS.includes(method);
+
+    const patchHeader = (index: number, patch: Partial<PostmanHeader>) =>
+        setHeaders((list) => list.map((h, i) => (i === index ? { ...h, ...patch } : h)));
+    const addHeader = (header?: PostmanHeader) =>
+        setHeaders((list) => [...list, header ?? { key: '', value: '', enabled: true }]);
+    const removeHeader = (index: number) => setHeaders((list) => list.filter((_, i) => i !== index));
 
     const submit = async () => {
         const cleanName = name.trim();
@@ -50,7 +60,7 @@ export function PostmanAddRequest({ folderLabel, onSubmit, onCancel }: Props) {
         }
         setError(null);
         setSaving(true);
-        const problem = await onSubmit({ name: cleanName, method, url: cleanUrl, raw: hasBody ? raw : '' });
+        const problem = await onSubmit({ name: cleanName, method, url: cleanUrl, raw: hasBody ? raw : '', headers });
         setSaving(false);
         if (problem !== null) setError(problem);
     };
@@ -111,6 +121,17 @@ export function PostmanAddRequest({ folderLabel, onSubmit, onCancel }: Props) {
                         onChange={(e) => setUrl(e.target.value)}
                     />
                 </Field>
+
+                <div className="space-y-2">
+                    <div className="text-sm font-medium text-fg">Header</div>
+                    <PostmanHeadersEditor
+                        headers={headers}
+                        onPatch={patchHeader}
+                        onAdd={addHeader}
+                        onRemove={removeHeader}
+                        hint="Opsional. Content-Type: application/json ditambahkan otomatis untuk POST, PUT, dan PATCH, kecuali Anda menulis Content-Type sendiri."
+                    />
+                </div>
 
                 {hasBody && (
                     <Field

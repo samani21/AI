@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppHeader } from '@/components/AppHeader';
+import { PostmanAddFolder } from '@/components/PostmanAddFolder';
 import { PostmanAddRequest, type NewRequestInput } from '@/components/PostmanAddRequest';
 import { PostmanConfirmDelete } from '@/components/PostmanConfirmDelete';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
@@ -16,7 +17,7 @@ import { useBotConfig } from '@/hooks/useBotConfig';
 import { usePostmanEditor } from '@/hooks/usePostmanEditor';
 import { usePostmanEnv } from '@/hooks/usePostmanEnv';
 import { usePostmanLogin } from '@/hooks/usePostmanLogin';
-import type { BotConfig, PostmanEnvName, PostmanField, PostmanRequestInfo } from '@/lib/types';
+import type { BotConfig, PostmanEnvName, PostmanField, PostmanHeader, PostmanRequestInfo } from '@/lib/types';
 
 const DANGER = /HATI-HATI/i;
 const VAR_RE = /\{\{\s*([A-Za-z_][\w.-]*)\s*\}\}/g;
@@ -42,13 +43,20 @@ interface Adding {
     label: string;
 }
 
+/** Induk folder baru (parentKey kosong = akar collection); terikat ke path collection seperti Adding. */
+interface AddingFolder {
+    path: string | null;
+    parentKey: string;
+    label: string;
+}
+
 /** Request yang menunggu konfirmasi hapus; terikat ke path collection supaya batal sendiri saat pindah collection. */
 interface Removing {
     path: string | null;
     req: PostmanRequestInfo;
 }
 
-type DraftView = { fields: PostmanField[]; raw: string; url: string };
+type DraftView = { fields: PostmanField[]; raw: string; url: string; headers: PostmanHeader[] };
 
 /** Nilai bawaan dari Pengaturan; hanya berlaku di env Local. */
 function defaultsOf(config: BotConfig): Record<string, string> {
@@ -61,13 +69,18 @@ function defaultsOf(config: BotConfig): Record<string, string> {
 }
 
 /**
- * Nama variabel {{...}} yang dipakai di URL dan isian sebuah endpoint.
+ * Nama variabel {{...}} yang dipakai di URL, isian, dan header aktif sebuah endpoint.
  * Variabel awalan URL (mis. base_url) tidak ikut: itu diatur di env.
  */
 function usedKeys(draft: DraftView): string[] {
     const prefixKey = splitUrl(draft.url).prefixKey;
     const found = new Set<string>();
-    const texts = [draft.url, draft.raw, ...draft.fields.filter((f) => f.kind === 'text').map((f) => f.value)];
+    const texts = [
+        draft.url,
+        draft.raw,
+        ...draft.fields.filter((f) => f.kind === 'text').map((f) => f.value),
+        ...draft.headers.filter((h) => h.enabled).map((h) => h.value),
+    ];
     for (const text of texts) {
         for (const match of text.matchAll(VAR_RE)) {
             if (match[1] && match[1] !== prefixKey) found.add(match[1]);
@@ -109,6 +122,8 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const selectedKey = selection !== null && selection.path === ed.postmanPath ? selection.key : null;
     const [adding, setAdding] = useState<Adding | null>(null);
     const addingHere = adding !== null && adding.path === ed.postmanPath ? adding : null;
+    const [addingFolder, setAddingFolder] = useState<AddingFolder | null>(null);
+    const addingFolderHere = addingFolder !== null && addingFolder.path === ed.postmanPath ? addingFolder : null;
     const [removing, setRemoving] = useState<Removing | null>(null);
     const removingHere = removing !== null && removing.path === ed.postmanPath ? removing : null;
     const detailRef = useRef<HTMLDivElement | null>(null);
@@ -134,12 +149,20 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
 
     const select = (key: string, scroll = true) => {
         setAdding(null);
+        setAddingFolder(null);
         setSelection({ path: ed.postmanPath, key });
         if (scroll) scrollToDetail();
     };
 
     const startAdd = (folderKey: string, label: string) => {
+        setAddingFolder(null);
         setAdding({ path: ed.postmanPath, folderKey, label });
+        scrollToDetail();
+    };
+
+    const startAddFolder = (parentKey: string, label: string) => {
+        setAdding(null);
+        setAddingFolder({ path: ed.postmanPath, parentKey, label });
         scrollToDetail();
     };
 
@@ -150,6 +173,15 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (result.error !== null) return result.error;
         if (result.key !== null) select(result.key, false);
         else setAdding(null);
+        return null;
+    };
+
+    /** Mengembalikan pesan error untuk ditampilkan di form, atau null bila folder sudah ditulis. */
+    const submitAddFolder = async (name: string): Promise<string | null> => {
+        if (!addingFolderHere) return 'Folder induk belum dipilih.';
+        const error = await ed.addFolder({ parentKey: addingFolderHere.parentKey, name });
+        if (error !== null) return error;
+        setAddingFolder(null);
         return null;
     };
 
@@ -165,6 +197,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (error !== null) return error;
         setSelection(null);
         setAdding(null);
+        setAddingFolder(null);
         setRemoving(null);
         return null;
     };
@@ -220,6 +253,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 url={draft.url}
                 fields={draft.fields}
                 raw={draft.raw}
+                headers={draft.headers}
                 edited={ed.isEdited(req)}
                 step={ed.stepOf(req)}
                 busyAction={ed.busyAction}
@@ -236,6 +270,9 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 onPatchField={(i, patch) => ed.patchField(req, i, patch)}
                 onAddField={(kind) => ed.addField(req, kind)}
                 onRemoveField={(i) => ed.removeField(req, i)}
+                onPatchHeader={(i, patch) => ed.patchHeader(req, i, patch)}
+                onAddHeader={(header) => ed.addHeader(req, header)}
+                onRemoveHeader={(i) => ed.removeHeader(req, i)}
                 onUpload={(i, file) => ed.uploadFile(req, i, file)}
                 onReset={() => ed.resetDraft(req)}
                 onPlay={() => playRequest(req)}
@@ -279,6 +316,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 />
                             }
                             requests={ed.requests}
+                            folders={ed.folders}
                             loading={ed.loading}
                             loadError={ed.loadError}
                             selectedKey={selectedKey}
@@ -293,6 +331,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                             }}
                             onPlayFolder={playFolder}
                             onAddRequest={startAdd}
+                            onAddFolder={startAddFolder}
                             onDeleteRequest={startRemove}
                         />
                     </aside>
@@ -339,6 +378,13 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     Belum ada koleksi yang dibuka. Pilih collection di daftar kiri, atau impor lewat panel
                                     &quot;Impor atau path manual&quot;.
                                 </div>
+                            ) : addingFolderHere ? (
+                                <PostmanAddFolder
+                                    key={`${addingFolderHere.path}|${addingFolderHere.parentKey}`}
+                                    parentLabel={addingFolderHere.label}
+                                    onSubmit={submitAddFolder}
+                                    onCancel={() => setAddingFolder(null)}
+                                />
                             ) : addingHere ? (
                                 <PostmanAddRequest
                                     key={`${addingHere.path}|${addingHere.folderKey}`}
@@ -350,9 +396,9 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 renderDetail(selected)
                             ) : (
                                 <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
-                                    Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL dan isian, lalu menjalankannya.
-                                    Tombol plus di judul folder menambah request baru, tombol tempat sampah di baris request
-                                    menghapusnya.
+                                    Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL, header, dan isian, lalu
+                                    menjalankannya. Tombol &quot;Folder baru&quot; dan ikon folder di judul folder menambah folder,
+                                    tombol plus menambah request, dan tombol tempat sampah di baris request menghapusnya.
                                 </div>
                             )}
                         </div>

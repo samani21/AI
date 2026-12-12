@@ -1,58 +1,85 @@
 {
-  "packageTitle": "Login Postman banyak akun",
+  "packageTitle": "postman-folder-header",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
       "title": "Typecheck bersih",
-      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: tidak ada error TypeScript.\n  - Lulus: [ ]",
+      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: Perintah selesai tanpa error tipe.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
       "title": "Lint bersih",
-      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: tidak ada error atau peringatan lint.\n  - Lulus: [ ]",
+      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: Perintah selesai tanpa error dan tanpa peringatan baru.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Bagian Akun login tampil di Pengaturan login",
-      "raw": "3. Bagian Akun login tampil di Pengaturan login\n  - Langkah: Browser: jalankan uji-bot/loginakun-3.json\n  - Hasil benar: halaman Postman terbuka, klik Pengaturan login memunculkan teks \"Akun login\", tanpa error console. Tidak ada data yang berubah, jadi tidak perlu dibersihkan.\n  - Lulus: [ ]",
+      "title": "Form folder baru bisa dibuka dan dibatalkan",
+      "raw": "3. Form folder baru bisa dibuka dan dibatalkan\n  - Langkah: Browser: jalankan uji-bot/postman-folder-header-3.json\n  - Hasil benar: Syarat awal: di tab project aktif sudah ada collection yang terbuka. Tombol \"Folder baru\" membuka kartu \"Folder baru di akar collection\", Batal menutupnya, dan tidak ada error console. Tidak ada data yang berubah.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Simpan dua akun lalu muncul dua tombol",
-      "raw": "4. Simpan dua akun lalu muncul dua tombol\n  - Langkah: Buka halaman Postman dan buka collection yang punya request login. Klik Pengaturan login, pilih request login, dan isi pemetaan respons (mis. data.access_token ke token) bila belum. Di bagian Akun login, ubah nama akun pertama menjadi \"Login si A\" dengan variabel env email_a dan password_a. Klik Tambah akun, isi nama \"Login si B\" dengan variabel env email_b dan password_b, lalu klik Simpan pengaturan login.\n  - Hasil benar: muncul pesan \"Pengaturan login tersimpan.\" dan di panel login ada dua tombol, \"Login si A\" dan \"Login si B\", menggantikan tombol \"Login ke Local\".\n  - Lulus: [ ]",
+      "title": "Tambah folder di akar collection",
+      "raw": "4. Tambah folder di akar collection\n  - Langkah: Buka halaman Postman dengan satu collection terbuka, klik \"Folder baru\", isi nama \"Uji Folder\", klik \"Tambah folder\".\n  - Hasil benar: Muncul pesan \"Folder \"Uji Folder\" ditambahkan ...\". Folder \"Uji Folder\" tampil di daftar kiri dengan hitungan 0 walau belum punya request, dan berkas collection di repo BE punya item `{ \"name\": \"Uji Folder\", \"item\": [] }` di akhir daftar teratas. Request lain tidak bergeser. Pembersihan: kembalikan berkas collection di repo BE dengan `git checkout` pada berkas itu.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Klik tombol akun mengisi env dan berganti akun tanpa edit env",
-      "raw": "5. Klik tombol akun mengisi env dan berganti akun tanpa edit env\n  - Langkah: Klik \"Login si B\" saat email_b dan password_b belum ada di env Local. Isi email dan password akun B di kotak yang muncul, lalu klik Simpan dan login. Setelah berhasil, klik \"Login si A\" (isi juga bila diminta), lalu buka Variabel env dan lihat nilai token dan variabel email_a, password_a, email_b, password_b.\n  - Hasil benar: kotak isian muncul hanya untuk akun yang env-nya kosong. Login berhasil dengan pesan menyebut nama akun, token di env berubah mengikuti akun yang terakhir diklik, dan keempat variabel email dan password tetap ada tanpa diubah manual.\n  - Lulus: [ ]",
+      "title": "Tambah subfolder dan tolak nama ganda",
+      "raw": "5. Tambah subfolder dan tolak nama ganda\n  - Langkah: Klik ikon folder-plus di judul \"Uji Folder\", isi nama \"Anak\", klik \"Tambah folder\". Ulangi dengan nama \"anak\" (huruf kecil).\n  - Hasil benar: Pertama berhasil dan \"Anak\" tampil di dalam \"Uji Folder\". Kedua ditolak dengan pesan folder sudah ada, tanpa menulis ulang berkas. Pembersihan sama dengan uji 4.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Nama tombol ganda ditolak",
-      "raw": "6. Nama tombol ganda ditolak\n  - Langkah: Di Pengaturan login, ubah nama akun kedua menjadi sama dengan akun pertama (\"Login si A\"), lalu klik Simpan pengaturan login.\n  - Hasil benar: muncul pesan merah bahwa nama tombol dipakai dua kali, pengaturan tidak tersimpan, dan setelah nama diganti kembali simpan berhasil.\n  - Lulus: [ ]",
+      "title": "Tambah request ke folder kosong",
+      "raw": "6. Tambah request ke folder kosong\n  - Langkah: Klik tombol plus di judul folder \"Anak\", isi nama \"Cek\", metode GET, URL \"{{base_url}}/api/uji\", klik \"Tambah request\".\n  - Hasil benar: Request GET \"Cek\" muncul di folder \"Anak\" dan langsung terpilih di detail. Pembersihan: kembalikan berkas collection dengan `git checkout`.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "7",
-      "title": "Pengaturan lama tanpa akun tetap jalan",
-      "raw": "7. Pengaturan lama tanpa akun tetap jalan\n  - Langkah: Matikan atau tahan dulu aksi lain di halaman Postman, lalu buka berkas `postman-env/<idTab>.json` project aktif di Editor dan hapus kunci `accounts` di bagian `login` (simpan salinannya dulu). Muat ulang halaman Postman.\n  - Hasil benar: panel login menampilkan satu tombol \"Login ke Local\" dan klik tombol itu tetap login memakai variabel `identity` dan `password` seperti sebelumnya. Kembalikan berkasnya setelah uji.\n  - Lulus: [ ]",
+      "title": "Pasang token di request yang sudah ada dan simpan",
+      "raw": "7. Pasang token di request yang sudah ada dan simpan\n  - Langkah: Pilih satu request, klik \"Pasang token\", lalu klik \"Simpan\". Muat ulang halaman dan pilih request yang sama.\n  - Hasil benar: Muncul baris header Authorization dengan nilai Bearer {{token}} dan centang aktif, dan {{token}} muncul di \"Variabel di endpoint ini\". Setelah Simpan dan muat ulang, header tetap ada di detail dan di berkas collection repo BE. Pembersihan: kembalikan berkas collection dengan `git checkout`.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "8",
+      "title": "Lepas token lalu jalankan",
+      "raw": "8. Lepas token lalu jalankan\n  - Langkah: Di request yang sama klik \"Lepas token\", klik \"Jalankan\", lalu lihat bagian Hasil terakhir.\n  - Hasil benar: Centang header Authorization mati tetapi barisnya tetap ada, tombol berubah kembali menjadi \"Pasang token\", dan header Authorization tidak ikut terkirim di hasil request. Klik \"Pasang token\" lagi lalu \"Jalankan\": header terkirim dengan nilai token env.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "9",
+      "title": "Header kustom di request GET",
+      "raw": "9. Header kustom di request GET\n  - Langkah: Pilih request GET, klik \"Header\", isi nama \"X-Uji\" dan nilai \"1\", klik \"Jalankan\", lalu lihat hasil terakhir. Hapus baris itu dengan ikon tempat sampah.\n  - Hasil benar: Header X-Uji terlihat di request headers hasil Play. Setelah baris dihapus dan Simpan, header hilang dari collection.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "10",
+      "title": "Header di form request baru",
+      "raw": "10. Header di form request baru\n  - Langkah: Buka form request baru di sebuah folder, isi nama \"Uji Header\", metode POST, URL, klik \"Pasang token\", klik \"Header\" dan isi X-Uji dengan nilai 2, lalu \"Tambah request\".\n  - Hasil benar: Request tertulis di collection dengan header Content-Type application/json (otomatis), Authorization Bearer {{token}}, dan X-Uji 2. Pembersihan: hapus request lewat tombol tempat sampah.\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "11",
+      "title": "Peringatan token asli",
+      "raw": "11. Peringatan token asli\n  - Langkah: Di sebuah request, ubah nilai header Authorization menjadi teks tanpa kurung kurawal, misalnya \"Bearer abc\".\n  - Hasil benar: Muncul peringatan merah bahwa nilai rahasia terlihat seperti teks asli dan sebaiknya memakai variabel env. Jangan menyimpan perubahan ini; klik \"Kembalikan ke isi collection\".\n  - Lulus: [ ]",
       "passed": null
     }
   ],
   "statuses": {
     "1": true,
-    "2": true,
     "3": true,
     "4": true,
     "5": true,
     "6": true,
-    "7": true
+    "7": true,
+    "8": true,
+    "9": true,
+    "10": true,
+    "11": true
   },
-  "savedAt": "2026-12-12T11:56:43.078Z"
+  "savedAt": "2026-12-12T12:19:20.950Z"
 }

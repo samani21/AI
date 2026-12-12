@@ -1,7 +1,8 @@
 import { Paperclip, Play, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
-import type { PostmanField, PostmanFieldKind, PostmanRequestInfo, PostmanStep } from '@/lib/types';
+import type { PostmanField, PostmanFieldKind, PostmanHeader, PostmanRequestInfo, PostmanStep } from '@/lib/types';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
+import { PostmanHeadersEditor } from './PostmanHeadersEditor';
 import { PostmanStepView } from './PostmanStepView';
 
 const INPUT_BASE =
@@ -34,6 +35,7 @@ interface Props {
     url: string;
     fields: PostmanField[];
     raw: string;
+    headers: PostmanHeader[];
     edited: boolean;
     step?: PostmanStep;
     busyAction: string | null;
@@ -51,6 +53,9 @@ interface Props {
     onPatchField: (index: number, patch: Partial<PostmanField>) => void;
     onAddField: (kind: PostmanFieldKind) => void;
     onRemoveField: (index: number) => void;
+    onPatchHeader: (index: number, patch: Partial<PostmanHeader>) => void;
+    onAddHeader: (header?: PostmanHeader) => void;
+    onRemoveHeader: (index: number) => void;
     onUpload: (index: number, file: File) => void;
     onReset: () => void;
     onPlay: () => void;
@@ -153,6 +158,7 @@ export function PostmanRequestCard({
     url,
     fields,
     raw,
+    headers,
     edited,
     step,
     busyAction,
@@ -169,6 +175,9 @@ export function PostmanRequestCard({
     onPatchField,
     onAddField,
     onRemoveField,
+    onPatchHeader,
+    onAddHeader,
+    onRemoveHeader,
     onUpload,
     onReset,
     onPlay,
@@ -276,6 +285,17 @@ export function PostmanRequestCard({
                         </p>
                     </div>
                 )}
+
+                <div className="space-y-2">
+                    <div className="text-xs font-semibold text-fg">Header</div>
+                    <PostmanHeadersEditor
+                        headers={headers}
+                        onPatch={onPatchHeader}
+                        onAdd={onAddHeader}
+                        onRemove={onRemoveHeader}
+                        hint="Header level request saja. Header turunan dari collection atau folder tidak tampil di sini. Pasang token menambah Authorization: Bearer {{token}}; Lepas token hanya mematikan centangnya."
+                    />
+                </div>
 
                 <div className="space-y-2">
                     <div className="text-xs font-semibold text-fg">Isian</div>

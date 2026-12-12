@@ -1,6 +1,7 @@
 import { readBotConfig } from '@/lib/config';
 import { addRequest } from '@/lib/postmanAdd';
 import { importCollection, listCollectionFiles, mergeCollectionFile } from '@/lib/postmanFiles';
+import { addFolder } from '@/lib/postmanFolder';
 import { removeRequest } from '@/lib/postmanRemove';
 import { HttpError, errorMessage, fail, ok } from '@/lib/response';
 
@@ -16,6 +17,7 @@ interface CollectionsRequest {
     method?: unknown;
     url?: unknown;
     raw?: unknown;
+    headers?: unknown;
 }
 
 export async function POST(req: Request) {
@@ -27,6 +29,15 @@ export async function POST(req: Request) {
             return ok({ collections: await listCollectionFiles(config.repoBe) });
         }
 
+        if (body.action === 'add-folder') {
+            const added = await addFolder(config.repoBe, {
+                postmanRelPath: body.postmanRelPath,
+                parentKey: body.folderKey,
+                name: body.name,
+            });
+            return ok({ filePath: added.path, folderKey: added.folderKey, message: added.message });
+        }
+
         if (body.action === 'add-request') {
             const added = await addRequest(config.repoBe, {
                 postmanRelPath: body.postmanRelPath,
@@ -35,6 +46,7 @@ export async function POST(req: Request) {
                 method: body.method,
                 url: body.url,
                 raw: body.raw,
+                headers: body.headers,
             });
             return ok({ filePath: added.path, requestKey: added.requestKey, message: added.message });
         }
