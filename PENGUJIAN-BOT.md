@@ -2113,3 +2113,81 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Simpan pengaturan dengan satu akun khusus, muat ulang halaman Postman, lalu buka Pengaturan login.
   - Hasil benar: Kotak centang dan request khusus akun itu masih terisi sesuai yang disimpan.
   - Lulus: [x]
+
+## Uji: login Postman variabel token per akun
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: perintah selesai tanpa error lint.
+  - Lulus: [x]
+3. Akun tanpa pilihan khusus tetap memakai pemetaan bawaan
+  - Langkah: Buka halaman Postman, buka Pengaturan login, pastikan akun yang sudah ada tidak mencentang "Simpan token ke variabel env berbeda", simpan, lalu klik tombol login akun itu.
+  - Hasil benar: login berhasil dan token tersimpan ke variabel bawaan (mis. token) seperti sebelumnya.
+  - Lulus: [x]
+4. Akun customer menyimpan token ke token_customer
+  - Langkah: Di Pengaturan login, pada akun customer centang "Simpan token ke variabel env berbeda", ganti nama variabel env tujuan menjadi token_customer, simpan, lalu klik tombol login akun customer.
+  - Hasil benar: pesan berhasil menyebut token_customer, variabel token_customer di env berisi token baru, dan variabel token bawaan tidak berubah.
+  - Lulus: [x]
+5. Dua akun boleh memakai variabel yang sama
+  - Langkah: Atur dua akun agar sama-sama menyimpan token ke token_customer, simpan, lalu klik tombol login kedua akun bergantian.
+  - Hasil benar: simpan tidak ditolak, dan token_customer berisi token akun yang terakhir diklik.
+  - Lulus: [x]
+6. Pilihan khusus yang dibiarkan kosong ditolak
+  - Langkah: Centang "Simpan token ke variabel env berbeda" pada satu akun, hapus semua baris pemetaannya, lalu klik Simpan pengaturan login.
+  - Hasil benar: muncul pesan merah yang menyebut nama akun dan meminta mengisi pemetaan atau mematikan pilihan; pengaturan tidak tersimpan.
+  - Lulus: [x]
+7. Mematikan centang mengembalikan akun ke pemetaan bawaan
+  - Langkah: Pada akun yang tadi menyimpan ke token_customer, hilangkan centang pilihan variabel env berbeda, simpan, lalu klik tombol login akun itu.
+  - Hasil benar: token tersimpan ke variabel bawaan lagi, dan token_customer tidak ikut berubah.
+  - Lulus: [x]
+8. Pengaturan tersimpan terbaca lagi setelah refresh
+  - Langkah: Setelah uji 4 disimpan, muat ulang halaman Postman lalu buka Pengaturan login.
+  - Hasil benar: akun customer masih tercentang dan menampilkan pemetaan ke token_customer.
+  - Lulus: [x]
+9. Akun dengan request login khusus tetap jalan dengan variabel khusus
+  - Langkah: Pada akun yang memakai request login khusus, centang variabel env berbeda dengan tujuan token_admin_baru, simpan, lalu klik tombol loginnya.
+  - Hasil benar: login berhasil dan token tersimpan ke token_admin_baru.
+  - Lulus: [x]
+
+## Uji: login Postman variabel token per akun
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: perintah selesai tanpa error tipe.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: perintah selesai tanpa error lint.
+  - Lulus: [x]
+3. Akun tanpa pilihan khusus tetap memakai pemetaan bawaan
+  - Langkah: Buka halaman Postman, buka Pengaturan login, pastikan akun yang sudah ada tidak mencentang "Simpan token ke variabel env berbeda", simpan, lalu klik tombol login akun itu.
+  - Hasil benar: login berhasil dan token tersimpan ke variabel bawaan (mis. token) seperti sebelumnya.
+  - Lulus: [x]
+4. Akun customer menyimpan token ke token_customer
+  - Langkah: Di Pengaturan login, pada akun customer centang "Simpan token ke variabel env berbeda", ganti nama variabel env tujuan menjadi token_customer, simpan, lalu klik tombol login akun customer.
+  - Hasil benar: pesan berhasil menyebut token_customer, variabel token_customer di env berisi token baru, dan variabel token bawaan tidak berubah.
+  - Lulus: [x]
+5. Dua akun boleh memakai variabel yang sama
+  - Langkah: Atur dua akun agar sama-sama menyimpan token ke token_customer, simpan, lalu klik tombol login kedua akun bergantian.
+  - Hasil benar: simpan tidak ditolak, dan token_customer berisi token akun yang terakhir diklik.
+  - Lulus: [x]
+6. Pilihan khusus yang dibiarkan kosong ditolak
+  - Langkah: Centang "Simpan token ke variabel env berbeda" pada satu akun, hapus semua baris pemetaannya, lalu klik Simpan pengaturan login.
+  - Hasil benar: muncul pesan merah yang menyebut nama akun dan meminta mengisi pemetaan atau mematikan pilihan; pengaturan tidak tersimpan.
+  - Lulus: [x]
+7. Mematikan centang mengembalikan akun ke pemetaan bawaan
+  - Langkah: Pada akun yang tadi menyimpan ke token_customer, hilangkan centang pilihan variabel env berbeda, simpan, lalu klik tombol login akun itu.
+  - Hasil benar: token tersimpan ke variabel bawaan lagi, dan token_customer tidak ikut berubah.
+  - Lulus: [x]
+8. Pengaturan tersimpan terbaca lagi setelah refresh
+  - Langkah: Setelah uji 4 disimpan, muat ulang halaman Postman lalu buka Pengaturan login.
+  - Hasil benar: akun customer masih tercentang dan menampilkan pemetaan ke token_customer.
+  - Lulus: [x]
+9. Akun dengan request login khusus tetap jalan dengan variabel khusus
+  - Langkah: Pada akun yang memakai request login khusus, centang variabel env berbeda dengan tujuan token_admin_baru, simpan, lalu klik tombol loginnya.
+  - Hasil benar: login berhasil dan token tersimpan ke token_admin_baru.
+  - Lulus: [x]

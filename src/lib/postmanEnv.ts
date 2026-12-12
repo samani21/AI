@@ -117,8 +117,10 @@ function sanitizeMaps(value: unknown): PostmanLoginMap[] {
 
 /**
  * Daftar akun login; nama harus unik dan nama variabel env harus valid. Hanya nama variabel yang disimpan, bukan nilainya.
- * Akun dengan `requestKey` memakai request login sendiri (field dan pemetaan boleh berbeda);
- * akun tanpa `requestKey` memakai request bawaan, dan isian khusus apa pun dibuang.
+ * Akun dengan `requestKey` memakai request login sendiri (field boleh berbeda);
+ * akun tanpa `requestKey` memakai request bawaan, dan field khusus apa pun dibuang.
+ * Pemetaan respons (`maps`) boleh dimiliki akun mana pun, mis. supaya token akun customer disimpan ke token_customer;
+ * kosong berarti memakai pemetaan bawaan.
  */
 function sanitizeAccounts(value: unknown, defaultUsesIdentity: boolean): PostmanLoginAccount[] {
     const rawAccounts = Array.isArray(value) ? (value as unknown[]) : [];
@@ -144,7 +146,13 @@ function sanitizeAccounts(value: unknown, defaultUsesIdentity: boolean): Postman
             if (defaultUsesIdentity && !KEY_RE.test(identityVar)) {
                 throw new HttpError(400, `Akun "${name}": nama variabel env identitas tidak valid.`);
             }
-            return { name, identityVar: defaultUsesIdentity ? identityVar : '', passwordVar };
+            const ownMaps = sanitizeMaps(raw.maps);
+            return {
+                name,
+                identityVar: defaultUsesIdentity ? identityVar : '',
+                passwordVar,
+                ...(ownMaps.length > 0 ? { maps: ownMaps } : {}),
+            };
         }
 
         // Request login khusus akun ini.

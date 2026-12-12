@@ -41,26 +41,29 @@ function pickAccount(login: PostmanLoginConfig, accountName: string | undefined)
         if (!hit) throw new HttpError(404, `Akun login "${accountName}" tidak ada di Pengaturan login.`);
         return hit;
     }
+    const first = accounts[0];
+    if (first) return first;
     return {
-        name: accounts[0]?.name ?? '',
+        name: '',
         identityVar: login.identity.envVar,
         passwordVar: login.password.envVar,
-        ...(accounts[0]?.requestKey ? accounts[0] : {}),
     };
 }
 
 /**
- * Request dan field yang dipakai akun. Akun dengan request khusus memakai isian miliknya sendiri;
- * pemetaan respons khusus yang kosong jatuh ke pemetaan bawaan. Akun lain memakai pengaturan bawaan.
+ * Request dan field yang dipakai akun. Akun dengan request khusus memakai isian miliknya sendiri,
+ * akun lain memakai pengaturan bawaan. Pemetaan respons ke env milik akun dipakai bila terisi
+ * (untuk akun mana pun); bila kosong jatuh ke pemetaan bawaan.
  */
 function specOf(login: PostmanLoginConfig, account: PostmanLoginAccount): LoginSpec {
+    const maps = account.maps && account.maps.length > 0 ? account.maps : login.maps;
     if (account.requestKey !== undefined && account.requestKey !== '') {
         return {
             requestKey: account.requestKey,
             requestName: account.requestName ?? '',
             identityField: account.identityField ?? '',
             passwordField: account.passwordField ?? '',
-            maps: account.maps && account.maps.length > 0 ? account.maps : login.maps,
+            maps,
         };
     }
     return {
@@ -68,7 +71,7 @@ function specOf(login: PostmanLoginConfig, account: PostmanLoginAccount): LoginS
         requestName: login.requestName,
         identityField: login.identity.field,
         passwordField: login.password.field,
-        maps: login.maps,
+        maps,
     };
 }
 

@@ -33,6 +33,8 @@ interface DraftAccount {
     requestKey: string;
     identityField: string;
     passwordField: string;
+    /** True = akun ini menyimpan nilai respons ke variabel env sendiri (bukan pemetaan bawaan). */
+    ownMaps: boolean;
     maps: PostmanLoginMap[];
 }
 
@@ -52,6 +54,7 @@ const plainAccount = (name: string, identityVar: string, passwordVar: string): D
     requestKey: '',
     identityField: '',
     passwordField: '',
+    ownMaps: false,
     maps: [],
 });
 
@@ -63,6 +66,7 @@ const toDraftAccount = (a: PostmanLoginAccount): DraftAccount => ({
     requestKey: a.requestKey ?? '',
     identityField: a.identityField ?? '',
     passwordField: a.passwordField ?? '',
+    ownMaps: (a.maps ?? []).length > 0,
     maps: (a.maps ?? []).map((m) => ({ ...m })),
 });
 
@@ -141,10 +145,10 @@ function validate(c: PostmanLoginConfig): string {
         if (custom) {
             if ((a.requestName ?? '') === '') return `Akun "${a.name}": pilih request login untuk akun ini.`;
             if ((a.passwordField ?? '') === '') return `Akun "${a.name}": isi nama field password di request khusus.`;
-            for (const m of a.maps ?? []) {
-                if (m.path === '' || !NAME_RE.test(m.envVar)) {
-                    return `Akun "${a.name}": setiap pemetaan perlu path respons dan nama variabel env yang valid.`;
-                }
+        }
+        for (const m of a.maps ?? []) {
+            if (m.path === '' || !NAME_RE.test(m.envVar)) {
+                return `Akun "${a.name}": setiap pemetaan perlu path respons dan nama variabel env yang valid.`;
             }
         }
         if (usesIdentity && !NAME_RE.test(a.identityVar)) {
@@ -313,6 +317,16 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
         });
     };
 
+    /** Nyalakan atau matikan variabel env sendiri. Saat dinyalakan, diisi salinan pemetaan bawaan supaya tinggal mengganti nama variabel. */
+    const toggleOwnMaps = (index: number, on: boolean) => {
+        if (!on) {
+            patchAccount(index, { ownMaps: false, maps: [] });
+            return;
+        }
+        const base = draft.maps.length > 0 ? draft.maps.map((m) => ({ ...m })) : [{ path: '', envVar: '' }];
+        patchAccount(index, { ownMaps: true, maps: base });
+    };
+
     const addAccountMap = (index: number) => {
         const account = draft.accounts[index];
         if (!account || account.maps.length >= MAX_MAPS) return;
@@ -334,11 +348,17 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
         const identityField = draft.identityField.trim();
         const accounts = draft.accounts.map((a): PostmanLoginAccount => {
             const name = a.name.trim();
+            const ownMaps = a.ownMaps
+                ? a.maps
+                      .map((m) => ({ path: m.path.trim(), envVar: m.envVar.trim() }))
+                      .filter((m) => m.path !== '' || m.envVar !== '')
+                : [];
             if (!a.custom) {
                 return {
                     name,
                     identityVar: identityField === '' ? '' : a.identityVar.trim(),
                     passwordVar: a.passwordVar.trim(),
+                    ...(ownMaps.length > 0 ? { maps: ownMaps } : {}),
                 };
             }
             const own = requests.find((r) => r.key === a.requestKey);
@@ -351,9 +371,7 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
                 requestName: own?.name ?? '',
                 identityField: ownIdentity,
                 passwordField: a.passwordField.trim(),
-                maps: a.maps
-                    .map((m) => ({ path: m.path.trim(), envVar: m.envVar.trim() }))
-                    .filter((m) => m.path !== '' || m.envVar !== ''),
+                maps: ownMaps,
             };
         });
         // Akun pertama yang memakai request bawaan dicerminkan ke identity.envVar dan password.envVar
@@ -390,6 +408,15 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
         const built = build();
         if (!built) {
             setError('Pilih request login dulu.');
+            return;
+        }
+        const emptyOwn = draft.accounts.find(
+            (a) => a.ownMaps && a.maps.every((m) => m.path.trim() === '' && m.envVar.trim() === ''),
+        );
+        if (emptyOwn) {
+            setError(
+                `Akun "${emptyOwn.name.trim() || '(tanpa nama)'}": isi pemetaan variabel env, atau matikan pilihan variabel env berbeda.`,
+            );
             return;
         }
         const problem = validate(built);
@@ -467,7 +494,8 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
                 <p className="text-xs text-muted">
                     Isi nama tombol (mis. Login si A) dan nama variabel env tempat email dan password akun itu disimpan. Nilainya
                     tidak disimpan di sini: isi di Variabel env, atau lewat kotak isian yang muncul saat tombolnya diklik pertama
-                    kali. Akun boleh memakai request login yang berbeda: centang pilihan di bawah nama tombolnya.
+                    kali. Akun boleh memakai request login yang berbeda, dan boleh menyimpan token ke variabel env yang berbeda
+                    (mis. token_customer): centang pilihannya di bawah nama tombol.
                 </p>
                 <ul className="space-y-3">
                     {draft.accounts.map((a, i) => {
@@ -567,49 +595,63 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
                                                 />
                                             </Field>
                                         </div>
-                                        <div className="space-y-2">
-                                            <div className="text-xs font-medium text-fg">Simpan ke env (khusus akun ini)</div>
-                                            <p className="text-xs text-muted">
-                                                Kosongkan bila sama dengan pemetaan bawaan di bagian 5.
-                                            </p>
-                                            {a.maps.length > 0 && (
-                                                <ul className="space-y-2">
-                                                    {a.maps.map((m, j) => (
-                                                        <li key={j} className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
-                                                            <TextInput
-                                                                value={m.path}
-                                                                aria-label="Path di respons"
-                                                                placeholder="mis. data.access_token"
-                                                                onChange={(e) => patchAccountMap(i, j, { path: e.target.value })}
-                                                            />
-                                                            <span className="text-xs text-muted">ke env</span>
-                                                            <TextInput
-                                                                list="login-env-keys"
-                                                                value={m.envVar}
-                                                                aria-label="Variabel env tujuan"
-                                                                placeholder="mis. token"
-                                                                onChange={(e) => patchAccountMap(i, j, { envVar: e.target.value })}
-                                                            />
-                                                            <button
-                                                                type="button"
-                                                                aria-label="Hapus pemetaan"
-                                                                className="rounded p-1 text-muted hover:text-fail"
-                                                                onClick={() => removeAccountMap(i, j)}
-                                                            >
-                                                                <Trash2 className="size-3.5" aria-hidden />
-                                                            </button>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            )}
-                                            <Button
-                                                disabled={a.maps.length >= MAX_MAPS}
-                                                icon={<Plus className="size-3.5" aria-hidden />}
-                                                onClick={() => addAccountMap(i)}
-                                            >
-                                                Tambah pemetaan
-                                            </Button>
-                                        </div>
+                                    </div>
+                                )}
+
+                                <label className="flex items-center gap-2 text-xs text-fg">
+                                    <input
+                                        type="checkbox"
+                                        checked={a.ownMaps}
+                                        onChange={(e) => toggleOwnMaps(i, e.target.checked)}
+                                    />
+                                    Simpan token ke variabel env berbeda (bukan pemetaan bawaan di bagian 5)
+                                </label>
+
+                                {a.ownMaps && (
+                                    <div className="space-y-2 rounded-lg border border-line bg-panel/40 p-3">
+                                        <div className="text-xs font-medium text-fg">Simpan ke env (khusus akun ini)</div>
+                                        <p className="text-xs text-muted">
+                                            Ganti nama variabel di kanan, mis. token menjadi token_customer. Boleh sama dengan akun
+                                            lain. Endpoint yang butuh token ini harus memakai variabel yang sama (mis.
+                                            Bearer token_customer dalam kurung kurawal ganda di header).
+                                        </p>
+                                        {a.maps.length > 0 && (
+                                            <ul className="space-y-2">
+                                                {a.maps.map((m, j) => (
+                                                    <li key={j} className="grid grid-cols-[1fr_auto_1fr_auto] items-center gap-2">
+                                                        <TextInput
+                                                            value={m.path}
+                                                            aria-label="Path di respons"
+                                                            placeholder="mis. data.access_token"
+                                                            onChange={(e) => patchAccountMap(i, j, { path: e.target.value })}
+                                                        />
+                                                        <span className="text-xs text-muted">ke env</span>
+                                                        <TextInput
+                                                            list="login-env-keys"
+                                                            value={m.envVar}
+                                                            aria-label="Variabel env tujuan"
+                                                            placeholder="mis. token_customer"
+                                                            onChange={(e) => patchAccountMap(i, j, { envVar: e.target.value })}
+                                                        />
+                                                        <button
+                                                            type="button"
+                                                            aria-label="Hapus pemetaan"
+                                                            className="rounded p-1 text-muted hover:text-fail"
+                                                            onClick={() => removeAccountMap(i, j)}
+                                                        >
+                                                            <Trash2 className="size-3.5" aria-hidden />
+                                                        </button>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        <Button
+                                            disabled={a.maps.length >= MAX_MAPS}
+                                            icon={<Plus className="size-3.5" aria-hidden />}
+                                            onClick={() => addAccountMap(i)}
+                                        >
+                                            Tambah pemetaan
+                                        </Button>
                                     </div>
                                 )}
 
@@ -670,7 +712,8 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
             </div>
 
             <div className="space-y-2">
-                <div className="text-sm font-medium text-fg">5. Simpan ke env</div>
+                <div className="text-sm font-medium text-fg">5. Simpan ke env (bawaan)</div>
+                <p className="text-xs text-muted">Dipakai akun yang tidak punya variabel env sendiri.</p>
                 {draft.maps.length === 0 ? (
                     <p className="text-xs text-muted">Belum ada. Klik nilai di contoh respons, atau isi path sendiri nanti.</p>
                 ) : (

@@ -207,7 +207,9 @@ export interface PostmanLoginMap {
 /**
  * Satu akun login: nama tombol dan variabel env tempat email dan password akun itu disimpan (nilainya tidak ikut).
  * Bila `requestKey` terisi, akun memakai request login sendiri (di collection yang sama dengan login bawaan).
- * Akun tanpa `requestKey` memakai request, field, dan pemetaan bawaan di PostmanLoginConfig.
+ * Akun tanpa `requestKey` memakai request dan field bawaan di PostmanLoginConfig.
+ * `maps` berlaku untuk semua akun: bila terisi, nilai respons login akun ini disimpan ke variabel env di sini
+ * (mis. token_customer); bila kosong atau tidak ada, dipakai pemetaan bawaan.
  */
 export interface PostmanLoginAccount {
   /** Nama tombol, mis. "Login si A". Unik dalam satu pengaturan. */
@@ -223,7 +225,7 @@ export interface PostmanLoginAccount {
   identityField?: string;
   /** Nama field password di body request khusus. Hanya berlaku bila requestKey terisi. */
   passwordField?: string;
-  /** Pemetaan respons khusus. Kosong atau tidak ada = pakai pemetaan bawaan. Hanya berlaku bila requestKey terisi. */
+  /** Pemetaan respons ke env khusus akun ini. Kosong atau tidak ada = pakai pemetaan bawaan. Berlaku untuk semua akun. */
   maps?: PostmanLoginMap[];
 }
 
@@ -236,6 +238,7 @@ export interface PostmanLoginConfig {
   identity: PostmanLoginInput;
   /** envVar = milik akun pertama yang memakai request bawaan. */
   password: PostmanLoginInput;
+  /** Pemetaan bawaan; dipakai akun yang tidak punya pemetaan sendiri. */
   maps: PostmanLoginMap[];
   /** Daftar akun, satu tombol per akun. Kosong atau tidak ada = satu tombol memakai identity dan password di atas. */
   accounts?: PostmanLoginAccount[];
