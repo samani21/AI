@@ -1,85 +1,58 @@
 {
-  "packageTitle": "postman-folder-header",
+  "packageTitle": "Login Postman, request berbeda per akun",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
       "title": "Typecheck bersih",
-      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: Perintah selesai tanpa error tipe.\n  - Lulus: [ ]",
+      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: Tidak ada error TypeScript.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
       "title": "Lint bersih",
-      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: Perintah selesai tanpa error dan tanpa peringatan baru.\n  - Lulus: [ ]",
+      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: Tidak ada error atau peringatan lint.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Form folder baru bisa dibuka dan dibatalkan",
-      "raw": "3. Form folder baru bisa dibuka dan dibatalkan\n  - Langkah: Browser: jalankan uji-bot/postman-folder-header-3.json\n  - Hasil benar: Syarat awal: di tab project aktif sudah ada collection yang terbuka. Tombol \"Folder baru\" membuka kartu \"Folder baru di akar collection\", Batal menutupnya, dan tidak ada error console. Tidak ada data yang berubah.\n  - Lulus: [ ]",
+      "title": "Pengaturan lama tetap jalan",
+      "raw": "3. Pengaturan lama tetap jalan\n  - Langkah: Buka halaman Postman dengan pengaturan login yang sudah tersimpan sebelum perubahan ini, lalu klik tombol akun yang ada.\n  - Hasil benar: Login berhasil seperti sebelumnya. Tombol dan variabel env tidak berubah, dan kotak centang \"Request login khusus\" belum tercentang.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Tambah folder di akar collection",
-      "raw": "4. Tambah folder di akar collection\n  - Langkah: Buka halaman Postman dengan satu collection terbuka, klik \"Folder baru\", isi nama \"Uji Folder\", klik \"Tambah folder\".\n  - Hasil benar: Muncul pesan \"Folder \"Uji Folder\" ditambahkan ...\". Folder \"Uji Folder\" tampil di daftar kiri dengan hitungan 0 walau belum punya request, dan berkas collection di repo BE punya item `{ \"name\": \"Uji Folder\", \"item\": [] }` di akhir daftar teratas. Request lain tidak bergeser. Pembersihan: kembalikan berkas collection di repo BE dengan `git checkout` pada berkas itu.\n  - Lulus: [ ]",
+      "title": "Akun dengan request login lain",
+      "raw": "4. Akun dengan request login lain\n  - Langkah: Buka Pengaturan login, tambah akun baru, centang \"Request login khusus akun ini\", pilih request login yang berbeda, lalu Simpan pengaturan login dan klik tombol akun itu.\n  - Hasil benar: Pengaturan tersimpan. Login memakai request yang dipilih untuk akun itu, dan akun lain tetap memakai request bawaan.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Tambah subfolder dan tolak nama ganda",
-      "raw": "5. Tambah subfolder dan tolak nama ganda\n  - Langkah: Klik ikon folder-plus di judul \"Uji Folder\", isi nama \"Anak\", klik \"Tambah folder\". Ulangi dengan nama \"anak\" (huruf kecil).\n  - Hasil benar: Pertama berhasil dan \"Anak\" tampil di dalam \"Uji Folder\". Kedua ditolak dengan pesan folder sudah ada, tanpa menulis ulang berkas. Pembersihan sama dengan uji 4.\n  - Lulus: [ ]",
+      "title": "Field dan pemetaan sama atau berbeda",
+      "raw": "5. Field dan pemetaan sama atau berbeda\n  - Langkah: Pada akun dengan request khusus, biarkan pemetaan kosong lalu login. Setelah itu isi pemetaan khusus dengan path dan env berbeda, simpan, dan login lagi.\n  - Hasil benar: Pemetaan kosong menulis ke env sesuai pemetaan bawaan. Pemetaan khusus menulis ke variabel env yang diisi di akun itu.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Tambah request ke folder kosong",
-      "raw": "6. Tambah request ke folder kosong\n  - Langkah: Klik tombol plus di judul folder \"Anak\", isi nama \"Cek\", metode GET, URL \"{{base_url}}/api/uji\", klik \"Tambah request\".\n  - Hasil benar: Request GET \"Cek\" muncul di folder \"Anak\" dan langsung terpilih di detail. Pembersihan: kembalikan berkas collection dengan `git checkout`.\n  - Lulus: [ ]",
+      "title": "Simpan tanpa memilih request khusus ditolak",
+      "raw": "6. Simpan tanpa memilih request khusus ditolak\n  - Langkah: Centang \"Request login khusus\" pada satu akun, jangan pilih request, lalu klik Simpan pengaturan login.\n  - Hasil benar: Muncul pesan bahwa request login untuk akun itu harus dipilih, dan tidak ada yang tersimpan.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "7",
-      "title": "Pasang token di request yang sudah ada dan simpan",
-      "raw": "7. Pasang token di request yang sudah ada dan simpan\n  - Langkah: Pilih satu request, klik \"Pasang token\", lalu klik \"Simpan\". Muat ulang halaman dan pilih request yang sama.\n  - Hasil benar: Muncul baris header Authorization dengan nilai Bearer {{token}} dan centang aktif, dan {{token}} muncul di \"Variabel di endpoint ini\". Setelah Simpan dan muat ulang, header tetap ada di detail dan di berkas collection repo BE. Pembersihan: kembalikan berkas collection dengan `git checkout`.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "8",
-      "title": "Lepas token lalu jalankan",
-      "raw": "8. Lepas token lalu jalankan\n  - Langkah: Di request yang sama klik \"Lepas token\", klik \"Jalankan\", lalu lihat bagian Hasil terakhir.\n  - Hasil benar: Centang header Authorization mati tetapi barisnya tetap ada, tombol berubah kembali menjadi \"Pasang token\", dan header Authorization tidak ikut terkirim di hasil request. Klik \"Pasang token\" lagi lalu \"Jalankan\": header terkirim dengan nilai token env.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "9",
-      "title": "Header kustom di request GET",
-      "raw": "9. Header kustom di request GET\n  - Langkah: Pilih request GET, klik \"Header\", isi nama \"X-Uji\" dan nilai \"1\", klik \"Jalankan\", lalu lihat hasil terakhir. Hapus baris itu dengan ikon tempat sampah.\n  - Hasil benar: Header X-Uji terlihat di request headers hasil Play. Setelah baris dihapus dan Simpan, header hilang dari collection.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "10",
-      "title": "Header di form request baru",
-      "raw": "10. Header di form request baru\n  - Langkah: Buka form request baru di sebuah folder, isi nama \"Uji Header\", metode POST, URL, klik \"Pasang token\", klik \"Header\" dan isi X-Uji dengan nilai 2, lalu \"Tambah request\".\n  - Hasil benar: Request tertulis di collection dengan header Content-Type application/json (otomatis), Authorization Bearer {{token}}, dan X-Uji 2. Pembersihan: hapus request lewat tombol tempat sampah.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "11",
-      "title": "Peringatan token asli",
-      "raw": "11. Peringatan token asli\n  - Langkah: Di sebuah request, ubah nilai header Authorization menjadi teks tanpa kurung kurawal, misalnya \"Bearer abc\".\n  - Hasil benar: Muncul peringatan merah bahwa nilai rahasia terlihat seperti teks asli dan sebaiknya memakai variabel env. Jangan menyimpan perubahan ini; klik \"Kembalikan ke isi collection\".\n  - Lulus: [ ]",
+      "title": "Pengaturan tetap terbaca setelah refresh",
+      "raw": "7. Pengaturan tetap terbaca setelah refresh\n  - Langkah: Simpan pengaturan dengan satu akun khusus, muat ulang halaman Postman, lalu buka Pengaturan login.\n  - Hasil benar: Kotak centang dan request khusus akun itu masih terisi sesuai yang disimpan.\n  - Lulus: [ ]",
       "passed": null
     }
   ],
   "statuses": {
     "1": true,
+    "2": true,
     "3": true,
     "4": true,
     "5": true,
     "6": true,
-    "7": true,
-    "8": true,
-    "9": true,
-    "10": true,
-    "11": true
+    "7": true
   },
-  "savedAt": "2026-12-12T12:19:20.950Z"
+  "savedAt": "2026-12-12T23:02:47.037Z"
 }

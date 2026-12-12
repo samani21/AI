@@ -100,8 +100,27 @@ function sanitizeLoginInput(value: unknown, label: string, required: boolean): P
     return { field, envVar };
 }
 
-/** Daftar akun login; nama harus unik dan nama variabel env harus valid. Hanya nama variabel yang disimpan, bukan nilainya. */
-function sanitizeAccounts(value: unknown, usesIdentity: boolean): PostmanLoginAccount[] {
+/** Pemetaan respons ke env; dipakai untuk pemetaan bawaan dan pemetaan khusus akun. */
+function sanitizeMaps(value: unknown): PostmanLoginMap[] {
+    const rawMaps = Array.isArray(value) ? (value as unknown[]) : [];
+    if (rawMaps.length > MAX_MAPS) throw new HttpError(400, `Pemetaan respons terlalu banyak (maks ${MAX_MAPS}).`);
+    return rawMaps.map((entry): PostmanLoginMap => {
+        const raw = isRecord(entry) ? entry : {};
+        const mapPath = textOf(raw.path, 200);
+        const envVar = textOf(raw.envVar, 100);
+        if (mapPath === '' || !KEY_RE.test(envVar)) {
+            throw new HttpError(400, 'Pemetaan respons: path dan nama variabel env yang valid wajib diisi.');
+        }
+        return { path: mapPath, envVar };
+    });
+}
+
+/**
+ * Daftar akun login; nama harus unik dan nama variabel env harus valid. Hanya nama variabel yang disimpan, bukan nilainya.
+ * Akun dengan `requestKey` memakai request login sendiri (field dan pemetaan boleh berbeda);
+ * akun tanpa `requestKey` memakai request bawaan, dan isian khusus apa pun dibuang.
+ */
+function sanitizeAccounts(value: unknown, defaultUsesIdentity: boolean): PostmanLoginAccount[] {
     const rawAccounts = Array.isArray(value) ? (value as unknown[]) : [];
     if (rawAccounts.length > MAX_ACCOUNTS) throw new HttpError(400, `Akun login terlalu banyak (maks ${MAX_ACCOUNTS}).`);
 
@@ -116,13 +135,40 @@ function sanitizeAccounts(value: unknown, usesIdentity: boolean): PostmanLoginAc
 
         const identityVar = textOf(raw.identityVar, 100);
         const passwordVar = textOf(raw.passwordVar, 100);
-        if (usesIdentity && !KEY_RE.test(identityVar)) {
-            throw new HttpError(400, `Akun "${name}": nama variabel env identitas tidak valid.`);
-        }
         if (!KEY_RE.test(passwordVar)) {
             throw new HttpError(400, `Akun "${name}": nama variabel env password tidak valid.`);
         }
-        return { name, identityVar: usesIdentity ? identityVar : '', passwordVar };
+
+        const requestKey = textOf(raw.requestKey, 100);
+        if (requestKey === '') {
+            if (defaultUsesIdentity && !KEY_RE.test(identityVar)) {
+                throw new HttpError(400, `Akun "${name}": nama variabel env identitas tidak valid.`);
+            }
+            return { name, identityVar: defaultUsesIdentity ? identityVar : '', passwordVar };
+        }
+
+        // Request login khusus akun ini.
+        if (!REQUEST_KEY_RE.test(requestKey)) {
+            throw new HttpError(400, `Akun "${name}": request login khusus tidak valid.`);
+        }
+        const requestName = textOf(raw.requestName, 200);
+        if (requestName === '') throw new HttpError(400, `Akun "${name}": nama request login khusus kosong.`);
+        const passwordField = textOf(raw.passwordField, 100);
+        if (passwordField === '') throw new HttpError(400, `Akun "${name}": nama field password wajib diisi.`);
+        const identityField = textOf(raw.identityField, 100);
+        if (identityField !== '' && !KEY_RE.test(identityVar)) {
+            throw new HttpError(400, `Akun "${name}": nama variabel env identitas tidak valid.`);
+        }
+        return {
+            name,
+            identityVar: identityField === '' ? '' : identityVar,
+            passwordVar,
+            requestKey,
+            requestName,
+            identityField,
+            passwordField,
+            maps: sanitizeMaps(raw.maps),
+        };
     });
 }
 
@@ -137,29 +183,19 @@ export function sanitizeLoginConfig(value: unknown): PostmanLoginConfig {
 
     const identity = sanitizeLoginInput(value.identity, 'Identitas', false);
     const password = sanitizeLoginInput(value.password, 'Password', true);
-
-    const rawMaps = Array.isArray(value.maps) ? (value.maps as unknown[]) : [];
-    if (rawMaps.length > MAX_MAPS) throw new HttpError(400, `Pemetaan respons terlalu banyak (maks ${MAX_MAPS}).`);
-    const maps = rawMaps.map((entry): PostmanLoginMap => {
-        const raw = isRecord(entry) ? entry : {};
-        const mapPath = textOf(raw.path, 200);
-        const envVar = textOf(raw.envVar, 100);
-        if (mapPath === '' || !KEY_RE.test(envVar)) {
-            throw new HttpError(400, 'Pemetaan respons: path dan nama variabel env yang valid wajib diisi.');
-        }
-        return { path: mapPath, envVar };
-    });
+    const maps = sanitizeMaps(value.maps);
 
     const accounts = sanitizeAccounts(value.accounts, identity.field !== '');
-    // Akun pertama dicerminkan ke identity.envVar dan password.envVar supaya bentuk lama tetap terbaca.
-    const first = accounts[0];
+    // Akun pertama yang memakai request bawaan dicerminkan ke identity.envVar dan password.envVar
+    // supaya bentuk lama tetap terbaca. Bila semua akun khusus, isian yang dikirim client dipertahankan.
+    const mirror = accounts.find((a) => a.requestKey === undefined);
 
     return {
         postmanRelPath,
         requestKey,
         requestName,
-        identity: first && identity.field !== '' ? { field: identity.field, envVar: first.identityVar } : identity,
-        password: first ? { field: password.field, envVar: first.passwordVar } : password,
+        identity: mirror && identity.field !== '' ? { field: identity.field, envVar: mirror.identityVar } : identity,
+        password: mirror ? { field: password.field, envVar: mirror.passwordVar } : password,
         maps,
         accounts,
     };

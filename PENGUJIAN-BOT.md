@@ -2082,3 +2082,34 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Di sebuah request, ubah nilai header Authorization menjadi teks tanpa kurung kurawal, misalnya "Bearer abc".
   - Hasil benar: Muncul peringatan merah bahwa nilai rahasia terlihat seperti teks asli dan sebaiknya memakai variabel env. Jangan menyimpan perubahan ini; klik "Kembalikan ke isi collection".
   - Lulus: [x]
+
+## Uji: Login Postman, request berbeda per akun
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: Tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: Tidak ada error atau peringatan lint.
+  - Lulus: [x]
+3. Pengaturan lama tetap jalan
+  - Langkah: Buka halaman Postman dengan pengaturan login yang sudah tersimpan sebelum perubahan ini, lalu klik tombol akun yang ada.
+  - Hasil benar: Login berhasil seperti sebelumnya. Tombol dan variabel env tidak berubah, dan kotak centang "Request login khusus" belum tercentang.
+  - Lulus: [x]
+4. Akun dengan request login lain
+  - Langkah: Buka Pengaturan login, tambah akun baru, centang "Request login khusus akun ini", pilih request login yang berbeda, lalu Simpan pengaturan login dan klik tombol akun itu.
+  - Hasil benar: Pengaturan tersimpan. Login memakai request yang dipilih untuk akun itu, dan akun lain tetap memakai request bawaan.
+  - Lulus: [x]
+5. Field dan pemetaan sama atau berbeda
+  - Langkah: Pada akun dengan request khusus, biarkan pemetaan kosong lalu login. Setelah itu isi pemetaan khusus dengan path dan env berbeda, simpan, dan login lagi.
+  - Hasil benar: Pemetaan kosong menulis ke env sesuai pemetaan bawaan. Pemetaan khusus menulis ke variabel env yang diisi di akun itu.
+  - Lulus: [x]
+6. Simpan tanpa memilih request khusus ditolak
+  - Langkah: Centang "Request login khusus" pada satu akun, jangan pilih request, lalu klik Simpan pengaturan login.
+  - Hasil benar: Muncul pesan bahwa request login untuk akun itu harus dipilih, dan tidak ada yang tersimpan.
+  - Lulus: [x]
+7. Pengaturan tetap terbaca setelah refresh
+  - Langkah: Simpan pengaturan dengan satu akun khusus, muat ulang halaman Postman, lalu buka Pengaturan login.
+  - Hasil benar: Kotak centang dan request khusus akun itu masih terisi sesuai yang disimpan.
+  - Lulus: [x]

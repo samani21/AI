@@ -2,43 +2,73 @@
   "accounts": [
     {
       "email": "mediapixel8821@gmail.com",
-      "markedAt": "2026-12-10T11:28:45.273Z",
-      "active": true
+      "markedAt": "2026-12-12T12:19:50.913Z",
+      "active": false
     },
     {
       "email": "adisetiawan8821000@gmail.com",
-      "markedAt": "2026-12-10T11:47:45.073Z",
+      "markedAt": "2026-12-12T11:42:22.117Z",
       "active": false
     },
     {
       "email": "samani88123@gmail.com",
-      "markedAt": "2026-12-10T11:47:54.067Z",
-      "active": true
+      "markedAt": "2026-12-12T12:49:51.945Z",
+      "active": false
     },
     {
       "email": "bisnisku8821@gmail.com",
-      "markedAt": "2026-12-10T01:53:08.910Z",
+      "markedAt": "2026-12-12T11:58:04.252Z",
       "active": false
     },
     {
       "email": "eksloba221@gmail.com",
-      "markedAt": "2026-12-10T02:46:34.155Z",
+      "markedAt": "2026-12-12T12:32:15.106Z",
       "active": false
     },
     {
       "email": "samani88221@gmail.com",
-      "markedAt": "2026-12-10T03:16:09.036Z",
+      "markedAt": "2026-12-12T13:14:46.903Z",
       "active": false
     },
     {
       "email": "samani8821@gmail.com",
-      "markedAt": "2026-12-10T03:51:07.580Z",
+      "markedAt": "2026-12-12T13:45:30.473Z",
       "active": false
     },
     {
       "email": "ekslobatristal@gmail.com",
-      "markedAt": "2026-12-10T12:15:34.666Z",
-      "active": true
+      "markedAt": "2026-12-12T14:03:20.229Z",
+      "active": false
+    },
+    {
+      "email": "eksloba8821@gmail.com",
+      "markedAt": "2026-12-12T14:21:12.789Z",
+      "active": false
+    },
+    {
+      "email": "usahakua8821@gmail.com",
+      "markedAt": "2026-12-12T14:31:13.540Z",
+      "active": false
+    },
+    {
+      "email": "rajasaem1@gmail.com",
+      "markedAt": "2026-12-12T14:44:07.111Z",
+      "active": false
+    },
+    {
+      "email": "eksloba21@gmail.com",
+      "markedAt": "2026-12-12T14:52:11.809Z",
+      "active": false
+    },
+    {
+      "email": "samani62812@gmail.com",
+      "markedAt": "2026-12-12T13:34:28.718Z",
+      "active": false
+    },
+    {
+      "email": "eksloba62812@gmail.com",
+      "markedAt": "2026-12-12T14:57:26.039Z",
+      "active": false
     }
   ]
 }

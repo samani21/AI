@@ -10,6 +10,7 @@ import type {
     PostmanField,
     PostmanLoginAccount,
     PostmanLoginConfig,
+    PostmanLoginMap,
     PostmanLoginNeed,
     PostmanLoginResponse,
     PostmanOverride,
@@ -17,6 +18,15 @@ import type {
 } from './types';
 
 type LoginResult = Omit<PostmanLoginResponse, 'success'>;
+
+/** Request, field body, dan pemetaan respons yang dipakai untuk satu akun. */
+interface LoginSpec {
+    requestKey: string;
+    requestName: string;
+    identityField: string;
+    passwordField: string;
+    maps: PostmanLoginMap[];
+}
 
 const envLabel = (name: PostmanEnvName): string => (name === 'production' ? 'Production' : 'Local');
 
@@ -35,18 +45,42 @@ function pickAccount(login: PostmanLoginConfig, accountName: string | undefined)
         name: accounts[0]?.name ?? '',
         identityVar: login.identity.envVar,
         passwordVar: login.password.envVar,
+        ...(accounts[0]?.requestKey ? accounts[0] : {}),
+    };
+}
+
+/**
+ * Request dan field yang dipakai akun. Akun dengan request khusus memakai isian miliknya sendiri;
+ * pemetaan respons khusus yang kosong jatuh ke pemetaan bawaan. Akun lain memakai pengaturan bawaan.
+ */
+function specOf(login: PostmanLoginConfig, account: PostmanLoginAccount): LoginSpec {
+    if (account.requestKey !== undefined && account.requestKey !== '') {
+        return {
+            requestKey: account.requestKey,
+            requestName: account.requestName ?? '',
+            identityField: account.identityField ?? '',
+            passwordField: account.passwordField ?? '',
+            maps: account.maps && account.maps.length > 0 ? account.maps : login.maps,
+        };
+    }
+    return {
+        requestKey: login.requestKey,
+        requestName: login.requestName,
+        identityField: login.identity.field,
+        passwordField: login.password.field,
+        maps: login.maps,
     };
 }
 
 /** Salinan body request login dengan isian identitas dan password diambil dari env milik akun terpilih. */
 function buildLoginOverride(
     info: PostmanRequestInfo,
-    login: PostmanLoginConfig,
+    spec: LoginSpec,
     account: PostmanLoginAccount,
     env: Map<string, string>,
 ): PostmanOverride {
-    const inputs = [{ field: login.password.field, envVar: account.passwordVar }];
-    if (login.identity.field !== '') inputs.unshift({ field: login.identity.field, envVar: account.identityVar });
+    const inputs = [{ field: spec.passwordField, envVar: account.passwordVar }];
+    if (spec.identityField !== '') inputs.unshift({ field: spec.identityField, envVar: account.identityVar });
     const values = inputs.map((i) => ({ field: i.field, value: env.get(i.envVar) ?? '' }));
 
     if (info.mode === 'raw') {
@@ -103,12 +137,13 @@ export async function runLogin(
 ): Promise<LoginResult> {
     const label = envLabel(envName);
     const account = pickAccount(login, accountName);
+    const spec = specOf(login, account);
     const env = new Map(
         (await readEnvVars(tabId, envName)).filter((v) => v.enabled).map((v): [string, string] => [v.key, v.value]),
     );
 
     const needs: PostmanLoginNeed[] = [];
-    if (login.identity.field !== '' && !env.get(account.identityVar)) {
+    if (spec.identityField !== '' && !env.get(account.identityVar)) {
         needs.push({ kind: 'identity', envVar: account.identityVar });
     }
     if (!env.get(account.passwordVar)) needs.push({ kind: 'password', envVar: account.passwordVar });
@@ -120,26 +155,27 @@ export async function runLogin(
             message: `Isi dulu ${needs.map((n) => n.envVar).join(', ')} di env ${label}${forWho}.`,
         };
     }
-    if (!dryRun && login.maps.length === 0) {
+    if (!dryRun && spec.maps.length === 0) {
         throw new HttpError(400, 'Belum ada pemetaan respons ke env. Atur dulu di Pengaturan login.');
     }
 
     const collection = await readCollection(config.repoBe, login.postmanRelPath);
-    const info = (await listRequests(collection)).find((r) => r.key === login.requestKey);
+    const info = (await listRequests(collection)).find((r) => r.key === spec.requestKey);
     // Key hanya indeks: pastikan request di posisi itu masih request login yang sama sebelum dikirim.
-    if (!info || info.name !== login.requestName) {
+    if (!info || info.name !== spec.requestName) {
+        const forWho = account.name !== '' && spec.requestKey !== login.requestKey ? ` untuk akun "${account.name}"` : '';
         throw new HttpError(
             409,
-            `Request login "${login.requestName}" tidak ada lagi di posisi yang sama di collection. Atur ulang Pengaturan login.`,
+            `Request login "${spec.requestName}"${forWho} tidak ada lagi di posisi yang sama di collection. Atur ulang Pengaturan login.`,
         );
     }
 
-    const override = buildLoginOverride(info, login, account, env);
+    const override = buildLoginOverride(info, spec, account, env);
     const play = await playCollection(config, login.postmanRelPath, [override], {
-        targetKey: login.requestKey,
+        targetKey: spec.requestKey,
         envName,
     });
-    const step = play.steps.find((s) => s.key === login.requestKey) ?? play.steps[0];
+    const step = play.steps.find((s) => s.key === spec.requestKey) ?? play.steps[0];
 
     if (!step) return { loggedIn: false, message: 'Request login tidak terkirim.' };
     if (step.error || step.status === null) {
@@ -175,7 +211,7 @@ export async function runLogin(
 
     const changes: Record<string, string> = {};
     const missing: string[] = [];
-    for (const m of login.maps) {
+    for (const m of spec.maps) {
         const value = getByPath(json, m.path);
         const usable = typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
         if (usable && String(value) !== '') changes[m.envVar] = String(value);

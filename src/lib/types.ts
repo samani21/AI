@@ -204,13 +204,27 @@ export interface PostmanLoginMap {
   envVar: string;
 }
 
-/** Satu akun login: nama tombol dan variabel env tempat email dan password akun itu disimpan (nilainya tidak ikut). */
+/**
+ * Satu akun login: nama tombol dan variabel env tempat email dan password akun itu disimpan (nilainya tidak ikut).
+ * Bila `requestKey` terisi, akun memakai request login sendiri (di collection yang sama dengan login bawaan).
+ * Akun tanpa `requestKey` memakai request, field, dan pemetaan bawaan di PostmanLoginConfig.
+ */
 export interface PostmanLoginAccount {
   /** Nama tombol, mis. "Login si A". Unik dalam satu pengaturan. */
   name: string;
   /** Variabel env email atau username ('' bila login tidak memakai identitas). */
   identityVar: string;
   passwordVar: string;
+  /** Request login khusus akun ini (indeks bertingkat). Kosong atau tidak ada = pakai request bawaan. */
+  requestKey?: string;
+  /** Nama request khusus; dicocokkan sebelum dikirim, seperti request login bawaan. */
+  requestName?: string;
+  /** Nama field identitas di body request khusus ('' = request itu tanpa identitas). Hanya berlaku bila requestKey terisi. */
+  identityField?: string;
+  /** Nama field password di body request khusus. Hanya berlaku bila requestKey terisi. */
+  passwordField?: string;
+  /** Pemetaan respons khusus. Kosong atau tidak ada = pakai pemetaan bawaan. Hanya berlaku bila requestKey terisi. */
+  maps?: PostmanLoginMap[];
 }
 
 export interface PostmanLoginConfig {
@@ -218,9 +232,9 @@ export interface PostmanLoginConfig {
   postmanRelPath: string;
   requestKey: string;
   requestName: string;
-  /** Email atau username. field kosong = login tidak memakai identitas. envVar = milik akun pertama. */
+  /** Email atau username. field kosong = login tidak memakai identitas. envVar = milik akun pertama yang memakai request bawaan. */
   identity: PostmanLoginInput;
-  /** envVar = milik akun pertama. */
+  /** envVar = milik akun pertama yang memakai request bawaan. */
   password: PostmanLoginInput;
   maps: PostmanLoginMap[];
   /** Daftar akun, satu tombol per akun. Kosong atau tidak ada = satu tombol memakai identity dan password di atas. */

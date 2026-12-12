@@ -3,8 +3,116 @@
   "envs": {
     "local": [
       {
-        "key": "unit_id",
+        "key": "password_client",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email_client",
+        "value": "ekslobatristal@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "category_id",
+        "value": "16",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "password_admin",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "password_employee",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "password_customer",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email_customer",
+        "value": "eksloba221@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email_employee",
+        "value": "samani8821@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email_admin",
+        "value": "eksloba21@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "bank_account_id",
+        "value": "4",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "outlet_id",
+        "value": "5",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "bank_id",
         "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "client_token",
+        "value": "Usahaku123!",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "customer_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY5Nzk1OTQsImV4cCI6MTc5Njk4MDQ5NCwibmJmIjoxNzk2OTc5NTk0LCJqdGkiOiJKR0RxSm51MnViU2RPbFM0Iiwic3ViIjoiMiIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.u8DnbaKpVwTgQoXxd6Ygw5WaM5TbGh5Mm2ZuA9jawgw",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "Usahaku",
+        "value": "Usahaku123!",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "customer_password",
+        "value": "Sam_ani123",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "customer_email",
+        "value": "eksloba221@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "slug",
+        "value": "minimarket",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "unit_id",
+        "value": "13",
         "secret": false,
         "enabled": true
       },
@@ -16,7 +124,7 @@
       },
       {
         "key": "product_id",
-        "value": "1",
+        "value": "12",
         "secret": false,
         "enabled": true
       },
@@ -28,7 +136,7 @@
       },
       {
         "key": "master_bank_id",
-        "value": "1",
+        "value": "8",
         "secret": false,
         "enabled": true
       },
@@ -40,8 +148,8 @@
       },
       {
         "key": "token",
-        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTY4NzIyODMsImV4cCI6MTc5Njg3MzE4MywibmJmIjoxNzk2ODcyMjgzLCJqdGkiOiJFQVNIaDBsMkpsYmxSanA4Iiwic3ViIjoiMiIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.plcHYqvURf9p9T7_lqGCo_CeJbkMHgX1T5Xv0-tUUTc",
-        "secret": true,
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvY3VzdG9tZXIvbG9naW4iLCJpYXQiOjE3OTcxMTY1MzYsImV4cCI6MTc5NzExNzQzNiwibmJmIjoxNzk3MTE2NTM2LCJqdGkiOiJTYUFtZThyZWxncU1IWXpkIiwic3ViIjoiNSIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.RArkMdZRje-P2AqLfboqjueBWslrTJynfm75AozTzf8",
+        "secret": false,
         "enabled": true
       },
       {
@@ -65,6 +173,18 @@
     ],
     "production": [
       {
+        "key": "product_id",
+        "value": "2",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "baseUrl",
+        "value": "http://localhost:8000",
+        "secret": false,
+        "enabled": true
+      },
+      {
         "key": "category_id",
         "value": "15",
         "secret": false,
@@ -84,7 +204,7 @@
       },
       {
         "key": "token",
-        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2ODE2NzI5LCJleHAiOjE3OTY4MTc2MjksIm5iZiI6MTc5NjgxNjcyOSwianRpIjoidXpiRUV2U1hIa3dMWG9LRiIsInN1YiI6IjQiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.hKDl1idJGv12rfeHr-aQsuVZzfFNwfyzESQcGRygqCA",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2OTYwMjEwLCJleHAiOjE3OTY5NjExMTAsIm5iZiI6MTc5Njk2MDIxMCwianRpIjoiRHF4SldDRjF4MTNxNXdWaCIsInN1YiI6IjQiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.ybCAYckzg20QRurGQilg5ElctIEAddSttiEbMvpa_p0",
         "secret": true,
         "enabled": true
       },
@@ -114,16 +234,43 @@
     "requestName": "Login",
     "identity": {
       "field": "email",
-      "envVar": "email"
+      "envVar": "email_admin"
     },
     "password": {
       "field": "password",
-      "envVar": "password"
+      "envVar": "password_admin"
     },
     "maps": [
       {
         "path": "data.access_token",
         "envVar": "token"
+      }
+    ],
+    "accounts": [
+      {
+        "name": "Login Admin",
+        "identityVar": "email_admin",
+        "passwordVar": "password_admin"
+      },
+      {
+        "name": "Login Client",
+        "identityVar": "email_client",
+        "passwordVar": "password_client"
+      },
+      {
+        "name": "Login Customer",
+        "identityVar": "email_customer",
+        "passwordVar": "password_customer",
+        "requestKey": "16/2",
+        "requestName": "3. Login customer (salin access_token ke customer_token)",
+        "identityField": "email",
+        "passwordField": "password",
+        "maps": []
+      },
+      {
+        "name": "Login Employee",
+        "identityVar": "email_employee",
+        "passwordVar": "password_employee"
       }
     ]
   }
