@@ -7,6 +7,7 @@ import type {
     BotConfig,
     PostmanEnvName,
     PostmanEnvVar,
+    PostmanLoginAccount,
     PostmanLoginConfig,
     PostmanLoginInput,
     PostmanLoginMap,
@@ -24,6 +25,8 @@ const ENV_NAMES: readonly PostmanEnvName[] = ['local', 'production'];
 const MAX_VARS = 300;
 const MAX_VALUE = 8000;
 const MAX_MAPS = 10;
+const MAX_ACCOUNTS = 10;
+const MAX_ACCOUNT_NAME = 40;
 
 /** Isi berkas env satu tab: dua env dan pengaturan login (tanpa password). */
 interface EnvStore {
@@ -97,6 +100,32 @@ function sanitizeLoginInput(value: unknown, label: string, required: boolean): P
     return { field, envVar };
 }
 
+/** Daftar akun login; nama harus unik dan nama variabel env harus valid. Hanya nama variabel yang disimpan, bukan nilainya. */
+function sanitizeAccounts(value: unknown, usesIdentity: boolean): PostmanLoginAccount[] {
+    const rawAccounts = Array.isArray(value) ? (value as unknown[]) : [];
+    if (rawAccounts.length > MAX_ACCOUNTS) throw new HttpError(400, `Akun login terlalu banyak (maks ${MAX_ACCOUNTS}).`);
+
+    const names = new Set<string>();
+    return rawAccounts.map((entry): PostmanLoginAccount => {
+        const raw = isRecord(entry) ? entry : {};
+        const name = textOf(raw.name, MAX_ACCOUNT_NAME);
+        if (name === '') throw new HttpError(400, 'Akun login: nama tombol wajib diisi.');
+        const lower = name.toLowerCase();
+        if (names.has(lower)) throw new HttpError(400, `Akun login: nama tombol "${name}" dipakai dua kali.`);
+        names.add(lower);
+
+        const identityVar = textOf(raw.identityVar, 100);
+        const passwordVar = textOf(raw.passwordVar, 100);
+        if (usesIdentity && !KEY_RE.test(identityVar)) {
+            throw new HttpError(400, `Akun "${name}": nama variabel env identitas tidak valid.`);
+        }
+        if (!KEY_RE.test(passwordVar)) {
+            throw new HttpError(400, `Akun "${name}": nama variabel env password tidak valid.`);
+        }
+        return { name, identityVar: usesIdentity ? identityVar : '', passwordVar };
+    });
+}
+
 export function sanitizeLoginConfig(value: unknown): PostmanLoginConfig {
     if (!isRecord(value)) throw new HttpError(400, 'Format pengaturan login tidak valid.');
 
@@ -121,7 +150,19 @@ export function sanitizeLoginConfig(value: unknown): PostmanLoginConfig {
         return { path: mapPath, envVar };
     });
 
-    return { postmanRelPath, requestKey, requestName, identity, password, maps };
+    const accounts = sanitizeAccounts(value.accounts, identity.field !== '');
+    // Akun pertama dicerminkan ke identity.envVar dan password.envVar supaya bentuk lama tetap terbaca.
+    const first = accounts[0];
+
+    return {
+        postmanRelPath,
+        requestKey,
+        requestName,
+        identity: first && identity.field !== '' ? { field: identity.field, envVar: first.identityVar } : identity,
+        password: first ? { field: password.field, envVar: first.passwordVar } : password,
+        maps,
+        accounts,
+    };
 }
 
 // ---------- Berkas env per tab ----------

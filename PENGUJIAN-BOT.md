@@ -2004,3 +2004,34 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Buka halaman Tugas lalu klik tombol Akun Google di samping Keluar. Tutup dengan tombol X, buka lagi lalu tutup dengan Esc, buka lagi lalu tutup dengan klik di luar kotak. Ulangi dengan lebar layar 375px.
   - Hasil benar: tombol dan modal ada di halaman Tugas, ketiga cara menutup bekerja, dan di 375px tidak ada geser samping, tombol hanya berupa ikon, dan isian serta kotak centang mudah diketuk.
   - Lulus: [x]
+
+## Uji: Login Postman banyak akun
+### BOT
+1. Typecheck bersih
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint bersih
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan lint.
+  - Lulus: [x]
+3. Bagian Akun login tampil di Pengaturan login
+  - Langkah: Browser: jalankan uji-bot/loginakun-3.json
+  - Hasil benar: halaman Postman terbuka, klik Pengaturan login memunculkan teks "Akun login", tanpa error console. Tidak ada data yang berubah, jadi tidak perlu dibersihkan.
+  - Lulus: [x]
+4. Simpan dua akun lalu muncul dua tombol
+  - Langkah: Buka halaman Postman dan buka collection yang punya request login. Klik Pengaturan login, pilih request login, dan isi pemetaan respons (mis. data.access_token ke token) bila belum. Di bagian Akun login, ubah nama akun pertama menjadi "Login si A" dengan variabel env email_a dan password_a. Klik Tambah akun, isi nama "Login si B" dengan variabel env email_b dan password_b, lalu klik Simpan pengaturan login.
+  - Hasil benar: muncul pesan "Pengaturan login tersimpan." dan di panel login ada dua tombol, "Login si A" dan "Login si B", menggantikan tombol "Login ke Local".
+  - Lulus: [x]
+5. Klik tombol akun mengisi env dan berganti akun tanpa edit env
+  - Langkah: Klik "Login si B" saat email_b dan password_b belum ada di env Local. Isi email dan password akun B di kotak yang muncul, lalu klik Simpan dan login. Setelah berhasil, klik "Login si A" (isi juga bila diminta), lalu buka Variabel env dan lihat nilai token dan variabel email_a, password_a, email_b, password_b.
+  - Hasil benar: kotak isian muncul hanya untuk akun yang env-nya kosong. Login berhasil dengan pesan menyebut nama akun, token di env berubah mengikuti akun yang terakhir diklik, dan keempat variabel email dan password tetap ada tanpa diubah manual.
+  - Lulus: [x]
+6. Nama tombol ganda ditolak
+  - Langkah: Di Pengaturan login, ubah nama akun kedua menjadi sama dengan akun pertama ("Login si A"), lalu klik Simpan pengaturan login.
+  - Hasil benar: muncul pesan merah bahwa nama tombol dipakai dua kali, pengaturan tidak tersimpan, dan setelah nama diganti kembali simpan berhasil.
+  - Lulus: [x]
+7. Pengaturan lama tanpa akun tetap jalan
+  - Langkah: Matikan atau tahan dulu aksi lain di halaman Postman, lalu buka berkas `postman-env/<idTab>.json` project aktif di Editor dan hapus kunci `accounts` di bagian `login` (simpan salinannya dulu). Muat ulang halaman Postman.
+  - Hasil benar: panel login menampilkan satu tombol "Login ke Local" dan klik tombol itu tetap login memakai variabel `identity` dan `password` seperti sebelumnya. Kembalikan berkasnya setelah uji.
+  - Lulus: [x]

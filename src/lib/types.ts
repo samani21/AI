@@ -184,15 +184,27 @@ export interface PostmanLoginMap {
   envVar: string;
 }
 
+/** Satu akun login: nama tombol dan variabel env tempat email dan password akun itu disimpan (nilainya tidak ikut). */
+export interface PostmanLoginAccount {
+  /** Nama tombol, mis. "Login si A". Unik dalam satu pengaturan. */
+  name: string;
+  /** Variabel env email atau username ('' bila login tidak memakai identitas). */
+  identityVar: string;
+  passwordVar: string;
+}
+
 export interface PostmanLoginConfig {
   /** Collection tempat request login berada (key request hanya berlaku di collection ini). */
   postmanRelPath: string;
   requestKey: string;
   requestName: string;
-  /** Email atau username. field kosong = login tidak memakai identitas. */
+  /** Email atau username. field kosong = login tidak memakai identitas. envVar = milik akun pertama. */
   identity: PostmanLoginInput;
+  /** envVar = milik akun pertama. */
   password: PostmanLoginInput;
   maps: PostmanLoginMap[];
+  /** Daftar akun, satu tombol per akun. Kosong atau tidak ada = satu tombol memakai identity dan password di atas. */
+  accounts?: PostmanLoginAccount[];
 }
 
 /** Nilai env yang wajib terisi sebelum login bisa jalan. */

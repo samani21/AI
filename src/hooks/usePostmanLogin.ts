@@ -23,6 +23,8 @@ export function usePostmanLogin({ envName, prepare, saveVars, onApplied }: Optio
     const [config, setConfig] = useState<PostmanLoginConfig | null>(null);
     const [loaded, setLoaded] = useState(false);
     const [busy, setBusy] = useState<LoginBusy>(null);
+    // Nama akun yang sedang login ('' = akun bawaan), supaya hanya tombolnya yang berputar.
+    const [busyAccount, setBusyAccount] = useState('');
     const [message, setMessage] = useState('');
     const [failed, setFailed] = useState(false);
     const [needs, setNeeds] = useState<PostmanLoginNeed[]>([]);
@@ -75,9 +77,11 @@ export function usePostmanLogin({ envName, prepare, saveVars, onApplied }: Optio
         }
     };
 
-    const login = async () => {
+    /** `account` = nama akun yang dipilih; tanpa nama dipakai akun bawaan (pertama). */
+    const login = async (account?: string) => {
         const execute = async () => {
-            const data = await attempt('login', {});
+            setBusyAccount(account ?? '');
+            const data = await attempt('login', account === undefined ? {} : { account });
             if (!data) return;
             report(data.message ?? '', data.loggedIn !== true);
             if (data.loggedIn) onApplied(data.message ?? 'Login berhasil.');
@@ -138,5 +142,18 @@ export function usePostmanLogin({ envName, prepare, saveVars, onApplied }: Optio
         }
     };
 
-    return { config, loaded, busy, message, failed, needs, login, fetchSample, saveConfig, submitNeeds, cancelNeeds };
+    return {
+        config,
+        loaded,
+        busy,
+        busyAccount,
+        message,
+        failed,
+        needs,
+        login,
+        fetchSample,
+        saveConfig,
+        submitNeeds,
+        cancelNeeds,
+    };
 }

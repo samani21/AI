@@ -1,53 +1,47 @@
 {
-  "packageTitle": "Hapus request Postman",
+  "packageTitle": "Login Postman banyak akun",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
       "title": "Typecheck bersih",
-      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: selesai tanpa error.\n  - Lulus: [ ]",
+      "raw": "1. Typecheck bersih\n  - Langkah: `npm run typecheck`\n  - Hasil benar: tidak ada error TypeScript.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
       "title": "Lint bersih",
-      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: selesai tanpa error atau peringatan baru.\n  - Lulus: [ ]",
+      "raw": "2. Lint bersih\n  - Langkah: `npm run lint`\n  - Hasil benar: tidak ada error atau peringatan lint.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Modal muncul dan Batal tidak mengubah apa pun",
-      "raw": "3. Modal muncul dan Batal tidak mengubah apa pun\n  - Langkah: Buka halaman Postman, pilih collection, lalu klik ikon tempat sampah di salah satu baris request. Klik Batal.\n  - Hasil benar: modal \"Hapus request ini?\" muncul dengan metode, nama, dan folder request yang benar. Setelah Batal, modal tertutup, daftar request sama seperti sebelumnya, dan berkas collection di repo BE tidak berubah.\n  - Lulus: [ ]",
+      "title": "Bagian Akun login tampil di Pengaturan login",
+      "raw": "3. Bagian Akun login tampil di Pengaturan login\n  - Langkah: Browser: jalankan uji-bot/loginakun-3.json\n  - Hasil benar: halaman Postman terbuka, klik Pengaturan login memunculkan teks \"Akun login\", tanpa error console. Tidak ada data yang berubah, jadi tidak perlu dibersihkan.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Esc dan klik di luar modal menutupnya",
-      "raw": "4. Esc dan klik di luar modal menutupnya\n  - Langkah: Buka modal hapus, tekan Esc. Buka lagi, lalu klik area gelap di luar kotak modal.\n  - Hasil benar: kedua cara menutup modal tanpa menghapus request.\n  - Lulus: [ ]",
+      "title": "Simpan dua akun lalu muncul dua tombol",
+      "raw": "4. Simpan dua akun lalu muncul dua tombol\n  - Langkah: Buka halaman Postman dan buka collection yang punya request login. Klik Pengaturan login, pilih request login, dan isi pemetaan respons (mis. data.access_token ke token) bila belum. Di bagian Akun login, ubah nama akun pertama menjadi \"Login si A\" dengan variabel env email_a dan password_a. Klik Tambah akun, isi nama \"Login si B\" dengan variabel env email_b dan password_b, lalu klik Simpan pengaturan login.\n  - Hasil benar: muncul pesan \"Pengaturan login tersimpan.\" dan di panel login ada dua tombol, \"Login si A\" dan \"Login si B\", menggantikan tombol \"Login ke Local\".\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Hapus request",
-      "raw": "5. Hapus request\n  - Langkah: Tambah dulu request uji lewat tombol plus di sebuah folder (nama \"Uji Hapus\", metode GET, URL `{{base_url}}/uji`). Klik ikon tempat sampah di baris \"Uji Hapus\", lalu klik \"Ya, hapus\".\n  - Hasil benar: modal tertutup, request \"Uji Hapus\" hilang dari daftar, panel detail kembali ke pesan \"Pilih endpoint\", dan log di bawah menampilkan pesan request dihapus. Di berkas collection di repo BE, hanya request itu yang hilang dan request lain utuh. Request uji ini sekaligus pembersihannya, tidak ada data lain yang perlu dibersihkan.\n  - Lulus: [ ]",
+      "title": "Klik tombol akun mengisi env dan berganti akun tanpa edit env",
+      "raw": "5. Klik tombol akun mengisi env dan berganti akun tanpa edit env\n  - Langkah: Klik \"Login si B\" saat email_b dan password_b belum ada di env Local. Isi email dan password akun B di kotak yang muncul, lalu klik Simpan dan login. Setelah berhasil, klik \"Login si A\" (isi juga bila diminta), lalu buka Variabel env dan lihat nilai token dan variabel email_a, password_a, email_b, password_b.\n  - Hasil benar: kotak isian muncul hanya untuk akun yang env-nya kosong. Login berhasil dengan pesan menyebut nama akun, token di env berubah mengikuti akun yang terakhir diklik, dan keempat variabel email dan password tetap ada tanpa diubah manual.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Peringatan draf yang belum disimpan",
-      "raw": "6. Peringatan draf yang belum disimpan\n  - Langkah: Pilih sebuah endpoint, ubah URL-nya tanpa menekan Simpan. Klik ikon tempat sampah di request lain.\n  - Hasil benar: modal menampilkan peringatan merah bahwa perubahan endpoint yang belum disimpan ikut dibuang. Klik Batal, draf tetap ada (titik \"diubah\" masih tampil).\n  - Lulus: [ ]",
+      "title": "Nama tombol ganda ditolak",
+      "raw": "6. Nama tombol ganda ditolak\n  - Langkah: Di Pengaturan login, ubah nama akun kedua menjadi sama dengan akun pertama (\"Login si A\"), lalu klik Simpan pengaturan login.\n  - Hasil benar: muncul pesan merah bahwa nama tombol dipakai dua kali, pengaturan tidak tersimpan, dan setelah nama diganti kembali simpan berhasil.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "7",
-      "title": "Draf dibuang setelah hapus",
-      "raw": "7. Draf dibuang setelah hapus\n  - Langkah: Ulangi uji 6, lalu kali ini klik \"Ya, hapus\" pada request yang bukan yang diubah.\n  - Hasil benar: setelah daftar dimuat ulang, tidak ada request yang menampilkan titik \"diubah\", dan tidak ada request yang tiba-tiba memuat URL atau isian dari draf tadi.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "8",
-      "title": "Request tidak ditemukan ditolak",
-      "raw": "8. Request tidak ditemukan ditolak\n  - Langkah: Buka halaman Postman di dua tab browser dengan collection yang sama. Di tab pertama hapus request terakhir di sebuah folder. Di tab kedua (belum dimuat ulang), klik tempat sampah pada request yang sama lalu \"Ya, hapus\".\n  - Hasil benar: modal tetap terbuka dan menampilkan pesan merah \"Request tidak ditemukan di collection.\" Tidak ada request lain yang ikut terhapus.\n  - Lulus: [ ]",
+      "title": "Pengaturan lama tanpa akun tetap jalan",
+      "raw": "7. Pengaturan lama tanpa akun tetap jalan\n  - Langkah: Matikan atau tahan dulu aksi lain di halaman Postman, lalu buka berkas `postman-env/<idTab>.json` project aktif di Editor dan hapus kunci `accounts` di bagian `login` (simpan salinannya dulu). Muat ulang halaman Postman.\n  - Hasil benar: panel login menampilkan satu tombol \"Login ke Local\" dan klik tombol itu tetap login memakai variabel `identity` dan `password` seperti sebelumnya. Kembalikan berkasnya setelah uji.\n  - Lulus: [ ]",
       "passed": null
     }
   ],
@@ -55,7 +49,10 @@
     "1": true,
     "2": true,
     "3": true,
-    "4": true
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true
   },
-  "savedAt": "2026-12-10T12:12:13.599Z"
+  "savedAt": "2026-12-12T11:56:43.078Z"
 }

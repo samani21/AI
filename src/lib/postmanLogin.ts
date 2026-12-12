@@ -8,6 +8,7 @@ import type {
     BotConfig,
     PostmanEnvName,
     PostmanField,
+    PostmanLoginAccount,
     PostmanLoginConfig,
     PostmanLoginNeed,
     PostmanLoginResponse,
@@ -19,14 +20,33 @@ type LoginResult = Omit<PostmanLoginResponse, 'success'>;
 
 const envLabel = (name: PostmanEnvName): string => (name === 'production' ? 'Production' : 'Local');
 
-/** Salinan body request login dengan isian identitas dan password diambil dari env. */
+/**
+ * Akun yang dipakai: yang namanya diminta, atau (bila tidak disebut) akun pertama.
+ * Pengaturan lama tanpa daftar akun memakai variabel identity dan password apa adanya.
+ */
+function pickAccount(login: PostmanLoginConfig, accountName: string | undefined): PostmanLoginAccount {
+    const accounts = login.accounts ?? [];
+    if (accountName !== undefined) {
+        const hit = accounts.find((a) => a.name === accountName);
+        if (!hit) throw new HttpError(404, `Akun login "${accountName}" tidak ada di Pengaturan login.`);
+        return hit;
+    }
+    return {
+        name: accounts[0]?.name ?? '',
+        identityVar: login.identity.envVar,
+        passwordVar: login.password.envVar,
+    };
+}
+
+/** Salinan body request login dengan isian identitas dan password diambil dari env milik akun terpilih. */
 function buildLoginOverride(
     info: PostmanRequestInfo,
     login: PostmanLoginConfig,
+    account: PostmanLoginAccount,
     env: Map<string, string>,
 ): PostmanOverride {
-    const inputs = [login.password];
-    if (login.identity.field !== '') inputs.unshift(login.identity);
+    const inputs = [{ field: login.password.field, envVar: account.passwordVar }];
+    if (login.identity.field !== '') inputs.unshift({ field: login.identity.field, envVar: account.identityVar });
     const values = inputs.map((i) => ({ field: i.field, value: env.get(i.envVar) ?? '' }));
 
     if (info.mode === 'raw') {
@@ -69,7 +89,8 @@ function buildLoginOverride(
 }
 
 /**
- * Jalankan request login memakai env `envName`, lalu tulis nilai respons yang dipetakan ke env itu.
+ * Jalankan request login memakai env `envName` dan akun `accountName` (kosong = akun pertama),
+ * lalu tulis nilai respons yang dipetakan ke env itu.
  * `dryRun` hanya mengambil contoh respons (tidak menulis env).
  */
 export async function runLogin(
@@ -78,19 +99,26 @@ export async function runLogin(
     envName: PostmanEnvName,
     login: PostmanLoginConfig,
     dryRun: boolean,
+    accountName?: string,
 ): Promise<LoginResult> {
     const label = envLabel(envName);
+    const account = pickAccount(login, accountName);
     const env = new Map(
         (await readEnvVars(tabId, envName)).filter((v) => v.enabled).map((v): [string, string] => [v.key, v.value]),
     );
 
     const needs: PostmanLoginNeed[] = [];
-    if (login.identity.field !== '' && !env.get(login.identity.envVar)) {
-        needs.push({ kind: 'identity', envVar: login.identity.envVar });
+    if (login.identity.field !== '' && !env.get(account.identityVar)) {
+        needs.push({ kind: 'identity', envVar: account.identityVar });
     }
-    if (!env.get(login.password.envVar)) needs.push({ kind: 'password', envVar: login.password.envVar });
+    if (!env.get(account.passwordVar)) needs.push({ kind: 'password', envVar: account.passwordVar });
     if (needs.length > 0) {
-        return { loggedIn: false, needs, message: `Isi dulu ${needs.map((n) => n.envVar).join(', ')} di env ${label}.` };
+        const forWho = account.name === '' ? '' : ` untuk akun "${account.name}"`;
+        return {
+            loggedIn: false,
+            needs,
+            message: `Isi dulu ${needs.map((n) => n.envVar).join(', ')} di env ${label}${forWho}.`,
+        };
     }
     if (!dryRun && login.maps.length === 0) {
         throw new HttpError(400, 'Belum ada pemetaan respons ke env. Atur dulu di Pengaturan login.');
@@ -106,7 +134,7 @@ export async function runLogin(
         );
     }
 
-    const override = buildLoginOverride(info, login, env);
+    const override = buildLoginOverride(info, login, account, env);
     const play = await playCollection(config, login.postmanRelPath, [override], {
         targetKey: login.requestKey,
         envName,
@@ -165,11 +193,12 @@ export async function runLogin(
     }
 
     const applied = await upsertEnvVars(changes, tabId, envName);
+    const who = account.name === '' ? '' : ` sebagai "${account.name}"`;
     return {
         loggedIn: true,
         status,
         applied,
         missing,
-        message: `Login berhasil. Tersimpan ke env ${label}: ${applied.join(', ')}.`,
+        message: `Login berhasil${who}. Tersimpan ke env ${label}: ${applied.join(', ')}.`,
     };
 }

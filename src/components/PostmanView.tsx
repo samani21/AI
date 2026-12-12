@@ -315,10 +315,11 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     config={login.config}
                                     loaded={login.loaded}
                                     busy={login.busy}
+                                    busyAccount={login.busyAccount}
                                     message={login.message}
                                     failed={login.failed}
                                     needs={login.needs}
-                                    onLogin={() => void login.login()}
+                                    onLogin={(account) => void login.login(account)}
                                     onSaveConfig={login.saveConfig}
                                     onFetchSample={(draft, onBody) => void login.fetchSample(draft, onBody)}
                                     onSubmitNeeds={(values, secretKeys) => void login.submitNeeds(values, secretKeys)}

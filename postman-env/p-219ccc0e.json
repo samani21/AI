@@ -1,0 +1,35 @@
+{
+  "version": 2,
+  "envs": {},
+  "login": {
+    "postmanRelPath": "postman/Media Pixel.postman_collection.json",
+    "requestKey": "1/1/1",
+    "requestName": "B2 Register (200, email OTP masuk)",
+    "identity": {
+      "field": "username",
+      "envVar": "email"
+    },
+    "password": {
+      "field": "password",
+      "envVar": "password"
+    },
+    "maps": [
+      {
+        "path": "data.access_token",
+        "envVar": "token"
+      }
+    ],
+    "accounts": [
+      {
+        "name": "Login",
+        "identityVar": "email",
+        "passwordVar": "password"
+      },
+      {
+        "name": "Login si A",
+        "identityVar": "email_2",
+        "passwordVar": "password_2"
+      }
+    ]
+  }
+}

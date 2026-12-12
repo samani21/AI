@@ -18,15 +18,21 @@ const NAME_RE = /^[A-Za-z_][\w.-]*$/;
 const LOGIN_NAME_RE = /login|masuk|sign.?in/i;
 const IDENTITY_RE = /email|user|login|phone|hp/i;
 const PASSWORD_RE = /pass|pin|sandi/i;
+const MAX_ACCOUNTS = 10;
 const SELECT =
     'h-10 w-full rounded-lg border border-line bg-ink/60 px-3 text-sm text-fg transition-all hover:border-muted/50 focus:border-sun/60 focus:ring-4 focus:ring-sun/15 focus:outline-none';
+
+interface DraftAccount {
+    name: string;
+    identityVar: string;
+    passwordVar: string;
+}
 
 interface Draft {
     requestKey: string;
     identityField: string;
-    identityVar: string;
     passwordField: string;
-    passwordVar: string;
+    accounts: DraftAccount[];
     maps: PostmanLoginMap[];
 }
 
@@ -64,12 +70,16 @@ function initialDraft(
     postmanPath: string | null,
 ): Draft {
     if (config && config.postmanRelPath === postmanPath) {
+        // Pengaturan lama tanpa daftar akun menjadi satu akun dari variabel identity dan password-nya.
+        const accounts: DraftAccount[] =
+            config.accounts && config.accounts.length > 0
+                ? config.accounts.map((a) => ({ ...a }))
+                : [{ name: 'Login', identityVar: config.identity.envVar || 'email', passwordVar: config.password.envVar }];
         return {
             requestKey: config.requestKey,
             identityField: config.identity.field,
-            identityVar: config.identity.envVar || 'email',
             passwordField: config.password.field,
-            passwordVar: config.password.envVar,
+            accounts,
             maps: config.maps,
         };
     }
@@ -77,8 +87,7 @@ function initialDraft(
     return {
         requestKey: guess?.key ?? '',
         ...guessFields(guess),
-        identityVar: 'email',
-        passwordVar: 'password',
+        accounts: [{ name: 'Login', identityVar: 'email', passwordVar: 'password' }],
         maps: [],
     };
 }
@@ -88,6 +97,24 @@ function validate(c: PostmanLoginConfig): string {
     if (c.password.field === '' || !NAME_RE.test(c.password.envVar)) {
         return 'Isi nama field password dan nama variabel env password.';
     }
+
+    const names = new Set<string>();
+    const passwordVars = new Set<string>();
+    for (const a of c.accounts ?? []) {
+        if (a.name === '') return 'Setiap akun perlu nama tombol.';
+        const lower = a.name.toLowerCase();
+        if (names.has(lower)) return `Nama tombol "${a.name}" dipakai dua kali.`;
+        names.add(lower);
+        if (c.identity.field !== '' && !NAME_RE.test(a.identityVar)) {
+            return `Akun "${a.name}": nama variabel env email atau username tidak valid.`;
+        }
+        if (!NAME_RE.test(a.passwordVar)) return `Akun "${a.name}": nama variabel env password tidak valid.`;
+        if (passwordVars.has(a.passwordVar)) {
+            return `Akun "${a.name}": variabel env password sama dengan akun lain, pakai nama yang berbeda.`;
+        }
+        passwordVars.add(a.passwordVar);
+    }
+
     if (c.maps.length === 0) {
         return 'Tambahkan minimal satu pemetaan respons ke env (mis. data.access_token ke token).';
     }
@@ -212,18 +239,36 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
         patch({ maps: draft.maps.map((m, i) => (i === index ? { ...m, ...change } : m)) });
     const removeMap = (index: number) => patch({ maps: draft.maps.filter((_, i) => i !== index) });
 
+    const addAccount = () => {
+        const n = draft.accounts.length + 1;
+        patch({
+            accounts: [...draft.accounts, { name: '', identityVar: `email_${n}`, passwordVar: `password_${n}` }],
+        });
+    };
+    const patchAccount = (index: number, change: Partial<DraftAccount>) =>
+        patch({ accounts: draft.accounts.map((a, i) => (i === index ? { ...a, ...change } : a)) });
+    const removeAccount = (index: number) => patch({ accounts: draft.accounts.filter((_, i) => i !== index) });
+
     const build = (): PostmanLoginConfig | null => {
         if (!request) return null;
         const identityField = draft.identityField.trim();
+        const accounts = draft.accounts.map((a) => ({
+            name: a.name.trim(),
+            identityVar: identityField === '' ? '' : a.identityVar.trim(),
+            passwordVar: a.passwordVar.trim(),
+        }));
+        // Akun pertama dicerminkan ke identity.envVar dan password.envVar (bentuk lama tetap terbaca).
+        const first: DraftAccount | undefined = accounts[0];
         return {
             postmanRelPath: postmanPath ?? '',
             requestKey: request.key,
             requestName: request.name,
-            identity: { field: identityField, envVar: identityField === '' ? '' : draft.identityVar.trim() },
-            password: { field: draft.passwordField.trim(), envVar: draft.passwordVar.trim() },
+            identity: { field: identityField, envVar: identityField === '' ? '' : (first?.identityVar ?? '') },
+            password: { field: draft.passwordField.trim(), envVar: first?.passwordVar ?? '' },
             maps: draft.maps
                 .map((m) => ({ path: m.path.trim(), envVar: m.envVar.trim() }))
                 .filter((m) => m.path !== '' || m.envVar !== ''),
+            accounts,
         };
     };
 
@@ -256,6 +301,8 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
         setError((await onSave(built)) ?? '');
     };
 
+    const usesIdentity = draft.identityField.trim() !== '';
+
     return (
         <div className="space-y-4 rounded-lg border border-line bg-ink p-3">
             <datalist id="login-env-keys">
@@ -270,8 +317,8 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
             </datalist>
 
             <p className="text-xs text-muted">
-                Atur sekali per project. Bot mengisi body request login dari variabel env, lalu menyimpan nilai dari respons ke
-                variabel env yang kamu tentukan.
+                Atur sekali per project. Bot mengisi body request login dari variabel env akun yang dipilih, lalu menyimpan nilai
+                dari respons ke variabel env yang kamu tentukan.
             </p>
 
             <Field label="1. Request login" htmlFor="login-request" hint="Dipilih dari collection yang sedang dibuka.">
@@ -292,7 +339,7 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
             </Field>
 
             <div className="space-y-3">
-                <div className="text-sm font-medium text-fg">2. Isian login (diambil dari env)</div>
+                <div className="text-sm font-medium text-fg">2. Nama field di body login</div>
                 <div className="grid gap-3 sm:grid-cols-2">
                     <Field label="Field identitas di body" htmlFor="login-identity-field" hint="Email atau username. Kosongkan bila tidak ada.">
                         <TextInput
@@ -301,16 +348,6 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
                             value={draft.identityField}
                             placeholder="mis. email"
                             onChange={(e) => patch({ identityField: e.target.value })}
-                        />
-                    </Field>
-                    <Field label="Variabel env identitas" htmlFor="login-identity-var">
-                        <TextInput
-                            id="login-identity-var"
-                            list="login-env-keys"
-                            value={draft.identityVar}
-                            placeholder="mis. email"
-                            disabled={draft.identityField.trim() === ''}
-                            onChange={(e) => patch({ identityVar: e.target.value })}
                         />
                     </Field>
                     <Field label="Field password di body" htmlFor="login-password-field">
@@ -322,20 +359,71 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
                             onChange={(e) => patch({ passwordField: e.target.value })}
                         />
                     </Field>
-                    <Field label="Variabel env password" htmlFor="login-password-var">
-                        <TextInput
-                            id="login-password-var"
-                            list="login-env-keys"
-                            value={draft.passwordVar}
-                            placeholder="mis. password"
-                            onChange={(e) => patch({ passwordVar: e.target.value })}
-                        />
-                    </Field>
                 </div>
             </div>
 
             <div className="space-y-3">
-                <div className="text-sm font-medium text-fg">3. Contoh respons login</div>
+                <div className="text-sm font-medium text-fg">3. Akun login (satu tombol per akun)</div>
+                <p className="text-xs text-muted">
+                    Isi nama tombol (mis. Login si A) dan nama variabel env tempat email dan password akun itu disimpan. Nilainya
+                    tidak disimpan di sini: isi di Variabel env, atau lewat kotak isian yang muncul saat tombolnya diklik pertama
+                    kali.
+                </p>
+                <ul className="space-y-3">
+                    {draft.accounts.map((a, i) => (
+                        <li key={i} className="space-y-2 rounded-lg border border-line p-3">
+                            <div className="grid gap-3 sm:grid-cols-3">
+                                <Field label="Nama tombol" htmlFor={`login-account-${i}-name`}>
+                                    <TextInput
+                                        id={`login-account-${i}-name`}
+                                        value={a.name}
+                                        placeholder="mis. Login si A"
+                                        maxLength={40}
+                                        onChange={(e) => patchAccount(i, { name: e.target.value })}
+                                    />
+                                </Field>
+                                <Field label="Variabel env email atau username" htmlFor={`login-account-${i}-identity`}>
+                                    <TextInput
+                                        id={`login-account-${i}-identity`}
+                                        list="login-env-keys"
+                                        value={a.identityVar}
+                                        placeholder="mis. email_a"
+                                        disabled={!usesIdentity}
+                                        onChange={(e) => patchAccount(i, { identityVar: e.target.value })}
+                                    />
+                                </Field>
+                                <Field label="Variabel env password" htmlFor={`login-account-${i}-password`}>
+                                    <TextInput
+                                        id={`login-account-${i}-password`}
+                                        list="login-env-keys"
+                                        value={a.passwordVar}
+                                        placeholder="mis. password_a"
+                                        onChange={(e) => patchAccount(i, { passwordVar: e.target.value })}
+                                    />
+                                </Field>
+                            </div>
+                            <Button
+                                variant="ghost"
+                                disabled={draft.accounts.length <= 1}
+                                icon={<Trash2 className="size-3.5" aria-hidden />}
+                                onClick={() => removeAccount(i)}
+                            >
+                                Hapus akun
+                            </Button>
+                        </li>
+                    ))}
+                </ul>
+                <Button
+                    disabled={draft.accounts.length >= MAX_ACCOUNTS}
+                    icon={<Plus className="size-3.5" aria-hidden />}
+                    onClick={addAccount}
+                >
+                    Tambah akun
+                </Button>
+            </div>
+
+            <div className="space-y-3">
+                <div className="text-sm font-medium text-fg">4. Contoh respons login</div>
                 <TextArea
                     className="min-h-28"
                     value={sample}
@@ -370,7 +458,7 @@ function LoginSettings({ postmanPath, requests, envKeys, config, busy, onSave, o
             </div>
 
             <div className="space-y-2">
-                <div className="text-sm font-medium text-fg">4. Simpan ke env</div>
+                <div className="text-sm font-medium text-fg">5. Simpan ke env</div>
                 {draft.maps.length === 0 ? (
                     <p className="text-xs text-muted">Belum ada. Klik nilai di contoh respons, atau isi path sendiri nanti.</p>
                 ) : (
@@ -423,10 +511,12 @@ interface Props {
     config: PostmanLoginConfig | null;
     loaded: boolean;
     busy: LoginBusy;
+    /** Nama akun yang sedang login ('' = akun bawaan). */
+    busyAccount: string;
     message: string;
     failed: boolean;
     needs: PostmanLoginNeed[];
-    onLogin: () => void;
+    onLogin: (account?: string) => void;
     onSaveConfig: (draft: PostmanLoginConfig) => Promise<string | null>;
     onFetchSample: (draft: PostmanLoginConfig, onBody: (body: string) => void) => void;
     onSubmitNeeds: (values: Record<string, string>, secretKeys: string[]) => void;
@@ -441,6 +531,7 @@ export function PostmanLoginPanel({
     config,
     loaded,
     busy,
+    busyAccount,
     message,
     failed,
     needs,
@@ -454,29 +545,39 @@ export function PostmanLoginPanel({
     const envLabel = envName === 'production' ? 'Production' : 'Local';
     const mismatch = config !== null && postmanPath !== null && config.postmanRelPath !== postmanPath;
 
-    const handleLogin = () => {
+    const handleLogin = (account: string | undefined) => {
         // Belum diatur (atau diatur untuk collection lain): buka pengaturan, bukan menebak.
         if (config === null || mismatch) {
             setOpenSettings(true);
             return;
         }
-        onLogin();
+        onLogin(account);
     };
+
+    // Satu tombol per akun; tanpa daftar akun (pengaturan lama atau belum ada) tetap satu tombol bawaan.
+    const accounts = config?.accounts ?? [];
+    const buttons: { label: string; account: string | undefined }[] =
+        config !== null && accounts.length > 0
+            ? accounts.map((a) => ({ label: a.name, account: a.name }))
+            : [{ label: `Login ke ${envLabel}`, account: undefined }];
 
     const hint = config === null ? 'Belum diatur: klik Pengaturan login (sekali saja).' : '';
 
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                    variant="primary"
-                    disabled={!loaded || busy !== null || postmanPath === null}
-                    loading={busy === 'login'}
-                    icon={<LogIn className="size-3.5" aria-hidden />}
-                    onClick={handleLogin}
-                >
-                    Login ke {envLabel}
-                </Button>
+                {buttons.map((b) => (
+                    <Button
+                        key={b.label}
+                        variant="primary"
+                        disabled={!loaded || busy !== null || postmanPath === null}
+                        loading={busy === 'login' && busyAccount === (b.account ?? '')}
+                        icon={<LogIn className="size-3.5" aria-hidden />}
+                        onClick={() => handleLogin(b.account)}
+                    >
+                        {b.label}
+                    </Button>
+                ))}
                 <Button icon={<Settings2 className="size-3.5" aria-hidden />} onClick={() => setOpenSettings((s) => !s)}>
                     Pengaturan login
                 </Button>
