@@ -1,70 +1,47 @@
 {
-  "packageTitle": "Ganti method Postman dan modal konfirmasi",
+  "packageTitle": "postman urutan dan konfirmasi",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
       "title": "Cek tipe",
-      "raw": "1. Cek tipe\n  - Langkah: `npm run typecheck`\n  - Hasil benar: Selesai tanpa error.\n  - Lulus: [ ]",
+      "raw": "1. Cek tipe\n  - Langkah: `npm run typecheck`\n  - Hasil benar: selesai tanpa error\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
       "title": "Cek lint",
-      "raw": "2. Cek lint\n  - Langkah: `npm run lint`\n  - Hasil benar: Selesai tanpa error.\n  - Lulus: [ ]",
+      "raw": "2. Cek lint\n  - Langkah: `npm run lint`\n  - Hasil benar: selesai tanpa error\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Pilihan method tampil dan terkunci ke lima nilai",
-      "raw": "3. Pilihan method tampil dan terkunci ke lima nilai\n  - Langkah: Buka halaman Postman, pilih collection, klik satu endpoint, lalu buka pilihan method di sebelah kiri URL.\n  - Hasil benar: Method collection terpilih, pilihannya GET, POST, PUT, PATCH, DELETE, dan judul kartu memakai method yang dipilih. Di layar 375px tidak ada geser samping.\n  - Lulus: [ ]",
+      "title": "Folder terbaru di atas",
+      "raw": "3. Folder terbaru di atas\n  - Langkah: Buka halaman Postman dan pilih collection Usahaku Store\n  - Hasil benar: folder dengan urutan paling akhir tampil paling atas\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Ganti method lalu Simpan",
-      "raw": "4. Ganti method lalu Simpan\n  - Langkah: Pilih endpoint uji (mis. yang sengaja salah method), ganti method misalnya dari POST ke PUT, klik Simpan, lalu tutup dan buka lagi endpoint itu. Cek juga berkas collection di repo BE.\n  - Hasil benar: Muncul tanda \"diubah\" dan keterangan \"Method diubah dari ... ke ...\" sebelum Simpan. Setelah Simpan daftar kiri dan detail menampilkan method baru, dan berkas collection memuat method baru untuk request itu. Request lain tidak berubah. Kembalikan method ke semula setelah uji.\n  - Lulus: [ ]",
+      "title": "Centang 30 menit",
+      "raw": "4. Centang 30 menit\n  - Langkah: Pilih env Production, jalankan satu request GET yang aman, centang pilihan 30 menit, konfirmasi, lalu jalankan lagi\n  - Hasil benar: jalankan kedua langsung berjalan tanpa modal, dan hanya terkirim sekali\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Jalankan memakai method baru tanpa Simpan",
-      "raw": "5. Jalankan memakai method baru tanpa Simpan\n  - Langkah: Ganti method endpoint ke method lain tanpa Simpan, klik Jalankan, lalu lihat bagian Hasil terakhir.\n  - Hasil benar: Hasil terakhir menampilkan method baru, dan berkas collection di repo BE belum berubah.\n  - Lulus: [ ]",
+      "title": "Banyak request tetap dikonfirmasi",
+      "raw": "5. Banyak request tetap dikonfirmasi\n  - Langkah: Di env Production, klik Play pada folder berisi lebih dari satu request, lalu klik Batal\n  - Hasil benar: modal tetap muncul\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Body ikut aturan method baru",
-      "raw": "6. Body ikut aturan method baru\n  - Langkah: Ganti endpoint POST yang punya body JSON menjadi GET, lalu kembalikan ke POST.\n  - Hasil benar: Saat GET muncul tulisan \"Request GET tidak punya body yang bisa diedit\", saat kembali ke POST editor body tampil lagi dengan isi sebelumnya (draf tidak hilang).\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "7",
-      "title": "Jalankan satu request di Local tanpa modal",
-      "raw": "7. Jalankan satu request di Local tanpa modal\n  - Langkah: Pastikan env Local aktif, klik Jalankan pada endpoint biasa (bukan bernama HATI-HATI).\n  - Hasil benar: Request langsung berjalan, tidak ada modal dan tidak ada kotak konfirmasi bawaan browser.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "8",
-      "title": "Modal untuk seluruh collection atau folder",
-      "raw": "8. Modal untuk seluruh collection atau folder\n  - Langkah: Klik Jalankan semua di toolbar (atau Jalankan folder), lalu tekan Batal. Ulangi, tekan Esc. Ulangi, klik area gelap di luar modal. Terakhir ulangi lagi dan klik tombol Jalankan di modal.\n  - Hasil benar: Modal menampilkan nama dan jumlah request, bukan kotak bawaan browser. Batal, Esc, dan klik di luar menutupnya tanpa menjalankan apa pun. Tombol Jalankan di modal menjalankan request dan modal tertutup. Fokus awal ada di Batal.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "9",
-      "title": "Modal Production",
-      "raw": "9. Modal Production\n  - Langkah: Ganti env ke Production, klik Jalankan pada satu endpoint, lalu tekan Batal (jangan dijalankan). Kembalikan env ke Local.\n  - Hasil benar: Muncul modal berjudul \"Jalankan di Production?\" dengan peringatan merah, tombol konfirmasi bertuliskan \"Ya, jalankan di Production\", dan Batal tidak mengirim request.\n  - Lulus: [ ]",
-      "passed": null
-    },
-    {
-      "number": "10",
-      "title": "Modal request berbahaya",
-      "raw": "10. Modal request berbahaya\n  - Langkah: Di env Local, jalankan request yang namanya memuat HATI-HATI (bila ada), lalu tekan Batal.\n  - Hasil benar: Modal menampilkan daftar request HATI-HATI yang akan dijalankan, dan Batal tidak menjalankan apa pun.\n  - Lulus: [ ]",
+      "title": "Popup simpan kata sandi hilang",
+      "raw": "6. Popup simpan kata sandi hilang\n  - Langkah: Setelah Edit manual, muat ulang halaman Postman, lalu tambah satu request percobaan dan hapus lagi\n  - Hasil benar: Chrome tidak menawarkan simpan kata sandi, dan nilai rahasia tetap tersamar\n  - Lulus: [ ]",
       "passed": null
     }
   ],
   "statuses": {
-    "1": true
+    "1": true,
+    "2": true
   },
-  "savedAt": "2026-12-13T01:32:29.195Z"
+  "savedAt": "2026-12-13T05:33:00.644Z"
 }

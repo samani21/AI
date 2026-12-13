@@ -53,7 +53,7 @@ function ensureGroup(section: Section, label: string, key: string): Group {
 }
 
 /**
- * Folder level atas (01, 03, ... 35, urut numerik) berisi sub-folder.
+ * Folder level atas berisi sub-folder; yang paling akhir di collection (terbaru) tampil paling atas.
  * Folder yang masih kosong ikut dibuat dari daftar folder collection.
  */
 function buildSections(requests: PostmanRequestInfo[], folders: PostmanFolderInfo[]): Section[] {
@@ -75,7 +75,9 @@ function buildSections(requests: PostmanRequestInfo[], folders: PostmanFolderInf
         group.items.push(req);
     }
 
-    return [...sections.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const list = [...sections.values()].sort((a, b) => Number(b.key) - Number(a.key));
+    for (const section of list) section.groups.reverse();
+    return list;
 }
 
 interface RowProps {
@@ -106,7 +108,9 @@ function Row({ req, selected, edited, step, playing, disabled, onSelect, onPlay,
                 <span className={`w-12 shrink-0 text-center font-mono text-[10px] font-semibold ${METHOD_COLOR[req.method] ?? 'text-muted'}`}>
                     {req.method}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-fg">{req.name}</span>
+                <span title={req.name} className="line-clamp-2 min-w-0 flex-1 break-words text-fg">
+                    {req.name}
+                </span>
                 {step && (
                     <span className={`shrink-0 font-mono text-[10px] ${step.passed ? 'text-pass' : 'text-fail'}`}>
                         {step.status ?? 'ERR'}
@@ -313,7 +317,7 @@ export function PostmanSidebar({
                     )}
                     {loadError && <p className="text-xs text-fail">{loadError}</p>}
 
-                    <div className="min-h-40 space-y-2 lg:max-h-[calc(100dvh-27rem)] lg:overflow-y-auto">
+                    <div className="min-h-40 space-y-2 lg:max-h-[70dvh] lg:overflow-y-auto">
                         {sections.map((section) => {
                             if (!visible(section.items)) return null;
                             const editedCount = section.items.filter((r) => isEdited(r)).length;
@@ -326,7 +330,7 @@ export function PostmanSidebar({
                                     className="overflow-hidden rounded-xl border border-line bg-ink/40"
                                 >
                                     <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-semibold hover:bg-raised/60">
-                                        <span className="min-w-0 flex-1 truncate text-fg">{section.name}</span>
+                                        <span className="min-w-0 flex-1 break-words text-fg">{section.name}</span>
                                         <span className="shrink-0 text-[11px] text-muted">
                                             {section.items.length}
                                             {editedCount > 0 ? `, ${editedCount} diubah` : ''}
@@ -384,7 +388,7 @@ export function PostmanSidebar({
                                                         className="border-b border-line last:border-b-0"
                                                     >
                                                         <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 bg-panel px-3 py-1.5 text-xs font-semibold hover:bg-raised/60">
-                                                            <span className="min-w-0 flex-1 truncate text-fg">{group.label}</span>
+                                                            <span className="min-w-0 flex-1 break-words text-fg">{group.label}</span>
                                                             <span className="shrink-0 text-[11px] text-muted">
                                                                 {group.items.length}
                                                             </span>

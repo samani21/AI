@@ -303,8 +303,8 @@ export function PostmanRequestCard({
                                     </label>
                                     <input
                                         id={`postman-var-${v.key}`}
-                                        className={INPUT}
-                                        type={v.secret ? 'password' : 'text'}
+                                        className={v.secret ? `${INPUT} [-webkit-text-security:disc]` : INPUT}
+                                        type="text"
                                         value={v.value}
                                         placeholder={v.placeholder}
                                         autoComplete="off"

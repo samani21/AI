@@ -1,8 +1,27 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Play } from 'lucide-react';
 import { Button } from './ui/Button';
+
+const SKIP_KEY = 'bot-postman-skip-prod-until';
+const SKIP_MS = 30 * 60 * 1000;
+
+function isSkipped(): boolean {
+    try {
+        return Number(window.sessionStorage.getItem(SKIP_KEY)) > Date.now();
+    } catch {
+        return false;
+    }
+}
+
+function startSkip() {
+    try {
+        window.sessionStorage.setItem(SKIP_KEY, String(Date.now() + SKIP_MS));
+    } catch {
+        // Penyimpanan ditolak browser: konfirmasi tetap muncul seperti biasa.
+    }
+}
 
 interface Props {
     /** Nama request, folder, atau "seluruh collection" untuk tampilan. */
@@ -17,6 +36,18 @@ interface Props {
 
 /** Dialog konfirmasi sebelum Jalankan. Esc dan klik di luar membatalkan; fokus awal di Batal. */
 export function PostmanConfirmPlay({ label, count, production, dangerNames, onConfirm, onCancel }: Props) {
+    const canSkip = production && count === 1 && dangerNames.length === 0;
+    const [auto] = useState(() => canSkip && isSkipped());
+    const [skip, setSkip] = useState(false);
+    // Penjaga supaya request tidak terkirim dua kali (effect dijalankan ulang di mode dev).
+    const sent = useRef(false);
+
+    useEffect(() => {
+        if (!auto || sent.current) return;
+        sent.current = true;
+        onConfirm();
+    }, [auto, onConfirm]);
+
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') onCancel();
@@ -24,6 +55,13 @@ export function PostmanConfirmPlay({ label, count, production, dangerNames, onCo
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
     }, [onCancel]);
+
+    if (auto) return null;
+
+    const confirm = () => {
+        if (canSkip && skip) startSkip();
+        onConfirm();
+    };
 
     return (
         <div
@@ -72,6 +110,18 @@ export function PostmanConfirmPlay({ label, count, production, dangerNames, onCo
                     {!production && dangerNames.length === 0 && <p>Semua request di atas akan dikirim ke env Local.</p>}
                 </div>
 
+                {canSkip && (
+                    <label className="mt-4 flex min-h-10 items-center gap-2 text-sm text-fg">
+                        <input
+                            type="checkbox"
+                            checked={skip}
+                            className="size-4 accent-[var(--color-sun)]"
+                            onChange={(e) => setSkip(e.target.checked)}
+                        />
+                        Jangan tampilkan lagi selama 30 menit
+                    </label>
+                )}
+
                 <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                     <Button size="md" autoFocus onClick={onCancel}>
                         Batal
@@ -80,7 +130,7 @@ export function PostmanConfirmPlay({ label, count, production, dangerNames, onCo
                         size="md"
                         variant={production ? 'danger' : 'primary'}
                         icon={<Play className="size-3.5" aria-hidden />}
-                        onClick={onConfirm}
+                        onClick={confirm}
                     >
                         {production ? 'Ya, jalankan di Production' : 'Jalankan'}
                     </Button>
