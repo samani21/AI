@@ -5,6 +5,7 @@ import { AppHeader } from '@/components/AppHeader';
 import { PostmanAddFolder } from '@/components/PostmanAddFolder';
 import { PostmanAddRequest, type NewRequestInput } from '@/components/PostmanAddRequest';
 import { PostmanConfirmDelete } from '@/components/PostmanConfirmDelete';
+import { PostmanConfirmPlay } from '@/components/PostmanConfirmPlay';
 import { PostmanEnvPanel } from '@/components/PostmanEnvPanel';
 import { PostmanLoginPanel } from '@/components/PostmanLogin';
 import { PostmanPathForm } from '@/components/PostmanPathForm';
@@ -56,6 +57,17 @@ interface Removing {
     req: PostmanRequestInfo;
 }
 
+/** Jalankan yang menunggu konfirmasi; terikat ke path collection supaya batal sendiri saat pindah collection. */
+interface PlayPending {
+    path: string | null;
+    /** Key request atau folder; undefined = seluruh collection. */
+    targetKey: string | undefined;
+    label: string;
+    count: number;
+    production: boolean;
+    dangerNames: string[];
+}
+
 type DraftView = { fields: PostmanField[]; raw: string; url: string; headers: PostmanHeader[] };
 
 /** Nilai bawaan dari Pengaturan; hanya berlaku di env Local. */
@@ -89,16 +101,10 @@ function usedKeys(draft: DraftView): string[] {
     return [...found];
 }
 
-function confirmPlay(label: string, items: PostmanRequestInfo[], production: boolean): boolean {
-    const danger = items.filter((r) => DANGER.test(r.name));
-    if (items.length <= 1 && danger.length === 0 && !production) return true;
-
-    const lines = [`Jalankan ${label} (${items.length} request)${production ? ' di PRODUCTION' : ''}?`];
-    if (production) lines.push('', 'Env Production aktif: request akan menyentuh server production.');
-    if (danger.length > 0) {
-        lines.push('', 'Berisi request yang menghapus data:', ...danger.map((r) => `- ${r.name}`));
-    }
-    return window.confirm(lines.join('\n'));
+/** Request tunggal biasa di env Local tidak perlu konfirmasi; selain itu perlu. */
+function needsConfirm(items: PostmanRequestInfo[], production: boolean): boolean {
+    const danger = items.some((r) => DANGER.test(r.name));
+    return items.length > 1 || danger || production;
 }
 
 function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
@@ -126,6 +132,8 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const addingFolderHere = addingFolder !== null && addingFolder.path === ed.postmanPath ? addingFolder : null;
     const [removing, setRemoving] = useState<Removing | null>(null);
     const removingHere = removing !== null && removing.path === ed.postmanPath ? removing : null;
+    const [playPending, setPlayPending] = useState<PlayPending | null>(null);
+    const playPendingHere = playPending !== null && playPending.path === ed.postmanPath ? playPending : null;
     const detailRef = useRef<HTMLDivElement | null>(null);
 
     const production = env.envName === 'production';
@@ -229,15 +237,31 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         await ed.play(key, label);
     };
 
-    const playRequest = (req: PostmanRequestInfo) => {
-        if (confirmPlay(req.name, [req], production)) void runPlay(req.key, req.name);
+    /** Langsung jalan bila tidak perlu konfirmasi; selain itu membuka modal konfirmasi. */
+    const askPlay = (targetKey: string | undefined, label: string, items: PostmanRequestInfo[]) => {
+        if (!needsConfirm(items, production)) {
+            void runPlay(targetKey, label);
+            return;
+        }
+        setPlayPending({
+            path: ed.postmanPath,
+            targetKey,
+            label,
+            count: items.length,
+            production,
+            dangerNames: items.filter((r) => DANGER.test(r.name)).map((r) => r.name),
+        });
     };
-    const playFolder = (key: string, label: string, items: PostmanRequestInfo[]) => {
-        if (confirmPlay(label, items, production)) void runPlay(key, label);
+
+    const confirmPendingPlay = () => {
+        const pending = playPendingHere;
+        setPlayPending(null);
+        if (pending) void runPlay(pending.targetKey, pending.label);
     };
-    const playAll = () => {
-        if (confirmPlay('seluruh collection', ed.requests, production)) void runPlay(undefined, 'Seluruh collection');
-    };
+
+    const playRequest = (req: PostmanRequestInfo) => askPlay(req.key, req.name, [req]);
+    const playFolder = (key: string, label: string, items: PostmanRequestInfo[]) => askPlay(key, label, items);
+    const playAll = () => askPlay(undefined, 'Seluruh collection', ed.requests);
 
     const saveEndpoint = async (req: PostmanRequestInfo) => {
         if (env.dirty && !(await env.save())) return;
@@ -250,6 +274,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
             <PostmanRequestCard
                 key={req.key}
                 request={req}
+                method={draft.method}
                 url={draft.url}
                 fields={draft.fields}
                 raw={draft.raw}
@@ -264,6 +289,7 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                 envDirty={env.dirty}
                 resolvedUrl={draft.url.replace(VAR_RE, (whole, key: string) => effective(key) ?? whole)}
                 usedVars={usedVarsOf(draft)}
+                onMethod={(v) => ed.setMethod(req, v)}
                 onUrl={(v) => ed.setUrl(req, v)}
                 onVar={env.setValue}
                 onRaw={(v) => ed.setRaw(req, v)}
@@ -396,9 +422,10 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                 renderDetail(selected)
                             ) : (
                                 <div className="card-surface rounded-2xl border border-line p-6 text-sm text-muted">
-                                    Pilih endpoint di daftar kiri untuk melihat detail, mengubah URL, header, dan isian, lalu
-                                    menjalankannya. Tombol &quot;Folder baru&quot; dan ikon folder di judul folder menambah folder,
-                                    tombol plus menambah request, dan tombol tempat sampah di baris request menghapusnya.
+                                    Pilih endpoint di daftar kiri untuk melihat detail, mengubah method, URL, header, dan isian,
+                                    lalu menjalankannya. Tombol &quot;Folder baru&quot; dan ikon folder di judul folder menambah
+                                    folder, tombol plus menambah request, dan tombol tempat sampah di baris request
+                                    menghapusnya.
                                 </div>
                             )}
                         </div>
@@ -417,6 +444,18 @@ function PostmanWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                     hasDrafts={ed.editedCount > 0}
                     onConfirm={submitRemove}
                     onCancel={() => setRemoving(null)}
+                />
+            )}
+
+            {playPendingHere && (
+                <PostmanConfirmPlay
+                    key={`${playPendingHere.path}|${playPendingHere.targetKey ?? 'ALL'}`}
+                    label={playPendingHere.label}
+                    count={playPendingHere.count}
+                    production={playPendingHere.production}
+                    dangerNames={playPendingHere.dangerNames}
+                    onConfirm={confirmPendingPlay}
+                    onCancel={() => setPlayPending(null)}
                 />
             )}
         </div>

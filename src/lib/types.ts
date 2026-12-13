@@ -178,6 +178,8 @@ export interface PostmanOverride {
   url?: string;
   /** Daftar header baru (menggantikan seluruh header request). Tidak dikirim = header tidak diubah. */
   headers?: PostmanHeader[];
+  /** Method baru: GET, POST, PUT, PATCH, atau DELETE. Tidak dikirim = method di collection tidak diubah. */
+  method?: string;
 }
 
 /** Variabel env Postman yang disimpan bot (postman-env/<idTab>.json). */

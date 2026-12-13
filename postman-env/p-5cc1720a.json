@@ -154,7 +154,7 @@
       },
       {
         "key": "token",
-        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvY3VzdG9tZXIvbG9naW4iLCJpYXQiOjE3OTcxMTc4NDUsImV4cCI6MTc5NzExODc0NSwibmJmIjoxNzk3MTE3ODQ1LCJqdGkiOiJSc21FZGxsbFZsemZNb2hqIiwic3ViIjoiNSIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.VARLWYhRqXMZCZD51hbYnUVMkXtiMNiL_B_Xy9cBMtE",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL3N0YWdpbmctYXBpLXYyLnVzYWhha3Uuc3RvcmUvYXBpL3YxL2F1dGgvbG9naW4iLCJpYXQiOjE3OTcxMjU2NDQsImV4cCI6MTc5NzEyNjU0NCwibmJmIjoxNzk3MTI1NjQ0LCJqdGkiOiJIZTBVR2swdDc3dVp6QUdVIiwic3ViIjoiMiIsInBydiI6IjIzYmQ1Yzg5NDlmNjAwYWRiMzllNzAxYzQwMDg3MmRiN2E1OTc2ZjcifQ.Ft5UqDqgN2Hd_ga4OQBbbRaTXBXlTa43cRhKEI1UkJU",
         "secret": false,
         "enabled": true
       },
@@ -178,6 +178,30 @@
       }
     ],
     "production": [
+      {
+        "key": "password_client",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "email_client",
+        "value": "ekslobatristal@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "customer_email",
+        "value": "customer.uji@example.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "customer_password",
+        "value": "UjiAman2026x",
+        "secret": true,
+        "enabled": true
+      },
       {
         "key": "product_id",
         "value": "2",
@@ -210,7 +234,7 @@
       },
       {
         "key": "token",
-        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk2OTYwMjEwLCJleHAiOjE3OTY5NjExMTAsIm5iZiI6MTc5Njk2MDIxMCwianRpIjoiRHF4SldDRjF4MTNxNXdWaCIsInN1YiI6IjQiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.ybCAYckzg20QRurGQilg5ElctIEAddSttiEbMvpa_p0",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk3MTI1Nzk2LCJleHAiOjE3OTcxMjY2OTYsIm5iZiI6MTc5NzEyNTc5NiwianRpIjoibEFzVUFQU2d4WWNrUXNnRSIsInN1YiI6IjQiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.f-mNSJtWm59Qkq63UEdhVnvOlesNxCYpGDNNwH_86xY",
         "secret": true,
         "enabled": true
       },

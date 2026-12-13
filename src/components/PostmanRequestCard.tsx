@@ -11,6 +11,11 @@ const INPUT = `w-full ${INPUT_BASE}`;
 
 const URL_PREFIX_RE = /^(\{\{\s*([A-Za-z_][\w.-]*)\s*\}\})([\s\S]*)$/;
 
+/** Method yang bisa dipilih (sama dengan form request baru). */
+const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'];
+/** Method yang punya body yang bisa diedit. */
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
 /**
  * Pisahkan awalan variabel di URL (mis. "{{base_url}}") dari sisanya.
  * Awalan dikunci karena nilainya diatur di env; sisanya (path dan query) yang diubah.
@@ -31,6 +36,8 @@ export interface UsedVar {
 
 interface Props {
     request: PostmanRequestInfo;
+    /** Method yang sedang diedit; sama dengan method di collection bila belum diubah. */
+    method: string;
     /** URL yang sedang diedit (termasuk {{variabel}}). */
     url: string;
     fields: PostmanField[];
@@ -47,6 +54,7 @@ interface Props {
     envDirty: boolean;
     resolvedUrl: string;
     usedVars: UsedVar[];
+    onMethod: (value: string) => void;
     onUrl: (value: string) => void;
     onVar: (key: string, value: string) => void;
     onRaw: (value: string) => void;
@@ -155,6 +163,7 @@ function FieldRow({ field, index, allowFile, uploading, onPatch, onRemove, onUpl
 
 export function PostmanRequestCard({
     request,
+    method,
     url,
     fields,
     raw,
@@ -169,6 +178,7 @@ export function PostmanRequestCard({
     envDirty,
     resolvedUrl,
     usedVars,
+    onMethod,
     onUrl,
     onVar,
     onRaw,
@@ -186,6 +196,9 @@ export function PostmanRequestCard({
     const allowFile = request.mode === 'formdata';
     const busy = busyAction !== null;
     const { prefix, rest } = splitUrl(url);
+    const bodyEditable = BODY_METHODS.has(method);
+    const methodOptions = METHODS.includes(method) ? METHODS : [method, ...METHODS];
+    const methodChanged = method !== request.method;
 
     const actions = (
         <div className="flex flex-wrap items-center gap-2">
@@ -211,7 +224,7 @@ export function PostmanRequestCard({
     );
 
     return (
-        <Card title={`${request.method} ${request.name}`} actions={actions}>
+        <Card title={`${method} ${request.name}`} actions={actions}>
             <div className="space-y-5">
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                     {request.folder && <span className="min-w-0 truncate">{request.folder}</span>}
@@ -224,27 +237,47 @@ export function PostmanRequestCard({
 
                 <div className="space-y-1.5">
                     <label htmlFor="postman-url" className="block text-xs font-semibold text-fg">
-                        URL endpoint
+                        Method dan URL endpoint
                     </label>
-                    <div className="flex items-stretch">
-                        {prefix !== '' && (
-                            <span
-                                title={`${prefix} diatur di env ${envLabel}`}
-                                className="flex max-w-[45%] shrink-0 items-center truncate rounded-l-lg border border-r-0 border-line bg-raised px-2.5 font-mono text-xs text-muted"
-                            >
-                                {prefix}
-                            </span>
-                        )}
-                        <input
-                            id="postman-url"
-                            className={`min-w-0 flex-1 ${INPUT_BASE} ${prefix !== '' ? 'rounded-l-none' : ''}`}
-                            value={rest}
-                            spellCheck={false}
-                            autoComplete="off"
-                            placeholder="/api/v1/..."
-                            onChange={(e) => onUrl(`${prefix}${e.target.value}`)}
-                        />
+                    <div className="flex items-stretch gap-2">
+                        <select
+                            className={`shrink-0 ${INPUT_BASE}`}
+                            value={method}
+                            aria-label="Method request"
+                            onChange={(e) => onMethod(e.target.value)}
+                        >
+                            {methodOptions.map((m) => (
+                                <option key={m} value={m}>
+                                    {m}
+                                </option>
+                            ))}
+                        </select>
+                        <div className="flex min-w-0 flex-1 items-stretch">
+                            {prefix !== '' && (
+                                <span
+                                    title={`${prefix} diatur di env ${envLabel}`}
+                                    className="flex max-w-[45%] shrink-0 items-center truncate rounded-l-lg border border-r-0 border-line bg-raised px-2.5 font-mono text-xs text-muted"
+                                >
+                                    {prefix}
+                                </span>
+                            )}
+                            <input
+                                id="postman-url"
+                                className={`min-w-0 flex-1 ${INPUT_BASE} ${prefix !== '' ? 'rounded-l-none' : ''}`}
+                                value={rest}
+                                spellCheck={false}
+                                autoComplete="off"
+                                placeholder="/api/v1/..."
+                                onChange={(e) => onUrl(`${prefix}${e.target.value}`)}
+                            />
+                        </div>
                     </div>
+                    {methodChanged && (
+                        <p className="text-[11px] text-muted">
+                            Method diubah dari {request.method} ke {method}. Ikut tersimpan lewat tombol Simpan dan dipakai saat
+                            Jalankan.
+                        </p>
+                    )}
                     {prefix !== '' && (
                         <p className="text-[11px] text-muted">
                             {prefix} diatur di Env {envLabel} (panel di atas), bukan di sini. Yang diubah di sini path dan
@@ -299,8 +332,8 @@ export function PostmanRequestCard({
 
                 <div className="space-y-2">
                     <div className="text-xs font-semibold text-fg">Isian</div>
-                    {!request.editable ? (
-                        <p className="text-xs text-muted">Request {request.method} tidak punya body yang bisa diedit.</p>
+                    {!bodyEditable ? (
+                        <p className="text-xs text-muted">Request {method} tidak punya body yang bisa diedit.</p>
                     ) : request.mode === 'raw' ? (
                         <textarea
                             className={`${INPUT} min-h-32`}

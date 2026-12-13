@@ -18,6 +18,8 @@ export const UPLOAD_DIR = '.bot-uploads';
 export const ITEM_ID_PREFIX = 'bot:';
 
 const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+/** Method yang boleh dipilih di editor (sama dengan aksi add-request). */
+const ALLOWED_METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const MODES = new Set<string>(['formdata', 'urlencoded', 'raw']);
 const MAX_FIELDS = 100;
 const MAX_URL = 2000;
@@ -115,6 +117,17 @@ function parseUrl(value: unknown): string | undefined {
     return url;
 }
 
+/** Method dari client: undefined = tidak diubah; selain itu harus GET, POST, PUT, PATCH, atau DELETE. */
+function parseMethod(value: unknown): string | undefined {
+    if (value === undefined || value === null) return undefined;
+    if (typeof value !== 'string') throw new HttpError(400, 'Method request tidak valid.');
+    const method = value.trim().toUpperCase();
+    if (!ALLOWED_METHODS.has(method)) {
+        throw new HttpError(400, 'Method harus GET, POST, PUT, PATCH, atau DELETE.');
+    }
+    return method;
+}
+
 /**
  * Header dari client: undefined = tidak diubah. Baris tanpa nama dibuang.
  * Nama dan nilai harus satu baris, dan nama tidak boleh berisi ":".
@@ -152,6 +165,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
         const fields = Array.isArray(o.fields) ? o.fields.slice(0, MAX_FIELDS) : [];
         const url = parseUrl(o.url);
         const headers = parseHeaders(o.headers);
+        const method = parseMethod(o.method);
         return {
             key: o.key,
             mode: o.mode,
@@ -169,6 +183,7 @@ export function parseOverrides(value: unknown): PostmanOverride[] {
             ),
             ...(url !== undefined ? { url } : {}),
             ...(headers !== undefined ? { headers } : {}),
+            ...(method !== undefined ? { method } : {}),
         };
     });
 }
@@ -373,6 +388,9 @@ async function applyOverrides(collection: RawCollection, overrides: PostmanOverr
     for (const ov of overrides) {
         const item = findItem(collection, ov.key);
         if (!item?.request) throw new HttpError(400, `Request tidak ditemukan di koleksi: ${ov.key}`);
+
+        // Method diganti lebih dulu supaya aturan body di bawah memakai method yang baru.
+        if (ov.method !== undefined) item.request.method = ov.method;
 
         // URL ditulis sebagai teks utuh; Postman dan Newman mengurainya sendiri saat dibuka.
         if (ov.url !== undefined) item.request.url = ov.url;

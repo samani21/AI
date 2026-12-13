@@ -28,6 +28,8 @@ interface Draft {
     url: string;
     /** Header request; sama dengan header di collection bila belum diubah. */
     headers: PostmanHeader[];
+    /** Method request; sama dengan method di collection bila belum diubah. */
+    method: string;
 }
 interface Loaded {
     stamp: string;
@@ -79,6 +81,7 @@ const baseDraft = (req: PostmanRequestInfo): Draft => ({
     raw: req.raw,
     url: req.url,
     headers: req.headers,
+    method: req.method,
 });
 
 const emptyField = (kind: PostmanFieldKind): PostmanField => ({
@@ -197,6 +200,8 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
 
     const setUrl = (req: PostmanRequestInfo, url: string) => updateDraft(req, (d) => ({ ...d, url }));
 
+    const setMethod = (req: PostmanRequestInfo, method: string) => updateDraft(req, (d) => ({ ...d, method }));
+
     const patchField = (req: PostmanRequestInfo, index: number, patch: Partial<PostmanField>) =>
         updateDraft(req, (d) => ({ ...d, fields: d.fields.map((f, i) => (i === index ? { ...f, ...patch } : f)) }));
 
@@ -224,7 +229,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
 
     const resetDraft = (req: PostmanRequestInfo) => dropDraft(req.key);
 
-    /** URL dan header hanya dikirim bila berbeda dari collection, supaya yang tidak diubah tidak ikut ditulis ulang. */
+    /** URL, header, dan method hanya dikirim bila berbeda dari collection, supaya yang tidak diubah tidak ikut ditulis ulang. */
     const overrides = useMemo<PostmanOverride[]>(
         () =>
             requests.flatMap((r): PostmanOverride[] => {
@@ -239,6 +244,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
                         raw: d.raw,
                         ...(d.url !== r.url ? { url: d.url } : {}),
                         ...(headersChanged ? { headers: d.headers } : {}),
+                        ...(d.method !== r.method ? { method: d.method } : {}),
                     },
                 ];
             }),
@@ -469,6 +475,7 @@ export function usePostmanEditor(tabId: string, { envName = 'local', onEnvChange
         setPersistVars,
         setRaw,
         setUrl,
+        setMethod,
         patchField,
         addField,
         removeField,
