@@ -15,6 +15,7 @@ import {
     Play,
     Plus,
     RotateCw,
+    Rocket,
     Trash2,
     Upload,
     XCircle,
@@ -39,6 +40,8 @@ import {
     CLEAN_NEXT_LABEL,
     COMMIT_MESSAGE_MAX,
     DEFAULT_BRANCH,
+    DEPLOY_LARAVEL_CONFIRM_REASON,
+    DEPLOY_LARAVEL_LABEL,
     PM2_DEFAULT_PROCESS,
     PM2_NAME_MAX,
     PM2_RESTART_CONFIRM_REASON,
@@ -201,6 +204,8 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
     const pushCheck = validateBranchName(pushBranch);
     const pullCheck = validateBranchName(pullBranch);
     const buildCheck = validateBuildCommand(buildCommand);
+    /** Tombol Deploy Laravel hanya untuk repo PHP, supaya tidak salah klik di repo Node. */
+    const showDeploy = repo !== undefined && (repo.stack === 'laravel' || repo.stack === 'php');
 
     /** Aksi yang perlu konfirmasi membuka dialog dulu; yang lain langsung jalan. */
     const launch = (job: TerminalJob, reason: string | null) => {
@@ -304,6 +309,10 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         launch({ action: 'artisan-cache', command: ARTISAN_CACHE_LABEL }, ARTISAN_CACHE_CONFIRM_REASON);
     };
 
+    const deployLaravel = () => {
+        launch({ action: 'deploy-laravel', command: DEPLOY_LARAVEL_LABEL }, DEPLOY_LARAVEL_CONFIRM_REASON);
+    };
+
     const confirmRun = async () => {
         if (!pending) return;
         const p = pending;
@@ -316,6 +325,7 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
         if (p.job.action === 'build') show('Build selesai.');
         if (p.job.action === 'clean-next') show('Folder .next selesai dihapus.');
         if (p.job.action === 'artisan-cache') show('Cache Laravel selesai dibangun ulang.');
+        if (p.job.action === 'deploy-laravel') show('Deploy Laravel selesai.');
     };
 
     const copyLog = async (entry: TerminalEntry) => {
@@ -572,6 +582,28 @@ function TerminalWorkspace({ config, tabId, tabsBar }: WorkspaceProps) {
                                     Restart PM2
                                 </Button>
                             </div>
+
+                            {showDeploy && (
+                                <div className="min-w-0 space-y-2 border-t border-line pt-4">
+                                    <p className="text-xs text-muted">
+                                        Deploy Laravel di VPS dengan satu klik: migrate --force, optimize:clear,
+                                        config:cache, route:cache, view:cache, queue:restart, chown storage dan
+                                        bootstrap/cache, reload php8.3-fpm, lalu migrate:status, route:list, dan
+                                        app:check-production. Semua lewat sudo tanpa kata sandi, berhenti di perintah
+                                        pertama yang gagal, meminta konfirmasi dulu, dan log-nya jadi satu di riwayat.
+                                    </p>
+                                    <Button
+                                        size="md"
+                                        variant="primary"
+                                        disabled={t.busy}
+                                        icon={<Rocket className="size-4" aria-hidden />}
+                                        className="w-full sm:w-auto"
+                                        onClick={deployLaravel}
+                                    >
+                                        Deploy Laravel
+                                    </Button>
+                                </div>
+                            )}
                         </div>
                     </Card>
                 )}

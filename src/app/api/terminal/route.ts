@@ -12,6 +12,8 @@ import {
     CLEAN_NEXT_DIR,
     CLEAN_NEXT_LABEL,
     DEFAULT_BRANCH,
+    DEPLOY_LARAVEL_COMMANDS,
+    DEPLOY_LARAVEL_CONFIRM_REASON,
     PM2_RESTART_CONFIRM_REASON,
     SECRET_EXCLUDE_PATHS,
     addArgs,
@@ -68,7 +70,7 @@ interface ExecResult {
 }
 
 /**
- * Satu langkah proses: perintah lewat shell (aksi run, build, pm2-restart, dan artisan-cache), git tanpa shell (commit, push, dan pull),
+ * Satu langkah proses: perintah lewat shell (aksi run, build, pm2-restart, artisan-cache, dan deploy-laravel), git tanpa shell (commit, push, dan pull),
  * `add` yang argumennya disusun saat dijalankan (tergantung jalur rahasia mana yang sudah di-ignore),
  * atau `clean` yang menghapus satu folder di dalam repo lewat Node (tanpa shell).
  * Langkah shell boleh membawa `env` (variabel tambahan yang dipasang ke proses, bukan ditulis ke baris shell)
@@ -85,7 +87,7 @@ type RunnableStep = Extract<Step, { kind: 'shell' | 'git' }>;
 interface Plan {
     steps: Step[];
     confirmReason: string | null;
-    /** True: log semua langkah digabung jadi satu (dipakai artisan-cache). Bila tidak, hanya hasil langkah terakhir. */
+    /** True: log semua langkah digabung jadi satu (dipakai artisan-cache dan deploy-laravel). Bila tidak, hanya hasil langkah terakhir. */
     combine?: boolean;
 }
 
@@ -305,6 +307,14 @@ function planFor(action: TerminalAction, body: Record<string, unknown>): Plan {
         return {
             steps: [{ kind: 'shell', command: checked.command, env: checked.env, label: checked.display }],
             confirmReason: buildConfirmReason(checked.display),
+        };
+    }
+    if (action === 'deploy-laravel') {
+        // Daftar perintah tetap di server (semua `sudo -n`): tidak ada isian dari client yang ikut ke shell.
+        return {
+            steps: DEPLOY_LARAVEL_COMMANDS.map((command): Step => ({ kind: 'shell', command })),
+            confirmReason: DEPLOY_LARAVEL_CONFIRM_REASON,
+            combine: true,
         };
     }
     if (action === 'artisan-cache') {

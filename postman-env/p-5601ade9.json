@@ -1,0 +1,219 @@
+{
+  "version": 2,
+  "envs": {
+    "local": [
+      {
+        "key": "base_url",
+        "value": "https://api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "run",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      }
+    ],
+    "production": [
+      {
+        "key": "bc_id",
+        "value": "17",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "other_product_category_id",
+        "value": "2",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "pc_id",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "other_bank_account_id",
+        "value": "3",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "ba_id",
+        "value": "2",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "acc_number",
+        "value": "0812345",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "master_bank_id",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "other_outlet_id",
+        "value": "4",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "o_id",
+        "value": "5",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "other_product_id",
+        "value": "15",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "p_id",
+        "value": "15",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "run",
+        "value": "1",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "superadmin_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk3MjE3MzQ5LCJleHAiOjE3OTcyMTgyNDksIm5iZiI6MTc5NzIxNzM0OSwianRpIjoiUm5oVnBMMkFVYUFKOFU0ZiIsInN1YiI6IjEiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.Cli_gpQ69gwwi3Ot9aG92EWrc7DiTa_cznPNg279qRs",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "employee_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk3MjE3MzM4LCJleHAiOjE3OTcyMTgyMzgsIm5iZiI6MTc5NzIxNzMzOCwianRpIjoibE9YUkFXeVR5S09uWHdpeSIsInN1YiI6IjciLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.e3e0vuIecRjuDPX93Sj3DdKHWol8oR8MlQ0N7idkItg",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "client_token",
+        "value": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJodHRwczovL2FwaS12Mi51c2FoYWt1LnN0b3JlL2FwaS92MS9hdXRoL2xvZ2luIiwiaWF0IjoxNzk3MjE3MTk3LCJleHAiOjE3OTcyMTgwOTcsIm5iZiI6MTc5NzIxNzE5NywianRpIjoiN2NERHA1RWRMNERqU3dHVCIsInN1YiI6IjQiLCJwcnYiOiIyM2JkNWM4OTQ5ZjYwMGFkYjM5ZTcwMWM0MDA4NzJkYjdhNTk3NmY3In0.Cvabd4v3pbUiB2H2Km0tgfclx2mZAjN8jaCLwNguOFc",
+        "secret": true,
+        "enabled": true
+      },
+      {
+        "key": "employee_password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "employee_email",
+        "value": "samani8821@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "superadmin_password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "superadmin_email",
+        "value": "eksloba21@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "client_password",
+        "value": "Sam_ani123",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "client_email",
+        "value": "ekslobatristal@gmail.com",
+        "secret": false,
+        "enabled": true
+      },
+      {
+        "key": "base_url",
+        "value": "https://api-v2.usahaku.store",
+        "secret": false,
+        "enabled": true
+      }
+    ]
+  },
+  "login": {
+    "postmanRelPath": "postman/_Production_ - Usahaku Store.postman_collection.json",
+    "requestKey": "0/0",
+    "requestName": "0.1 [200] Login client",
+    "identity": {
+      "field": "email",
+      "envVar": "email"
+    },
+    "password": {
+      "field": "password",
+      "envVar": "password"
+    },
+    "maps": [
+      {
+        "path": "data.access_token",
+        "envVar": "token"
+      }
+    ],
+    "accounts": [
+      {
+        "name": "Login Super Admin",
+        "identityVar": "superadmin_email",
+        "passwordVar": "superadmin_password",
+        "requestKey": "0/1",
+        "requestName": "0.2 [200] Login superadmin",
+        "identityField": "email",
+        "passwordField": "password",
+        "maps": [
+          {
+            "path": "data.access_token",
+            "envVar": "superadmin_token"
+          }
+        ]
+      },
+      {
+        "name": "Login Client",
+        "identityVar": "client_email",
+        "passwordVar": "client_password",
+        "requestKey": "0/0",
+        "requestName": "0.1 [200] Login client",
+        "identityField": "email",
+        "passwordField": "password",
+        "maps": [
+          {
+            "path": "data.access_token",
+            "envVar": "client_token"
+          }
+        ]
+      },
+      {
+        "name": "Login Employee",
+        "identityVar": "employee_email",
+        "passwordVar": "employee_password",
+        "requestKey": "0/2",
+        "requestName": "0.3 [200] Login employee",
+        "identityField": "email",
+        "passwordField": "password",
+        "maps": [
+          {
+            "path": "data.access_token",
+            "envVar": "employee_token"
+          }
+        ]
+      }
+    ]
+  }
+}

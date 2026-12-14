@@ -1,5 +1,5 @@
 /**
- * Aksi tombol di halaman Terminal (add, commit, push, pull, build, pm2-restart, artisan-cache, clean-next). Murni (tanpa Node API): dipakai client untuk
+ * Aksi tombol di halaman Terminal (add, commit, push, pull, build, pm2-restart, artisan-cache, deploy-laravel, clean-next). Murni (tanpa Node API): dipakai client untuk
  * pratinjau dan server sebagai penjaga sebenarnya. Aksi ini tidak lewat isian perintah bebas,
  * jadi aturan di `terminalCommand.ts` tidak dilonggarkan.
  */
@@ -12,6 +12,7 @@ export type TerminalAction =
     | 'build'
     | 'pm2-restart'
     | 'artisan-cache'
+    | 'deploy-laravel'
     | 'clean-next';
 
 /** Satu permintaan ke POST /api/terminal. `command` dipakai server hanya untuk aksi `run`; selain itu hanya label riwayat. */
@@ -52,6 +53,26 @@ export const ARTISAN_CACHE_COMMANDS: readonly string[] = [
 ];
 export const ARTISAN_CACHE_LABEL = 'php artisan optimize:clear, config:cache, route:cache, view:cache';
 
+/**
+ * Urutan deploy Laravel di VPS untuk aksi `deploy-laravel`, tetap di sini (bukan dari client).
+ * Semua `sudo` memakai `-n` (tanpa kata sandi): bila sudoers belum mengizinkan, langkah pertama langsung gagal
+ * dengan pesan jelas dan tidak menggantung sampai batas waktu. Nama pengguna web dan layanan PHP-FPM ditulis di sini.
+ */
+export const DEPLOY_LARAVEL_COMMANDS: readonly string[] = [
+    'sudo -n -u www-data php artisan migrate --force',
+    'sudo -n -u www-data php artisan optimize:clear',
+    'sudo -n -u www-data php artisan config:cache',
+    'sudo -n -u www-data php artisan route:cache',
+    'sudo -n -u www-data php artisan view:cache',
+    'sudo -n -u www-data php artisan queue:restart',
+    'sudo -n chown -R www-data:www-data storage bootstrap/cache',
+    'sudo -n systemctl reload php8.3-fpm',
+    'sudo -n -u www-data php artisan migrate:status',
+    'sudo -n -u www-data php artisan route:list',
+    'sudo -n -u www-data php artisan app:check-production',
+];
+export const DEPLOY_LARAVEL_LABEL = 'Deploy Laravel (migrate, cache, queue, chown, reload php-fpm, cek production)';
+
 export const buildConfirmReason = (command: string): string =>
     `${command} akan dijalankan di folder repo ini dan bisa menimpa hasil build (misalnya folder .next). Bila server dev repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai dijalankan ulang. Perintah bisa memakan waktu sampai 5 menit.`;
 export const BUILD_CONFIRM_REASON = buildConfirmReason(BUILD_COMMAND);
@@ -59,6 +80,8 @@ export const PM2_RESTART_CONFIRM_REASON =
     'Proses PM2 ini akan dihentikan lalu dijalankan ulang, jadi aplikasinya tidak bisa diakses beberapa detik. Bila nama ini adalah proses bot sendiri, halaman ini akan kehilangan koneksi dan hasilnya tidak tampil.';
 export const ARTISAN_CACHE_CONFIRM_REASON =
     'Ini menjalankan empat perintah php artisan berurutan: optimize:clear, config:cache, route:cache, lalu view:cache. Cache config, route, dan view repo ini dihapus lalu dibangun ulang, dan proses berhenti di perintah pertama yang gagal. Setelah config:cache, perubahan .env baru terbaca bila cache dibangun ulang lagi.';
+export const DEPLOY_LARAVEL_CONFIRM_REASON =
+    'Ini menjalankan 11 perintah berurutan di repo ini: migrate --force (mengubah database), optimize:clear, config:cache, route:cache, view:cache, queue:restart, chown storage dan bootstrap/cache ke www-data, reload php8.3-fpm, lalu migrate:status, route:list, dan app:check-production. Semua lewat sudo -n, jadi gagal cepat bila sudo meminta kata sandi, dan berhenti di perintah pertama yang gagal. Migrasi yang sudah jalan tidak dibatalkan otomatis bila langkah sesudahnya gagal.';
 export const CLEAN_NEXT_CONFIRM_REASON =
     'Folder .next di repo ini akan dihapus beserta seluruh isinya (hasil build dan cache Next.js). Bila server dev atau production repo ini sedang berjalan (termasuk bot ini sendiri), hentikan dulu atau tampilannya bisa rusak sampai build atau dev dijalankan ulang. Folder dibuat lagi otomatis oleh build berikutnya.';
 
@@ -132,6 +155,7 @@ export function parseAction(raw: unknown): TerminalAction | null {
         raw === 'build' ||
         raw === 'pm2-restart' ||
         raw === 'artisan-cache' ||
+        raw === 'deploy-laravel' ||
         raw === 'clean-next'
     ) {
         return raw;

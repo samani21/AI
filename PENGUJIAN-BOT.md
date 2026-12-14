@@ -2191,3 +2191,65 @@ butuh skrip di repo yang menampilkan nilai `process.env`, atau build `pnpm` sung
   - Langkah: Pada akun yang memakai request login khusus, centang variabel env berbeda dengan tujuan token_admin_baru, simpan, lalu klik tombol loginnya.
   - Hasil benar: login berhasil dan token tersimpan ke token_admin_baru.
   - Lulus: [x]
+
+## Uji: deploy-laravel
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan baru.
+  - Lulus: [x]
+3. Tombol Deploy Laravel tampil di repo Laravel
+  - Langkah: Browser: jalankan uji-bot/deploylaravel-3.json
+  - Hasil benar: kartu "Git dan build" terbuka dan memuat teks "Deploy Laravel", tanpa error console. Uji ini hanya lulus bila repo pertama di project aktif bertipe Laravel atau PHP.
+  - Lulus: [x]
+4. Tombol tidak tampil di repo Node
+  - Langkah: Buka halaman Terminal, pilih repo bertipe Node (mis. repo bot ini), lalu buka kartu "Git dan build" lewat tombol Buka.
+  - Hasil benar: tidak ada tombol "Deploy Laravel" di kartu itu.
+  - Lulus: [x]
+5. Perintah bebas tetap menolak sudo
+  - Langkah: Di card Terminal, ketik `sudo systemctl reload php8.3-fpm` di isian Perintah, jangan dijalankan.
+  - Hasil benar: muncul pesan merah penolakan di bawah isian dan tombol Jalankan nonaktif.
+  - Lulus: [x]
+6. Sudo belum diatur: gagal cepat dan aman
+  - Langkah: Di VPS, sebelum aturan sudoers dibuat, pilih repo Laravel, klik Deploy Laravel lalu Ya/Konfirmasi di dialog.
+  - Hasil benar: dalam beberapa detik riwayat berstatus Gagal, log memuat pesan sudo meminta kata sandi, dan hanya langkah `migrate --force` yang tercatat (langkah lain tidak dijalankan).
+  - Lulus: [x]
+7. Deploy penuh berhasil di VPS
+  - Langkah: Di VPS setelah aturan sudoers dibuat, klik Deploy Laravel lalu konfirmasi.
+  - Hasil benar: satu entri riwayat berstatus Selesai dengan penanda `$ perintah` untuk kesebelas langkah, kode keluar 0, dan muncul toast "Deploy Laravel selesai." Bersihkan: tidak ada.
+  - Lulus: [x]
+
+## Uji: deploy-laravel
+### BOT
+1. Typecheck lulus
+  - Langkah: `npm run typecheck`
+  - Hasil benar: tidak ada error TypeScript.
+  - Lulus: [x]
+2. Lint lulus
+  - Langkah: `npm run lint`
+  - Hasil benar: tidak ada error atau peringatan baru.
+  - Lulus: [x]
+3. Tombol Deploy Laravel tampil di repo Laravel
+  - Langkah: Browser: jalankan uji-bot/deploylaravel-3.json
+  - Hasil benar: kartu "Git dan build" terbuka dan memuat teks "Deploy Laravel", tanpa error console. Uji ini hanya lulus bila repo pertama di project aktif bertipe Laravel atau PHP.
+  - Lulus: [x]
+4. Tombol tidak tampil di repo Node
+  - Langkah: Buka halaman Terminal, pilih repo bertipe Node (mis. repo bot ini), lalu buka kartu "Git dan build" lewat tombol Buka.
+  - Hasil benar: tidak ada tombol "Deploy Laravel" di kartu itu.
+  - Lulus: [x]
+5. Perintah bebas tetap menolak sudo
+  - Langkah: Di card Terminal, ketik `sudo systemctl reload php8.3-fpm` di isian Perintah, jangan dijalankan.
+  - Hasil benar: muncul pesan merah penolakan di bawah isian dan tombol Jalankan nonaktif.
+  - Lulus: [x]
+6. Sudo belum diatur: gagal cepat dan aman
+  - Langkah: Di VPS, sebelum aturan sudoers dibuat, pilih repo Laravel, klik Deploy Laravel lalu Ya/Konfirmasi di dialog.
+  - Hasil benar: dalam beberapa detik riwayat berstatus Gagal, log memuat pesan sudo meminta kata sandi, dan hanya langkah `migrate --force` yang tercatat (langkah lain tidak dijalankan).
+  - Lulus: [x]
+7. Deploy penuh berhasil di VPS
+  - Langkah: Di VPS setelah aturan sudoers dibuat, klik Deploy Laravel lalu konfirmasi.
+  - Hasil benar: satu entri riwayat berstatus Selesai dengan penanda `$ perintah` untuk kesebelas langkah, kode keluar 0, dan muncul toast "Deploy Laravel selesai." Bersihkan: tidak ada.
+  - Lulus: [x]

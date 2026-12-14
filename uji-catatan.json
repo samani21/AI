@@ -1,47 +1,58 @@
 {
-  "packageTitle": "postman urutan dan konfirmasi",
+  "packageTitle": "deploy-laravel",
   "untestedNotes": "",
   "tests": [
     {
       "number": "1",
-      "title": "Cek tipe",
-      "raw": "1. Cek tipe\n  - Langkah: `npm run typecheck`\n  - Hasil benar: selesai tanpa error\n  - Lulus: [ ]",
+      "title": "Typecheck lulus",
+      "raw": "1. Typecheck lulus\n  - Langkah: `npm run typecheck`\n  - Hasil benar: tidak ada error TypeScript.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "2",
-      "title": "Cek lint",
-      "raw": "2. Cek lint\n  - Langkah: `npm run lint`\n  - Hasil benar: selesai tanpa error\n  - Lulus: [ ]",
+      "title": "Lint lulus",
+      "raw": "2. Lint lulus\n  - Langkah: `npm run lint`\n  - Hasil benar: tidak ada error atau peringatan baru.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "3",
-      "title": "Folder terbaru di atas",
-      "raw": "3. Folder terbaru di atas\n  - Langkah: Buka halaman Postman dan pilih collection Usahaku Store\n  - Hasil benar: folder dengan urutan paling akhir tampil paling atas\n  - Lulus: [ ]",
+      "title": "Tombol Deploy Laravel tampil di repo Laravel",
+      "raw": "3. Tombol Deploy Laravel tampil di repo Laravel\n  - Langkah: Browser: jalankan uji-bot/deploylaravel-3.json\n  - Hasil benar: kartu \"Git dan build\" terbuka dan memuat teks \"Deploy Laravel\", tanpa error console. Uji ini hanya lulus bila repo pertama di project aktif bertipe Laravel atau PHP.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "4",
-      "title": "Centang 30 menit",
-      "raw": "4. Centang 30 menit\n  - Langkah: Pilih env Production, jalankan satu request GET yang aman, centang pilihan 30 menit, konfirmasi, lalu jalankan lagi\n  - Hasil benar: jalankan kedua langsung berjalan tanpa modal, dan hanya terkirim sekali\n  - Lulus: [ ]",
+      "title": "Tombol tidak tampil di repo Node",
+      "raw": "4. Tombol tidak tampil di repo Node\n  - Langkah: Buka halaman Terminal, pilih repo bertipe Node (mis. repo bot ini), lalu buka kartu \"Git dan build\" lewat tombol Buka.\n  - Hasil benar: tidak ada tombol \"Deploy Laravel\" di kartu itu.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "5",
-      "title": "Banyak request tetap dikonfirmasi",
-      "raw": "5. Banyak request tetap dikonfirmasi\n  - Langkah: Di env Production, klik Play pada folder berisi lebih dari satu request, lalu klik Batal\n  - Hasil benar: modal tetap muncul\n  - Lulus: [ ]",
+      "title": "Perintah bebas tetap menolak sudo",
+      "raw": "5. Perintah bebas tetap menolak sudo\n  - Langkah: Di card Terminal, ketik `sudo systemctl reload php8.3-fpm` di isian Perintah, jangan dijalankan.\n  - Hasil benar: muncul pesan merah penolakan di bawah isian dan tombol Jalankan nonaktif.\n  - Lulus: [ ]",
       "passed": null
     },
     {
       "number": "6",
-      "title": "Popup simpan kata sandi hilang",
-      "raw": "6. Popup simpan kata sandi hilang\n  - Langkah: Setelah Edit manual, muat ulang halaman Postman, lalu tambah satu request percobaan dan hapus lagi\n  - Hasil benar: Chrome tidak menawarkan simpan kata sandi, dan nilai rahasia tetap tersamar\n  - Lulus: [ ]",
+      "title": "Sudo belum diatur: gagal cepat dan aman",
+      "raw": "6. Sudo belum diatur: gagal cepat dan aman\n  - Langkah: Di VPS, sebelum aturan sudoers dibuat, pilih repo Laravel, klik Deploy Laravel lalu Ya/Konfirmasi di dialog.\n  - Hasil benar: dalam beberapa detik riwayat berstatus Gagal, log memuat pesan sudo meminta kata sandi, dan hanya langkah `migrate --force` yang tercatat (langkah lain tidak dijalankan).\n  - Lulus: [ ]",
+      "passed": null
+    },
+    {
+      "number": "7",
+      "title": "Deploy penuh berhasil di VPS",
+      "raw": "7. Deploy penuh berhasil di VPS\n  - Langkah: Di VPS setelah aturan sudoers dibuat, klik Deploy Laravel lalu konfirmasi.\n  - Hasil benar: satu entri riwayat berstatus Selesai dengan penanda `$ perintah` untuk kesebelas langkah, kode keluar 0, dan muncul toast \"Deploy Laravel selesai.\" Bersihkan: tidak ada.\n  - Lulus: [ ]",
       "passed": null
     }
   ],
   "statuses": {
     "1": true,
-    "2": true
+    "2": true,
+    "3": true,
+    "4": true,
+    "5": true,
+    "6": true,
+    "7": true
   },
-  "savedAt": "2026-12-13T05:33:00.644Z"
+  "savedAt": "2026-12-14T09:23:40.838Z"
 }

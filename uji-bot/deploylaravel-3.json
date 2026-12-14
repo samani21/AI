@@ -1,0 +1,9 @@
+{
+    "judul": "Tombol Deploy Laravel tampil di kartu Git dan build untuk repo Laravel",
+    "langkah": [
+        "buka /terminal",
+        "klik \"Buka\"",
+        "lihat teks \"Deploy Laravel\"",
+        "tanpa error console"
+    ]
+}
